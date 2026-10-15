@@ -33,7 +33,7 @@ spring:
     uris: http://localhost:9200
 
 jwt:
-  signerKey: ${JWT_SIGNER_KEY}
+  signerKey: ${JWT_SIGNER_KEY:}
   valid-duration: 3600 # second
   refreshable-duration: 36000 # second
 
