@@ -1,6 +1,7 @@
 package com.ptechstore.backend_service.service.user;
 
 import com.ptechstore.backend_service.common.type.PredefinedRole;
+import com.ptechstore.backend_service.dto.request.PasswordCreationRequest;
 import com.ptechstore.backend_service.dto.request.UserCreationRequest;
 import com.ptechstore.backend_service.dto.request.UserUpdateRequest;
 import com.ptechstore.backend_service.dto.response.PermissionResponse;
@@ -59,6 +60,20 @@ public class UserService implements IUserService {
     }
 
     @Override
+    public void createPassword(PasswordCreationRequest request) {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+
+        if (StringUtils.hasText(user.getPassword()))
+            throw new AppException(ErrorCode.PASSWORD_EXISTED);
+
+        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        userRepository.save(user);
+    }
+
+    @Override
     public List<UserResponse> getUsers() {
         return userRepository.findAll().stream()
                 .map(this::toResponse)
@@ -77,7 +92,10 @@ public class UserService implements IUserService {
         User user = userRepository.findByEmail(email)
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
 
-        return toResponse(user);
+        var userResponse = toResponse(user);
+        userResponse.setNoPassword(!StringUtils.hasText(user.getPassword()));
+
+        return userResponse;
     }
 
     @Override

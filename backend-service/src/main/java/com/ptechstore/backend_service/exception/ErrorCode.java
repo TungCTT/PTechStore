@@ -28,6 +28,7 @@ public enum ErrorCode {
     ADDRESS_NOT_EXISTED(1019, "Address not existed", HttpStatus.NOT_FOUND),
     INVALID_POINTS(1020, "Points must be greater than 0", HttpStatus.BAD_REQUEST),
     PHONE_EXISTED(1021, "Phone existed", HttpStatus.BAD_REQUEST),
+    PASSWORD_EXISTED(1022,"User already has a password", HttpStatus.BAD_REQUEST),
     ;
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {

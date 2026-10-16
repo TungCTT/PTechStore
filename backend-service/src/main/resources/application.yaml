@@ -33,7 +33,7 @@ spring:
     uris: http://localhost:9200
 
 jwt:
-  signerKey: ${JWT_SIGNER_KEY}
+  signerKey: vpMMz/v4dXZH1coPnFlS4PpshX5rQRmrPcC0cTp3V85f30H1M+ED+YuzzLt414xy
   valid-duration: 3600 # second
   refreshable-duration: 36000 # second
 
@@ -47,7 +47,7 @@ aws:
 
 google:
   oauth:
-    client-id: ${GOOGLE_CLIENT_ID:}
-    client-secret: ${GOOGLE_CLIENT_SECRET:}
-    redirect-url: ${GOOGLE_REDIRECT_URL:}
-    grant-type: ${GOOGLE_GRANT_TYPE:}
+    client-id: 641937114098-6a6i5m0k67ks71h2v9okaeae3pnp43r4.apps.googleusercontent.com
+    client-secret: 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
+    redirect-url: http://localhost:3000/authenticate
+    grant-type: authorization_code
