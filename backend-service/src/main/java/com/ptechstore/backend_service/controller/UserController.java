@@ -1,6 +1,7 @@
 package com.ptechstore.backend_service.controller;
 
 import com.ptechstore.backend_service.dto.custom.ApiResponse;
+import com.ptechstore.backend_service.dto.request.PasswordCreationRequest;
 import com.ptechstore.backend_service.dto.request.UserCreationRequest;
 import com.ptechstore.backend_service.dto.request.UserUpdateRequest;
 import com.ptechstore.backend_service.dto.response.UserResponse;
@@ -25,6 +26,14 @@ public class UserController {
     ApiResponse<UserResponse> createUser(@RequestBody @Valid UserCreationRequest request) {
         return ApiResponse.<UserResponse>builder()
                 .result(userService.createUser(request))
+                .build();
+    }
+
+    @PostMapping("/create-password")
+    ApiResponse<Void> createPassword(@RequestBody @Valid PasswordCreationRequest request) {
+        userService.createPassword(request);
+        return ApiResponse.<Void>builder()
+                .message("Password has been created, you could use it to log-in")
                 .build();
     }
 

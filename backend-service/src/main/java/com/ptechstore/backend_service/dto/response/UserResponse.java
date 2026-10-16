@@ -22,6 +22,7 @@ public class UserResponse {
     Set<RoleResponse> roles;
     String tierName;
     Integer points;
+    Boolean noPassword;
     Date createdAt;
     Date updatedAt;
 }

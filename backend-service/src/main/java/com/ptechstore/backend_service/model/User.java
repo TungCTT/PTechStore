@@ -2,9 +2,7 @@ package com.ptechstore.backend_service.model;
 
 import com.ptechstore.backend_service.common.type.UserStatus;
 import jakarta.persistence.*;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -16,6 +14,8 @@ import java.util.Set;
 @Getter
 @Setter
 @NoArgsConstructor
+@AllArgsConstructor
+@Builder
 public class User extends BaseEntity {
 
     @Id
@@ -31,7 +31,6 @@ public class User extends BaseEntity {
     @Column(unique = true, length = 20)
     private String phone;
 
-    @Column(nullable = false)
     private String password;
 
     @Column(name = "avatar_url")

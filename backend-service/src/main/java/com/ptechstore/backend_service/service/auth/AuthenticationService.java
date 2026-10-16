@@ -10,18 +10,21 @@ import com.nimbusds.jose.crypto.MACSigner;
 import com.nimbusds.jose.crypto.MACVerifier;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
-import com.ptechstore.backend_service.dto.request.AuthenticationRequest;
-import com.ptechstore.backend_service.dto.request.IntrospectRequest;
-import com.ptechstore.backend_service.dto.request.LogoutRequest;
-import com.ptechstore.backend_service.dto.request.RefreshRequest;
+import com.ptechstore.backend_service.common.type.PredefinedRole;
+import com.ptechstore.backend_service.common.type.UserStatus;
+import com.ptechstore.backend_service.dto.request.*;
 import com.ptechstore.backend_service.dto.response.AuthenticationResponse;
 import com.ptechstore.backend_service.dto.response.IntrospectResponse;
 import com.ptechstore.backend_service.exception.AppException;
 import com.ptechstore.backend_service.exception.ErrorCode;
 import com.ptechstore.backend_service.model.InvalidatedToken;
+import com.ptechstore.backend_service.model.Role;
 import com.ptechstore.backend_service.model.User;
 import com.ptechstore.backend_service.repository.InvalidatedTokenRepository;
+import com.ptechstore.backend_service.repository.RoleRepository;
+import com.ptechstore.backend_service.repository.http.OutboundIdentityClient;
 import com.ptechstore.backend_service.repository.UserRepository;
+import com.ptechstore.backend_service.repository.http.OutboundUserClient;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -35,9 +38,7 @@ import org.springframework.util.CollectionUtils;
 import java.text.ParseException;
 import java.time.Duration;
 import java.time.Instant;
-import java.util.Date;
-import java.util.StringJoiner;
-import java.util.UUID;
+import java.util.*;
 
 @Service
 @RequiredArgsConstructor
@@ -46,7 +47,10 @@ import java.util.UUID;
 public class AuthenticationService {
     UserRepository userRepository;
     InvalidatedTokenRepository invalidatedTokenRepository;
+    RoleRepository roleRepository;
     PasswordEncoder passwordEncoder;
+    OutboundIdentityClient outboundIdentityClient;
+    OutboundUserClient outboundUserClient;
 
     @NonFinal
     @Value("${jwt.signerKey}")
@@ -60,6 +64,22 @@ public class AuthenticationService {
     @Value("${jwt.refreshable-duration}")
     protected long refreshableDuration;
 
+    @NonFinal
+    @Value("${google.oauth.client-id}")
+    protected String CLIENT_ID;
+
+    @NonFinal
+    @Value("${google.oauth.client-secret}")
+    protected String CLIENT_SECRET;
+
+    @NonFinal
+    @Value("${google.oauth.redirect-url}")
+    protected String REDIRECT_URI;
+
+    @NonFinal
+    @Value("${google.oauth.grant-type}")
+    protected String GRANT_TYPE;
+
     public AuthenticationResponse authenticate(AuthenticationRequest request) {
         User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
@@ -71,6 +91,41 @@ public class AuthenticationService {
         var token = generateToken(user);
 
         return AuthenticationResponse.builder().token(token).authenticated(true).build();
+    }
+
+    public AuthenticationResponse outboundAuthenticate(String code){
+        var response = outboundIdentityClient.exchangeToken(ExchangeTokenRequest.builder()
+                .code(code)
+                .clientId(CLIENT_ID)
+                .clientSecret(CLIENT_SECRET)
+                .redirectUri(REDIRECT_URI)
+                .grantType(GRANT_TYPE)
+                .build());
+
+        log.info("TOKEN RESPONSE {}", response);
+
+        var userInfo = outboundUserClient.getUserInfo("json", response.getAccessToken());
+
+        log.info("User Info {}", userInfo);
+
+        Set<Role> roles = new HashSet<>();
+        roles.add(roleRepository.findByName(PredefinedRole.USER_ROLE)
+                .orElseGet(() -> roleRepository.save(Role.builder().name(PredefinedRole.USER_ROLE).build())));
+
+        var user = userRepository.findByEmail(userInfo.getEmail()).orElseGet(
+                () -> userRepository.save(User.builder()
+                        .email(userInfo.getEmail())
+                        .fullName(userInfo.getName())
+                        .avatarUrl(userInfo.getPicture())
+                        .status(UserStatus.ACTIVE)
+                        .roles(roles)
+                        .build()));
+
+        var token = generateToken(user);
+
+        return AuthenticationResponse.builder()
+                .token(token)
+                .build();
     }
 
     public IntrospectResponse introspect(IntrospectRequest request) throws JOSEException, ParseException {
