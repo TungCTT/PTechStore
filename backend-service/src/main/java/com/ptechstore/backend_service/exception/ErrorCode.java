@@ -29,6 +29,20 @@ public enum ErrorCode {
     INVALID_POINTS(1020, "Points must be greater than 0", HttpStatus.BAD_REQUEST),
     PHONE_EXISTED(1021, "Phone existed", HttpStatus.BAD_REQUEST),
     PASSWORD_EXISTED(1022,"User already has a password", HttpStatus.BAD_REQUEST),
+    BRAND_EXISTED(1023, "Brand existed", HttpStatus.BAD_REQUEST),
+    BRAND_NOT_EXISTED(1024, "Brand not existed", HttpStatus.NOT_FOUND),
+    CATEGORY_EXISTED(1025, "Category existed", HttpStatus.BAD_REQUEST),
+    CATEGORY_NOT_EXISTED(1026, "Category not existed", HttpStatus.NOT_FOUND),
+    PRODUCT_EXISTED(1027, "Product existed", HttpStatus.BAD_REQUEST),
+    PRODUCT_NOT_EXISTED(1028, "Product not existed", HttpStatus.NOT_FOUND),
+    PRODUCT_VARIANT_EXISTED(1029, "Product variant existed", HttpStatus.BAD_REQUEST),
+    PRODUCT_VARIANT_NOT_EXISTED(1030, "Product variant not existed", HttpStatus.NOT_FOUND),
+    PRODUCT_IMAGE_NOT_EXISTED(1031, "Product image not existed", HttpStatus.NOT_FOUND),
+    INVALID_STOCK(1032, "Stock must be greater than or equal to 0", HttpStatus.BAD_REQUEST),
+    BRAND_IN_USE(1033, "Brand is being used by a product", HttpStatus.BAD_REQUEST),
+    CATEGORY_IN_USE(1034, "Category is being used by a product", HttpStatus.BAD_REQUEST),
+    PRODUCT_SPECIFICATION_NOT_EXISTED(1035, "Product specification not existed", HttpStatus.NOT_FOUND),
+    VARIANT_ATTRIBUTE_NOT_EXISTED(1036, "Variant attribute not existed", HttpStatus.NOT_FOUND),
     ;
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {

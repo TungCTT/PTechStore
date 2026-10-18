@@ -1,12 +1,11 @@
 package com.ptechstore.backend_service.model;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 import java.math.BigDecimal;
+import java.util.List;
 
 @Entity
 @Table(name = "product_variant")
@@ -14,6 +13,7 @@ import java.math.BigDecimal;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class ProductVariant extends BaseEntity {
 
     @Id
@@ -30,9 +30,16 @@ public class ProductVariant extends BaseEntity {
     Integer stock;
 
     @Column(name = "image_url", length = 255)
-    String image_url;
+    String imageUrl;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "product_id")
+    @JoinColumn(name = "product_id", nullable = false)
     Product product;
+
+    @OneToMany(
+            mappedBy = "productVariant",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    List<VariantAttribute> variantAttributes = new java.util.ArrayList<>();
 }

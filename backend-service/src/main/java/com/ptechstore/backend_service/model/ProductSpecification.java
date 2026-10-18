@@ -1,10 +1,8 @@
 package com.ptechstore.backend_service.model;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
+import lombok.experimental.FieldDefaults;
 
 @Entity
 @Table(name = "product_specification")
@@ -12,6 +10,7 @@ import lombok.Setter;
 @Setter
 @AllArgsConstructor
 @NoArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE)
 public class ProductSpecification extends BaseEntity {
 
     @Id
@@ -26,7 +25,7 @@ public class ProductSpecification extends BaseEntity {
     @Column(name = "group_name", nullable = false, length = 100)
     String groupName;
 
-    @ManyToOne(fetch = FetchType.LAZY, cascade = CascadeType.ALL)
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "product_id", nullable = false)
     Product product;
 }
