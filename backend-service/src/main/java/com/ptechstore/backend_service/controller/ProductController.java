@@ -1,0 +1,75 @@
+package com.ptechstore.backend_service.controller;
+
+import com.ptechstore.backend_service.dto.custom.ApiResponse;
+import com.ptechstore.backend_service.dto.request.ProductCreationRequest;
+import com.ptechstore.backend_service.dto.request.ProductUpdateRequest;
+import com.ptechstore.backend_service.dto.response.ProductResponse;
+import com.ptechstore.backend_service.service.product.IProductService;
+import jakarta.validation.Valid;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/products")
+@RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+public class ProductController {
+    IProductService productService;
+
+    @PostMapping
+    @PreAuthorize("hasRole('ADMIN')")
+    ApiResponse<ProductResponse> create(@RequestBody @Valid ProductCreationRequest request) {
+        return ApiResponse.<ProductResponse>builder()
+                .result(productService.create(request))
+                .build();
+    }
+
+    @GetMapping
+    ApiResponse<List<ProductResponse>> getAll() {
+        return ApiResponse.<List<ProductResponse>>builder()
+                .result(productService.getAll())
+                .build();
+    }
+
+    @GetMapping("/search")
+    ApiResponse<Page<ProductResponse>> search(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String categoryId,
+            @RequestParam(required = false) String brandId,
+            @PageableDefault(size = 20) Pageable pageable) {
+        return ApiResponse.<Page<ProductResponse>>builder()
+                .result(productService.search(keyword, categoryId, brandId, pageable))
+                .build();
+    }
+
+    @GetMapping("/{productId}")
+    ApiResponse<ProductResponse> getById(@PathVariable String productId) {
+        return ApiResponse.<ProductResponse>builder()
+                .result(productService.getById(productId))
+                .build();
+    }
+
+    @PutMapping("/{productId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    ApiResponse<ProductResponse> update(@PathVariable String productId,
+                                         @RequestBody @Valid ProductUpdateRequest request) {
+        return ApiResponse.<ProductResponse>builder()
+                .result(productService.update(productId, request))
+                .build();
+    }
+
+    @DeleteMapping("/{productId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    ApiResponse<Void> delete(@PathVariable String productId) {
+        productService.delete(productId);
+        return ApiResponse.<Void>builder().build();
+    }
+}

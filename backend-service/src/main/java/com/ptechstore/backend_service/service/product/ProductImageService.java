@@ -1,0 +1,62 @@
+package com.ptechstore.backend_service.service.product;
+
+import com.ptechstore.backend_service.common.type.ProductStatus;
+import com.ptechstore.backend_service.dto.request.ProductImageCreationRequest;
+import com.ptechstore.backend_service.dto.response.ProductImageResponse;
+import com.ptechstore.backend_service.exception.AppException;
+import com.ptechstore.backend_service.exception.ErrorCode;
+import com.ptechstore.backend_service.model.ProductImage;
+import com.ptechstore.backend_service.repository.ProductImageRepository;
+import com.ptechstore.backend_service.repository.ProductRepository;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+public class ProductImageService implements IProductImageService {
+    ProductImageRepository productImageRepository;
+    ProductRepository productRepository;
+
+    @Override
+    @Transactional
+    public ProductImageResponse add(String productId, ProductImageCreationRequest request) {
+        var product = productRepository.findByIdAndStatus(productId, ProductStatus.ACTIVE)
+                .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_EXISTED));
+
+        ProductImage image = new ProductImage();
+        image.setProduct(product);
+        image.setUrl(request.getUrl());
+        return toResponse(productImageRepository.save(image));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProductImageResponse> getByProductId(String productId) {
+        productRepository.findByIdAndStatus(productId, ProductStatus.ACTIVE)
+                .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_EXISTED));
+        return productImageRepository.findAllByProduct_Id(productId)
+                .stream().map(this::toResponse).toList();
+    }
+
+    @Override
+    @Transactional
+    public void delete(String imageId) {
+        if (!productImageRepository.existsById(imageId))
+            throw new AppException(ErrorCode.PRODUCT_IMAGE_NOT_EXISTED);
+        productImageRepository.deleteById(imageId);
+    }
+
+    private ProductImageResponse toResponse(ProductImage image) {
+        return ProductImageResponse.builder()
+                .id(image.getId())
+                .productId(image.getProduct().getId())
+                .url(image.getUrl())
+                .build();
+    }
+}
