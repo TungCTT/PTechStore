@@ -43,6 +43,14 @@ public enum ErrorCode {
     CATEGORY_IN_USE(1034, "Category is being used by a product", HttpStatus.BAD_REQUEST),
     PRODUCT_SPECIFICATION_NOT_EXISTED(1035, "Product specification not existed", HttpStatus.NOT_FOUND),
     VARIANT_ATTRIBUTE_NOT_EXISTED(1036, "Variant attribute not existed", HttpStatus.NOT_FOUND),
+    SUPPLIER_EXISTED(1037, "Supplier existed", HttpStatus.BAD_REQUEST),
+    SUPPLIER_NOT_EXISTED(1038, "Supplier not existed", HttpStatus.NOT_FOUND),
+    SUPPLIER_IN_USE(1039, "Supplier is being used by a stock entry", HttpStatus.BAD_REQUEST),
+    STOCK_ENTRY_NOT_EXISTED(1040, "Stock entry not existed", HttpStatus.NOT_FOUND),
+    STOCK_ENTRY_ITEM_NOT_EXISTED(1041, "Stock entry item not existed", HttpStatus.NOT_FOUND),
+    STOCK_ENTRY_ITEMS_EMPTY(1042, "Stock entry must contain at least one item", HttpStatus.BAD_REQUEST),
+    INVALID_STOCK_QUANTITY(1043, "Stock quantity must be greater than 0", HttpStatus.BAD_REQUEST),
+    INSUFFICIENT_STOCK_FOR_ROLLBACK(1044, "Insufficient variant stock to rollback stock entry", HttpStatus.BAD_REQUEST),
     ;
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {
