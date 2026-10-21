@@ -11,7 +11,6 @@ import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
@@ -23,7 +22,6 @@ public class SupplierService implements ISupplierService {
     StockEntryRepository stockEntryRepository;
 
     @Override
-    @Transactional
     public SupplierResponse create(SupplierRequest request) {
         if (supplierRepository.existsByName(request.getName()))
             throw new AppException(ErrorCode.SUPPLIER_EXISTED);
@@ -34,7 +32,6 @@ public class SupplierService implements ISupplierService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public List<SupplierResponse> getAll() {
         return supplierRepository.findAll().stream()
                 .map(this::toResponse)
@@ -42,13 +39,11 @@ public class SupplierService implements ISupplierService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public SupplierResponse getById(String id) {
         return toResponse(findSupplier(id));
     }
 
     @Override
-    @Transactional
     public SupplierResponse update(String id, SupplierRequest request) {
         Supplier supplier = findSupplier(id);
         if (supplierRepository.existsByNameAndIdNot(request.getName(), id))
@@ -59,7 +54,6 @@ public class SupplierService implements ISupplierService {
     }
 
     @Override
-    @Transactional
     public void delete(String id) {
         findSupplier(id);
         if (stockEntryRepository.existsBySupplier_Id(id))

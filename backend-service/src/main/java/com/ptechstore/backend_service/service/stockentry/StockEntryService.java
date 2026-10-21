@@ -78,7 +78,6 @@ public class StockEntryService implements IStockEntryService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public List<StockEntryResponse> getAll() {
         return stockEntryRepository.findAllByOrderByEntryDateDesc().stream()
                 .map(entry -> toResponse(entry, stockEntryItemRepository.findAllByStockEntry_Id(entry.getId())))
@@ -86,7 +85,6 @@ public class StockEntryService implements IStockEntryService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public StockEntryResponse getById(String id) {
         StockEntry stockEntry = findStockEntry(id);
         List<StockEntryItem> items = stockEntryItemRepository.findAllByStockEntry_Id(id);
@@ -94,7 +92,6 @@ public class StockEntryService implements IStockEntryService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public List<StockEntryResponse> getBySupplierId(String supplierId) {
         findSupplier(supplierId);
         return stockEntryRepository.findAllBySupplier_IdOrderByEntryDateDesc(supplierId).stream()
@@ -103,7 +100,6 @@ public class StockEntryService implements IStockEntryService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public List<StockEntryItemResponse> getItemsByVariantId(String variantId) {
         findVariant(variantId);
         return stockEntryItemRepository.findAllByVariant_Id(variantId).stream()
