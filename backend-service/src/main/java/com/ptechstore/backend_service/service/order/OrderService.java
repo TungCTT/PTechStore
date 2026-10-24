@@ -1,0 +1,404 @@
+package com.ptechstore.backend_service.service.order;
+
+import com.ptechstore.backend_service.common.type.OrderStatus;
+import com.ptechstore.backend_service.common.type.PaymentMethod;
+import com.ptechstore.backend_service.common.type.PaymentStatus;
+import com.ptechstore.backend_service.common.type.PredefinedRole;
+import com.ptechstore.backend_service.common.type.ProductStatus;
+import com.ptechstore.backend_service.dto.request.OrderCreationRequest;
+import com.ptechstore.backend_service.dto.request.OrderItemRequest;
+import com.ptechstore.backend_service.dto.request.OrderStatusUpdateRequest;
+import com.ptechstore.backend_service.dto.response.OrderItemResponse;
+import com.ptechstore.backend_service.dto.response.OrderResponse;
+import com.ptechstore.backend_service.exception.AppException;
+import com.ptechstore.backend_service.exception.ErrorCode;
+import com.ptechstore.backend_service.model.CartItem;
+import com.ptechstore.backend_service.model.Order;
+import com.ptechstore.backend_service.model.OrderItem;
+import com.ptechstore.backend_service.model.ProductVariant;
+import com.ptechstore.backend_service.model.User;
+import com.ptechstore.backend_service.repository.CartItemRepository;
+import com.ptechstore.backend_service.repository.CartRepository;
+import com.ptechstore.backend_service.repository.OrderItemRepository;
+import com.ptechstore.backend_service.repository.OrderRepository;
+import com.ptechstore.backend_service.repository.ProductRepository;
+import com.ptechstore.backend_service.repository.ProductVariantRepository;
+import com.ptechstore.backend_service.repository.UserRepository;
+import com.ptechstore.backend_service.repository.UserTierRepository;
+import com.ptechstore.backend_service.utility.VNPayUtil;
+import lombok.AccessLevel;
+import lombok.RequiredArgsConstructor;
+import lombok.experimental.FieldDefaults;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+@Service
+@RequiredArgsConstructor
+@FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
+public class OrderService implements IOrderService {
+    OrderRepository orderRepository;
+    OrderItemRepository orderItemRepository;
+    ProductVariantRepository productVariantRepository;
+    ProductRepository productRepository;
+    UserRepository userRepository;
+    UserTierRepository userTierRepository;
+    CartRepository cartRepository;
+    CartItemRepository cartItemRepository;
+
+    @Override
+    @Transactional
+    public OrderResponse create(OrderCreationRequest request) {
+        if (CollectionUtils.isEmpty(request.getItems()))
+            throw new AppException(ErrorCode.ORDER_ITEMS_EMPTY);
+
+        User user = resolveOrderUser(request.getUserId());
+
+        Map<String, Integer> requestedQuantities = new TreeMap<>();
+        for (OrderItemRequest itemRequest : request.getItems()) {
+            if (itemRequest.getQuantity() == null || itemRequest.getQuantity() <= 0)
+                throw new AppException(ErrorCode.INVALID_ORDER_QUANTITY);
+
+            requestedQuantities.merge(itemRequest.getVariantId(), itemRequest.getQuantity(), Integer::sum);
+        }
+
+        Map<String, ProductVariant> variantsMap = new LinkedHashMap<>();
+        BigDecimal itemsSubtotal = BigDecimal.ZERO;
+
+        for (Map.Entry<String, Integer> entry : requestedQuantities.entrySet()) {
+            ProductVariant variant = findActiveVariantForUpdate(entry.getKey());
+            int requiredQty = entry.getValue();
+            int currentStock = variant.getStock() == null ? 0 : variant.getStock();
+
+            if (currentStock < requiredQty)
+                throw new AppException(ErrorCode.OUT_OF_STOCK);
+
+            variant.setStock(currentStock - requiredQty);
+            variantsMap.put(variant.getId(), variant);
+
+            BigDecimal lineSubtotal = variant.getPrice().multiply(BigDecimal.valueOf(requiredQty));
+            itemsSubtotal = itemsSubtotal.add(lineSubtotal);
+        }
+
+        productVariantRepository.saveAll(variantsMap.values());
+
+        BigDecimal discountAmount = resolveDiscountAmount(request.getDiscountAmount(), user, itemsSubtotal)
+                .min(itemsSubtotal);
+        BigDecimal shippingFee = request.getShippingFee() == null ? BigDecimal.ZERO : request.getShippingFee();
+        BigDecimal totalAmount = itemsSubtotal.subtract(discountAmount).add(shippingFee);
+
+        Order order = new Order();
+        order.setOrderCode(generateUniqueOrderCode());
+        order.setUser(user);
+        order.setStatus(OrderStatus.PENDING);
+        order.setPaymentMethod(request.getPaymentMethod());
+        order.setPaymentStatus(PaymentStatus.PENDING);
+        order.setDiscountAmount(discountAmount);
+        order.setShippingFee(shippingFee);
+        order.setTotalAmount(totalAmount);
+        order.setRecipientName(request.getRecipientName());
+        order.setRecipientPhone(request.getRecipientPhone());
+        order.setShippingAddress(request.getShippingAddress());
+        order.setNote(request.getNote());
+
+        Order savedOrder = orderRepository.save(order);
+
+        List<OrderItem> orderItems = new ArrayList<>();
+        for (Map.Entry<String, Integer> entry : requestedQuantities.entrySet()) {
+            ProductVariant variant = variantsMap.get(entry.getKey());
+            int quantity = entry.getValue();
+            BigDecimal subtotal = variant.getPrice().multiply(BigDecimal.valueOf(quantity));
+
+            OrderItem orderItem = new OrderItem();
+            orderItem.setOrder(savedOrder);
+            orderItem.setVariant(variant);
+            orderItem.setItemName(variant.getProduct().getName() + " - " + variant.getSku());
+            orderItem.setUnitPrice(variant.getPrice());
+            orderItem.setQuantity(quantity);
+            orderItem.setSubtotal(subtotal);
+            orderItems.add(orderItem);
+        }
+
+        List<OrderItem> savedItems = orderItemRepository.saveAll(orderItems);
+
+        syncUserCartAfterOrder(user.getId(), requestedQuantities);
+
+        return toResponse(savedOrder, savedItems);
+    }
+
+    @Override
+    public List<OrderResponse> getAll(OrderStatus status) {
+        List<Order> orders = status == null
+                ? orderRepository.findAllByOrderByCreatedAtDesc()
+                : orderRepository.findAllByStatusOrderByCreatedAtDesc(status);
+
+        return orders.stream()
+                .map(order -> toResponse(order, orderItemRepository.findAllByOrder_Id(order.getId())))
+                .toList();
+    }
+
+    @Override
+    public List<OrderResponse> getMyOrders() {
+        User currentUser = getCurrentUser();
+        return orderRepository.findAllByUser_IdOrderByCreatedAtDesc(currentUser.getId()).stream()
+                .map(order -> toResponse(order, orderItemRepository.findAllByOrder_Id(order.getId())))
+                .toList();
+    }
+
+    @Override
+    public List<OrderResponse> getByUserId(String userId) {
+        if (!userRepository.existsById(userId))
+            throw new AppException(ErrorCode.USER_NOT_EXISTED);
+
+        return orderRepository.findAllByUser_IdOrderByCreatedAtDesc(userId).stream()
+                .map(order -> toResponse(order, orderItemRepository.findAllByOrder_Id(order.getId())))
+                .toList();
+    }
+
+    @Override
+    public OrderResponse getById(String id) {
+        Order order = findOrder(id);
+        validateOrderAccess(order);
+        return toResponse(order, orderItemRepository.findAllByOrder_Id(id));
+    }
+
+    @Override
+    public OrderResponse getByOrderCode(String orderCode) {
+        Order order = orderRepository.findByOrderCode(orderCode)
+                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_EXISTED));
+        validateOrderAccess(order);
+        return toResponse(order, orderItemRepository.findAllByOrder_Id(order.getId()));
+    }
+
+    @Override
+    @Transactional
+    public OrderResponse updateStatus(String id, OrderStatusUpdateRequest request) {
+        Order order = findOrder(id);
+        List<OrderItem> orderItems = orderItemRepository.findAllByOrder_Id(id);
+
+        OrderStatus currentStatus = order.getStatus();
+        OrderStatus targetStatus = request.getStatus();
+
+        validateStatusTransition(currentStatus, targetStatus);
+
+        if (!isRestockedStatus(currentStatus) && isRestockedStatus(targetStatus)) {
+            restoreStock(orderItems);
+        }
+
+        order.setStatus(targetStatus);
+
+        if (request.getPaymentStatus() != null) {
+            order.setPaymentStatus(request.getPaymentStatus());
+        } else if (targetStatus == OrderStatus.DELIVERED
+                && order.getPaymentMethod() == PaymentMethod.COD
+                && order.getPaymentStatus() == PaymentStatus.PENDING) {
+            order.setPaymentStatus(PaymentStatus.PAID);
+        }
+
+        return toResponse(orderRepository.save(order), orderItems);
+    }
+
+    @Override
+    @Transactional
+    public OrderResponse cancelMyOrder(String id) {
+        User currentUser = getCurrentUser();
+        Order order = findOrder(id);
+
+        if (order.getUser() == null || !order.getUser().getId().equals(currentUser.getId()))
+            throw new AppException(ErrorCode.UNAUTHORIZED);
+
+        if (order.getStatus() != OrderStatus.PENDING)
+            throw new AppException(ErrorCode.ORDER_CANNOT_BE_CANCELLED);
+
+        List<OrderItem> orderItems = orderItemRepository.findAllByOrder_Id(id);
+        restoreStock(orderItems);
+
+        order.setStatus(OrderStatus.CANCELLED);
+        return toResponse(orderRepository.save(order), orderItems);
+    }
+
+    private Order findOrder(String id) {
+        return orderRepository.findById(id)
+                .orElseThrow(() -> new AppException(ErrorCode.ORDER_NOT_EXISTED));
+    }
+
+    private ProductVariant findActiveVariantForUpdate(String variantId) {
+        ProductVariant variant = productVariantRepository.findByIdForUpdate(variantId)
+                .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_VARIANT_NOT_EXISTED));
+
+        productRepository.findByIdAndStatus(variant.getProduct().getId(), ProductStatus.ACTIVE)
+                .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_EXISTED));
+
+        return variant;
+    }
+
+    private User getCurrentUser() {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        return userRepository.findByEmail(email)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+    }
+
+    private User resolveOrderUser(String userId) {
+        if (StringUtils.hasText(userId) && isCurrentUserAdmin()) {
+            return userRepository.findById(userId)
+                    .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+        }
+        return getCurrentUser();
+    }
+
+    private boolean isCurrentUserAdmin() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth.getAuthorities() == null)
+            return false;
+
+        return auth.getAuthorities().stream()
+                .anyMatch(a -> ("ROLE_" + PredefinedRole.ADMIN_ROLE).equals(a.getAuthority())
+                        || PredefinedRole.ADMIN_ROLE.equals(a.getAuthority()));
+    }
+
+    private void validateOrderAccess(Order order) {
+        if (isCurrentUserAdmin())
+            return;
+
+        User currentUser = getCurrentUser();
+        if (order.getUser() == null || !order.getUser().getId().equals(currentUser.getId()))
+            throw new AppException(ErrorCode.UNAUTHORIZED);
+    }
+
+    private BigDecimal resolveDiscountAmount(BigDecimal requestedDiscount, User user, BigDecimal itemsSubtotal) {
+        if (requestedDiscount != null)
+            return requestedDiscount;
+
+        return userTierRepository.findByUser_Id(user.getId())
+                .map(userTier -> {
+                    BigDecimal rate = userTier.getTier().getDiscountRate();
+                    if (rate == null || rate.compareTo(BigDecimal.ZERO) <= 0)
+                        return BigDecimal.ZERO;
+
+                    return itemsSubtotal.multiply(rate)
+                            .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+                })
+                .orElse(BigDecimal.ZERO);
+    }
+
+    private String generateUniqueOrderCode() {
+        String datePart = LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE);
+        String code;
+        do {
+            code = "ORD-" + datePart + "-" + VNPayUtil.getRandomNumber(6);
+        } while (orderRepository.existsByOrderCode(code));
+        return code;
+    }
+
+    private void syncUserCartAfterOrder(String userId, Map<String, Integer> orderedQuantities) {
+        cartRepository.findByUser_Id(userId).ifPresent(cart -> {
+            List<CartItem> matchingCartItems = cartItemRepository
+                    .findAllByCart_IdAndVariant_IdIn(cart.getId(), orderedQuantities.keySet());
+
+            List<CartItem> toDelete = new ArrayList<>();
+            List<CartItem> toUpdate = new ArrayList<>();
+
+            for (CartItem cartItem : matchingCartItems) {
+                int orderedQty = orderedQuantities.getOrDefault(cartItem.getVariant().getId(), 0);
+                int remainingQty = cartItem.getQuantity() - orderedQty;
+                if (remainingQty <= 0) {
+                    toDelete.add(cartItem);
+                } else {
+                    cartItem.setQuantity(remainingQty);
+                    toUpdate.add(cartItem);
+                }
+            }
+
+            if (!toUpdate.isEmpty())
+                cartItemRepository.saveAll(toUpdate);
+            if (!toDelete.isEmpty())
+                cartItemRepository.deleteAll(toDelete);
+        });
+    }
+
+    private void validateStatusTransition(OrderStatus current, OrderStatus target) {
+        if (current == target)
+            return;
+
+        if (current == OrderStatus.CANCELLED || current == OrderStatus.RETURNED)
+            throw new AppException(ErrorCode.INVALID_ORDER_STATUS_TRANSITION);
+
+        if (current == OrderStatus.DELIVERED && target != OrderStatus.RETURNED)
+            throw new AppException(ErrorCode.INVALID_ORDER_STATUS_TRANSITION);
+    }
+
+    private boolean isRestockedStatus(OrderStatus status) {
+        return status == OrderStatus.CANCELLED || status == OrderStatus.RETURNED;
+    }
+
+    private void restoreStock(List<OrderItem> orderItems) {
+        Map<String, Integer> quantitiesToRestore = new TreeMap<>();
+        for (OrderItem item : orderItems) {
+            quantitiesToRestore.merge(item.getVariant().getId(), item.getQuantity(), Integer::sum);
+        }
+
+        List<ProductVariant> variantsToUpdate = new ArrayList<>();
+        for (Map.Entry<String, Integer> entry : quantitiesToRestore.entrySet()) {
+            ProductVariant variant = productVariantRepository.findByIdForUpdate(entry.getKey())
+                    .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_VARIANT_NOT_EXISTED));
+            int currentStock = variant.getStock() == null ? 0 : variant.getStock();
+            variant.setStock(currentStock + entry.getValue());
+            variantsToUpdate.add(variant);
+        }
+
+        productVariantRepository.saveAll(variantsToUpdate);
+    }
+
+    private OrderResponse toResponse(Order order, List<OrderItem> items) {
+        List<OrderItemResponse> itemResponses = items.stream()
+                .map(this::toItemResponse)
+                .toList();
+
+        return OrderResponse.builder()
+                .id(order.getId())
+                .orderCode(order.getOrderCode())
+                .userId(order.getUser() != null ? order.getUser().getId() : null)
+                .userFullName(order.getUser() != null ? order.getUser().getFullName() : null)
+                .status(order.getStatus())
+                .paymentMethod(order.getPaymentMethod())
+                .paymentStatus(order.getPaymentStatus())
+                .discountAmount(order.getDiscountAmount())
+                .shippingFee(order.getShippingFee())
+                .totalAmount(order.getTotalAmount())
+                .recipientName(order.getRecipientName())
+                .recipientPhone(order.getRecipientPhone())
+                .shippingAddress(order.getShippingAddress())
+                .note(order.getNote())
+                .createdAt(order.getCreatedAt())
+                .updatedAt(order.getUpdatedAt())
+                .items(itemResponses)
+                .build();
+    }
+
+    private OrderItemResponse toItemResponse(OrderItem item) {
+        return OrderItemResponse.builder()
+                .id(item.getId())
+                .orderId(item.getOrder().getId())
+                .variantId(item.getVariant().getId())
+                .sku(item.getVariant().getSku())
+                .itemName(item.getItemName())
+                .imageUrl(item.getVariant().getImageUrl())
+                .unitPrice(item.getUnitPrice())
+                .quantity(item.getQuantity())
+                .subtotal(item.getSubtotal())
+                .build();
+    }
+}

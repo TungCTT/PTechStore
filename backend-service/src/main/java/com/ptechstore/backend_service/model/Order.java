@@ -8,6 +8,8 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
 
 @Entity(name = "CustomerOrder")
 @Table(name = "customer_order")
@@ -61,4 +63,11 @@ public class Order extends BaseEntity {
 
     @Column(name = "note", length = 1000)
     String note;
+
+    @OneToMany(
+            mappedBy = "order",
+            cascade = CascadeType.ALL,
+            orphanRemoval = true
+    )
+    List<OrderItem> orderItems = new ArrayList<>();
 }

@@ -51,6 +51,15 @@ public enum ErrorCode {
     STOCK_ENTRY_ITEMS_EMPTY(1042, "Stock entry must contain at least one item", HttpStatus.BAD_REQUEST),
     INVALID_STOCK_QUANTITY(1043, "Stock quantity must be greater than 0", HttpStatus.BAD_REQUEST),
     INSUFFICIENT_STOCK_FOR_ROLLBACK(1044, "Insufficient variant stock to rollback stock entry", HttpStatus.BAD_REQUEST),
+    CART_NOT_EXISTED(1045, "Cart not existed", HttpStatus.NOT_FOUND),
+    CART_ITEM_NOT_EXISTED(1046, "Cart item not existed", HttpStatus.NOT_FOUND),
+    INVALID_CART_QUANTITY(1047, "Cart item quantity must be greater than 0", HttpStatus.BAD_REQUEST),
+    ORDER_NOT_EXISTED(1048, "Order not existed", HttpStatus.NOT_FOUND),
+    ORDER_ITEMS_EMPTY(1049, "Order must contain at least one item", HttpStatus.BAD_REQUEST),
+    INVALID_ORDER_QUANTITY(1050, "Order item quantity must be greater than 0", HttpStatus.BAD_REQUEST),
+    OUT_OF_STOCK(1051, "Product variant is out of stock or insufficient quantity", HttpStatus.BAD_REQUEST),
+    INVALID_ORDER_STATUS_TRANSITION(1052, "Invalid order status transition", HttpStatus.BAD_REQUEST),
+    ORDER_CANNOT_BE_CANCELLED(1053, "Order can only be cancelled when in PENDING status", HttpStatus.BAD_REQUEST),
     ;
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {
