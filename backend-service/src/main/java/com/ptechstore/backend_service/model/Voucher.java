@@ -16,19 +16,30 @@ import java.time.LocalDate;
 @AllArgsConstructor
 @NoArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE)
-public class Voucher {
+public class Voucher extends BaseEntity {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     String id;
     String code;
+
+    @Enumerated(EnumType.STRING)
     DiscountType type;
+
     @Column(precision = 15, scale = 2)
     BigDecimal value;
+
     @Column(name = "min_order_value", precision = 15, scale = 2)
-    BigDecimal minorderValue;
+    BigDecimal minOrderValue;
+
     @Column(name = "max_discount", precision = 15, scale = 2, nullable = true)
     BigDecimal maxDiscount;
+
+    @Column(name = "usage_limit")
+    Integer usageLimit;
     LocalDate startDate;
     LocalDate endDate;
+
+    @Column(name = "is_active")
+    Boolean isActive;
 }

@@ -60,6 +60,19 @@ public enum ErrorCode {
     OUT_OF_STOCK(1051, "Product variant is out of stock or insufficient quantity", HttpStatus.BAD_REQUEST),
     INVALID_ORDER_STATUS_TRANSITION(1052, "Invalid order status transition", HttpStatus.BAD_REQUEST),
     ORDER_CANNOT_BE_CANCELLED(1053, "Order can only be cancelled when in PENDING status", HttpStatus.BAD_REQUEST),
+    PROMOTION_EXISTED(1054, "Promotion existed", HttpStatus.BAD_REQUEST),
+    PROMOTION_NOT_EXISTED(1055, "Promotion not existed", HttpStatus.NOT_FOUND),
+    PROMOTION_ITEMS_EMPTY(1056, "Promotion must contain at least one item", HttpStatus.BAD_REQUEST),
+    INVALID_DATE_RANGE(1057, "End date must not be before start date", HttpStatus.BAD_REQUEST),
+    INVALID_DISCOUNT_VALUE(1058, "Invalid discount value", HttpStatus.BAD_REQUEST),
+    VOUCHER_EXISTED(1059, "Voucher existed", HttpStatus.BAD_REQUEST),
+    VOUCHER_NOT_EXISTED(1060, "Voucher not existed", HttpStatus.NOT_FOUND),
+    VOUCHER_IN_USE(1061, "Voucher has already been used in an order", HttpStatus.BAD_REQUEST),
+    VOUCHER_INACTIVE(1062, "Voucher is inactive", HttpStatus.BAD_REQUEST),
+    VOUCHER_EXPIRED_OR_NOT_STARTED(1063, "Voucher is expired or has not started yet", HttpStatus.BAD_REQUEST),
+    VOUCHER_USAGE_LIMIT_EXCEEDED(1064, "Voucher usage limit has been reached", HttpStatus.BAD_REQUEST),
+    VOUCHER_ALREADY_USED_BY_USER(1065, "You have already used this voucher", HttpStatus.BAD_REQUEST),
+    VOUCHER_MIN_ORDER_NOT_MET(1066, "Order subtotal does not meet voucher minimum order value", HttpStatus.BAD_REQUEST),
     ;
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {

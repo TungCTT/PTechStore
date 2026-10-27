@@ -17,6 +17,7 @@ import com.ptechstore.backend_service.repository.CartRepository;
 import com.ptechstore.backend_service.repository.ProductRepository;
 import com.ptechstore.backend_service.repository.ProductVariantRepository;
 import com.ptechstore.backend_service.repository.UserRepository;
+import com.ptechstore.backend_service.service.promotion.IPromotionService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -36,6 +37,7 @@ public class CartService implements ICartService {
     ProductVariantRepository productVariantRepository;
     ProductRepository productRepository;
     UserRepository userRepository;
+    IPromotionService promotionService;
 
     @Override
     public CartResponse getMyCart() {
@@ -197,8 +199,9 @@ public class CartService implements ICartService {
         boolean isAvailable = product.getStatus() == ProductStatus.ACTIVE
                 && availableStock >= item.getQuantity();
 
-        BigDecimal subtotal = variant.getPrice()
-                .multiply(BigDecimal.valueOf(item.getQuantity()));
+        BigDecimal originalPrice = variant.getPrice();
+        BigDecimal unitPrice = promotionService.calculateDiscountedPrice(variant);
+        BigDecimal subtotal = unitPrice.multiply(BigDecimal.valueOf(item.getQuantity()));
 
         return CartItemResponse.builder()
                 .id(item.getId())
@@ -209,7 +212,8 @@ public class CartService implements ICartService {
                 .variantId(variant.getId())
                 .sku(variant.getSku())
                 .imageUrl(variant.getImageUrl())
-                .unitPrice(variant.getPrice())
+                .originalPrice(originalPrice)
+                .unitPrice(unitPrice)
                 .quantity(item.getQuantity())
                 .availableStock(availableStock)
                 .available(isAvailable)

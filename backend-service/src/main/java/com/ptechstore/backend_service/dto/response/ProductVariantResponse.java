@@ -16,6 +16,7 @@ public class ProductVariantResponse {
     String productId;
     String sku;
     BigDecimal price;
+    BigDecimal discountedPrice;
     Integer stock;
     String imageUrl;
     List<VariantAttributeResponse> attributes;
