@@ -18,9 +18,10 @@ import com.ptechstore.backend_service.repository.BrandRepository;
 import com.ptechstore.backend_service.repository.CategoryRepository;
 import com.ptechstore.backend_service.repository.ProductImageRepository;
 import com.ptechstore.backend_service.repository.ProductRepository;
-import com.ptechstore.backend_service.repository.ProductVariantRepository;
 import com.ptechstore.backend_service.repository.ProductSpecificationRepository;
+import com.ptechstore.backend_service.repository.ProductVariantRepository;
 import com.ptechstore.backend_service.repository.VariantAttributeRepository;
+import com.ptechstore.backend_service.service.promotion.IPromotionService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -42,6 +43,7 @@ public class ProductService implements IProductService {
     ProductImageRepository productImageRepository;
     ProductSpecificationRepository specificationRepository;
     VariantAttributeRepository attributeRepository;
+    IPromotionService promotionService;
 
     @Override
     @Transactional
@@ -172,10 +174,11 @@ public class ProductService implements IProductService {
                 .productId(variant.getProduct().getId())
                 .sku(variant.getSku())
                 .price(variant.getPrice())
+                .discountedPrice(promotionService.calculateDiscountedPrice(variant))
                 .stock(variant.getStock())
                 .imageUrl(variant.getImageUrl())
                 .attributes(attributeRepository.findAllByProductVariant_Id(variant.getId())
-                                .stream().map(attribute -> VariantAttributeResponse.builder()
+                        .stream().map(attribute -> VariantAttributeResponse.builder()
                                 .id(attribute.getId())
                                 .productVariantId(variant.getId())
                                 .name(attribute.getName())

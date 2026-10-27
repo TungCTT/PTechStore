@@ -32,6 +32,8 @@ public class OrderCreationRequest {
     @NotBlank
     String shippingAddress;
 
+    String voucherCode;
+
     @DecimalMin(value = "0.0")
     BigDecimal discountAmount;
 

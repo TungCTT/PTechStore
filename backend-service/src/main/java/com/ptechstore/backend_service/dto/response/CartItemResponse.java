@@ -20,6 +20,7 @@ public class CartItemResponse {
     String variantId;
     String sku;
     String imageUrl;
+    BigDecimal originalPrice;
     BigDecimal unitPrice;
     Integer quantity;
     Integer availableStock;

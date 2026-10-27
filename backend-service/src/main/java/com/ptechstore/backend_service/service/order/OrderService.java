@@ -17,6 +17,8 @@ import com.ptechstore.backend_service.model.Order;
 import com.ptechstore.backend_service.model.OrderItem;
 import com.ptechstore.backend_service.model.ProductVariant;
 import com.ptechstore.backend_service.model.User;
+import com.ptechstore.backend_service.model.Voucher;
+import com.ptechstore.backend_service.model.VoucherUsage;
 import com.ptechstore.backend_service.repository.CartItemRepository;
 import com.ptechstore.backend_service.repository.CartRepository;
 import com.ptechstore.backend_service.repository.OrderItemRepository;
@@ -25,6 +27,10 @@ import com.ptechstore.backend_service.repository.ProductRepository;
 import com.ptechstore.backend_service.repository.ProductVariantRepository;
 import com.ptechstore.backend_service.repository.UserRepository;
 import com.ptechstore.backend_service.repository.UserTierRepository;
+import com.ptechstore.backend_service.repository.VoucherRepository;
+import com.ptechstore.backend_service.repository.VoucherUsageRepository;
+import com.ptechstore.backend_service.service.promotion.IPromotionService;
+import com.ptechstore.backend_service.service.voucher.VoucherService;
 import com.ptechstore.backend_service.utility.VNPayUtil;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -39,6 +45,7 @@ import org.springframework.util.StringUtils;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -58,6 +65,10 @@ public class OrderService implements IOrderService {
     UserTierRepository userTierRepository;
     CartRepository cartRepository;
     CartItemRepository cartItemRepository;
+    VoucherRepository voucherRepository;
+    VoucherUsageRepository voucherUsageRepository;
+    IPromotionService promotionService;
+    VoucherService voucherService;
 
     @Override
     @Transactional
@@ -76,6 +87,7 @@ public class OrderService implements IOrderService {
         }
 
         Map<String, ProductVariant> variantsMap = new LinkedHashMap<>();
+        Map<String, BigDecimal> effectivePricesMap = new LinkedHashMap<>();
         BigDecimal itemsSubtotal = BigDecimal.ZERO;
 
         for (Map.Entry<String, Integer> entry : requestedQuantities.entrySet()) {
@@ -89,14 +101,27 @@ public class OrderService implements IOrderService {
             variant.setStock(currentStock - requiredQty);
             variantsMap.put(variant.getId(), variant);
 
-            BigDecimal lineSubtotal = variant.getPrice().multiply(BigDecimal.valueOf(requiredQty));
+            BigDecimal effectiveUnitPrice = promotionService.calculateDiscountedPrice(variant);
+            effectivePricesMap.put(variant.getId(), effectiveUnitPrice);
+
+            BigDecimal lineSubtotal = effectiveUnitPrice.multiply(BigDecimal.valueOf(requiredQty));
             itemsSubtotal = itemsSubtotal.add(lineSubtotal);
         }
 
         productVariantRepository.saveAll(variantsMap.values());
 
-        BigDecimal discountAmount = resolveDiscountAmount(request.getDiscountAmount(), user, itemsSubtotal)
-                .min(itemsSubtotal);
+        Voucher appliedVoucher = null;
+        BigDecimal voucherDiscount = BigDecimal.ZERO;
+        if (StringUtils.hasText(request.getVoucherCode())) {
+            appliedVoucher = voucherRepository.findByCodeForUpdate(request.getVoucherCode().trim())
+                    .orElseThrow(() -> new AppException(ErrorCode.VOUCHER_NOT_EXISTED));
+            voucherDiscount = voucherService.calculateAndValidateForUser(
+                    appliedVoucher, user.getId(), itemsSubtotal
+            );
+        }
+
+        BigDecimal baseDiscount = resolveDiscountAmount(request.getDiscountAmount(), user, itemsSubtotal);
+        BigDecimal discountAmount = baseDiscount.add(voucherDiscount).min(itemsSubtotal);
         BigDecimal shippingFee = request.getShippingFee() == null ? BigDecimal.ZERO : request.getShippingFee();
         BigDecimal totalAmount = itemsSubtotal.subtract(discountAmount).add(shippingFee);
 
@@ -116,17 +141,26 @@ public class OrderService implements IOrderService {
 
         Order savedOrder = orderRepository.save(order);
 
+        if (appliedVoucher != null) {
+            VoucherUsage voucherUsage = new VoucherUsage();
+            voucherUsage.setVoucher(appliedVoucher);
+            voucherUsage.setOrder(savedOrder);
+            voucherUsage.setUsedAt(LocalDateTime.now());
+            voucherUsageRepository.save(voucherUsage);
+        }
+
         List<OrderItem> orderItems = new ArrayList<>();
         for (Map.Entry<String, Integer> entry : requestedQuantities.entrySet()) {
             ProductVariant variant = variantsMap.get(entry.getKey());
+            BigDecimal effectiveUnitPrice = effectivePricesMap.get(entry.getKey());
             int quantity = entry.getValue();
-            BigDecimal subtotal = variant.getPrice().multiply(BigDecimal.valueOf(quantity));
+            BigDecimal subtotal = effectiveUnitPrice.multiply(BigDecimal.valueOf(quantity));
 
             OrderItem orderItem = new OrderItem();
             orderItem.setOrder(savedOrder);
             orderItem.setVariant(variant);
             orderItem.setItemName(variant.getProduct().getName() + " - " + variant.getSku());
-            orderItem.setUnitPrice(variant.getPrice());
+            orderItem.setUnitPrice(effectiveUnitPrice);
             orderItem.setQuantity(quantity);
             orderItem.setSubtotal(subtotal);
             orderItems.add(orderItem);
@@ -196,6 +230,7 @@ public class OrderService implements IOrderService {
 
         if (!isRestockedStatus(currentStatus) && isRestockedStatus(targetStatus)) {
             restoreStock(orderItems);
+            releaseVoucherUsage(id);
         }
 
         order.setStatus(targetStatus);
@@ -225,6 +260,7 @@ public class OrderService implements IOrderService {
 
         List<OrderItem> orderItems = orderItemRepository.findAllByOrder_Id(id);
         restoreStock(orderItems);
+        releaseVoucherUsage(id);
 
         order.setStatus(OrderStatus.CANCELLED);
         return toResponse(orderRepository.save(order), orderItems);
@@ -362,10 +398,19 @@ public class OrderService implements IOrderService {
         productVariantRepository.saveAll(variantsToUpdate);
     }
 
+    private void releaseVoucherUsage(String orderId) {
+        voucherUsageRepository.findByOrder_Id(orderId)
+                .ifPresent(voucherUsageRepository::delete);
+    }
+
     private OrderResponse toResponse(Order order, List<OrderItem> items) {
         List<OrderItemResponse> itemResponses = items.stream()
                 .map(this::toItemResponse)
                 .toList();
+
+        String voucherCode = voucherUsageRepository.findByOrder_Id(order.getId())
+                .map(vu -> vu.getVoucher().getCode())
+                .orElse(null);
 
         return OrderResponse.builder()
                 .id(order.getId())
@@ -375,6 +420,7 @@ public class OrderService implements IOrderService {
                 .status(order.getStatus())
                 .paymentMethod(order.getPaymentMethod())
                 .paymentStatus(order.getPaymentStatus())
+                .voucherCode(voucherCode)
                 .discountAmount(order.getDiscountAmount())
                 .shippingFee(order.getShippingFee())
                 .totalAmount(order.getTotalAmount())

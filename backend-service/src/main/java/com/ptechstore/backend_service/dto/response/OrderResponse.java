@@ -23,6 +23,7 @@ public class OrderResponse {
     OrderStatus status;
     PaymentMethod paymentMethod;
     PaymentStatus paymentStatus;
+    String voucherCode;
     BigDecimal discountAmount;
     BigDecimal shippingFee;
     BigDecimal totalAmount;
