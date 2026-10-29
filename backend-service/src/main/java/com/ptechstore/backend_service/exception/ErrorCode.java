@@ -60,6 +60,7 @@ public enum ErrorCode {
     OUT_OF_STOCK(1051, "Product variant is out of stock or insufficient quantity", HttpStatus.BAD_REQUEST),
     INVALID_ORDER_STATUS_TRANSITION(1052, "Invalid order status transition", HttpStatus.BAD_REQUEST),
     ORDER_CANNOT_BE_CANCELLED(1053, "Order can only be cancelled when in PENDING status", HttpStatus.BAD_REQUEST),
+    ORDER_CANNOT_BE_RETURNED(1067, "Order can only be returned when in DELIVERED status", HttpStatus.BAD_REQUEST),
     PROMOTION_EXISTED(1054, "Promotion existed", HttpStatus.BAD_REQUEST),
     PROMOTION_NOT_EXISTED(1055, "Promotion not existed", HttpStatus.NOT_FOUND),
     PROMOTION_ITEMS_EMPTY(1056, "Promotion must contain at least one item", HttpStatus.BAD_REQUEST),

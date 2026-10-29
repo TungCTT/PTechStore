@@ -22,7 +22,7 @@ public class Product extends BaseEntity {
     @Column(name = "name", nullable = false, unique = true, length = 100)
     String name;
 
-    @Column(name = "description", length = 100)
+    @Column(name = "description", columnDefinition = "TEXT")
     String description;
 
     @Enumerated(EnumType.STRING)

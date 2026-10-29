@@ -3,6 +3,7 @@ package com.ptechstore.backend_service.controller;
 import com.ptechstore.backend_service.common.type.OrderStatus;
 import com.ptechstore.backend_service.dto.custom.ApiResponse;
 import com.ptechstore.backend_service.dto.request.OrderCreationRequest;
+import com.ptechstore.backend_service.dto.request.OrderReturnRequest;
 import com.ptechstore.backend_service.dto.request.OrderStatusUpdateRequest;
 import com.ptechstore.backend_service.dto.response.OrderResponse;
 import com.ptechstore.backend_service.service.order.IOrderService;
@@ -80,6 +81,15 @@ public class OrderController {
     ApiResponse<OrderResponse> cancelMyOrder(@PathVariable String orderId) {
         return ApiResponse.<OrderResponse>builder()
                 .result(orderService.cancelMyOrder(orderId))
+                .build();
+    }
+
+    @PatchMapping("/{orderId}/return")
+    ApiResponse<OrderResponse> returnMyOrder(
+            @PathVariable String orderId,
+            @RequestBody(required = false) OrderReturnRequest request) {
+        return ApiResponse.<OrderResponse>builder()
+                .result(orderService.returnMyOrder(orderId, request))
                 .build();
     }
 }
