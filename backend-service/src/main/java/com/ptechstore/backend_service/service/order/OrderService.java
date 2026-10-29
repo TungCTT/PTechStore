@@ -7,6 +7,7 @@ import com.ptechstore.backend_service.common.type.PredefinedRole;
 import com.ptechstore.backend_service.common.type.ProductStatus;
 import com.ptechstore.backend_service.dto.request.OrderCreationRequest;
 import com.ptechstore.backend_service.dto.request.OrderItemRequest;
+import com.ptechstore.backend_service.dto.request.OrderReturnRequest;
 import com.ptechstore.backend_service.dto.request.OrderStatusUpdateRequest;
 import com.ptechstore.backend_service.dto.response.OrderItemResponse;
 import com.ptechstore.backend_service.dto.response.OrderResponse;
@@ -263,6 +264,31 @@ public class OrderService implements IOrderService {
         releaseVoucherUsage(id);
 
         order.setStatus(OrderStatus.CANCELLED);
+        return toResponse(orderRepository.save(order), orderItems);
+    }
+
+    @Override
+    @Transactional
+    public OrderResponse returnMyOrder(String id, OrderReturnRequest request) {
+        User currentUser = getCurrentUser();
+        Order order = findOrder(id);
+
+        if (order.getUser() == null || !order.getUser().getId().equals(currentUser.getId()))
+            throw new AppException(ErrorCode.UNAUTHORIZED);
+
+        if (order.getStatus() != OrderStatus.DELIVERED)
+            throw new AppException(ErrorCode.ORDER_CANNOT_BE_RETURNED);
+
+        List<OrderItem> orderItems = orderItemRepository.findAllByOrder_Id(id);
+        restoreStock(orderItems);
+        releaseVoucherUsage(id);
+
+        if (request != null && StringUtils.hasText(request.getReason())) {
+            String existingNote = StringUtils.hasText(order.getNote()) ? order.getNote() + " | " : "";
+            order.setNote(existingNote + "Return reason: " + request.getReason().trim());
+        }
+
+        order.setStatus(OrderStatus.RETURNED);
         return toResponse(orderRepository.save(order), orderItems);
     }
 
