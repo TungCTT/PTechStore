@@ -61,20 +61,17 @@ public class ProductService implements IProductService {
     }
 
     @Override
-    @Transactional(readOnly = true)
     public ProductResponse getById(String id) {
         return toResponse(findActiveProduct(id));
     }
 
     @Override
-    @Transactional(readOnly = true)
     public List<ProductResponse> getAll() {
         return productRepository.findAllByStatus(ProductStatus.ACTIVE)
                 .stream().map(this::toResponse).toList();
     }
 
     @Override
-    @Transactional(readOnly = true)
     public Page<ProductResponse> search(String keyword, String categoryId,
                                         String brandId, Pageable pageable) {
         String normalizedKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
@@ -100,7 +97,6 @@ public class ProductService implements IProductService {
     }
 
     @Override
-    @Transactional
     public void delete(String id) {
         Product product = findProduct(id);
         product.setStatus(ProductStatus.INACTIVE);
