@@ -9,11 +9,8 @@ logger = logging.getLogger(__name__)
 
 class SpringBootClient:
     """
-    Async HTTP Client giao tiếp với Spring Boot Backend (http://localhost:8080/ptech).
-    Hỗ trợ:
-    - Lấy danh sách sản phẩm, biến thể, thông số kỹ thuật (Public Catalog)
-    - Tra cứu đơn hàng của khách hoặc theo mã đơn (Forward Bearer JWT)
-    - Thực thi hủy đơn (PENDING) hoặc đổi trả đơn (DELIVERED)
+    Async HTTP Client giao tiếp với Spring Boot Backend (http://localhost:8080/ptech)
+    để lấy danh mục sản phẩm, biến thể, giá khuyến mãi và thông số kỹ thuật.
     """
 
     def __init__(self) -> None:
@@ -53,69 +50,6 @@ class SpringBootClient:
         except Exception as exc:
             logger.warning("Failed to get product %s from Spring Boot: %s", product_id, exc)
         return None
-
-    async def get_my_orders(self, access_token: str) -> Dict[str, Any]:
-        url = f"{self.base_url}/orders/my-orders"
-        try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
-                resp = await client.get(url, headers=self._build_headers(access_token))
-                if resp.status_code == 200:
-                    return {"ok": True, "orders": resp.json().get("result", [])}
-                return {"ok": False, "status_code": resp.status_code, "error": resp.text}
-        except Exception as exc:
-            logger.error("Error calling get_my_orders: %s", exc)
-            return {"ok": False, "error": str(exc)}
-
-    async def get_order_by_code(self, order_code: str, access_token: Optional[str] = None) -> Dict[str, Any]:
-        url = f"{self.base_url}/orders/code/{order_code}"
-        try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
-                resp = await client.get(url, headers=self._build_headers(access_token))
-                if resp.status_code == 200:
-                    return {"ok": True, "order": resp.json().get("result")}
-                return {"ok": False, "status_code": resp.status_code, "error": resp.text}
-        except Exception as exc:
-            logger.error("Error calling get_order_by_code(%s): %s", order_code, exc)
-            return {"ok": False, "error": str(exc)}
-
-    async def cancel_order(self, order_id: str, access_token: str) -> Dict[str, Any]:
-        url = f"{self.base_url}/orders/{order_id}/cancel"
-        try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
-                resp = await client.patch(url, headers=self._build_headers(access_token))
-                body = resp.json() if resp.content else {}
-                if resp.status_code == 200:
-                    return {"ok": True, "order": body.get("result")}
-                return {
-                    "ok": False,
-                    "status_code": resp.status_code,
-                    "message": body.get("message", "Không thể hủy đơn hàng"),
-                }
-        except Exception as exc:
-            logger.error("Error cancelling order %s: %s", order_id, exc)
-            return {"ok": False, "message": str(exc)}
-
-    async def return_order(self, order_id: str, reason: Optional[str], access_token: str) -> Dict[str, Any]:
-        url = f"{self.base_url}/orders/{order_id}/return"
-        payload = {"reason": reason or "Khách hàng yêu cầu đổi trả qua Chatbot"}
-        try:
-            async with httpx.AsyncClient(timeout=self.timeout) as client:
-                resp = await client.patch(
-                    url,
-                    headers=self._build_headers(access_token),
-                    json=payload,
-                )
-                body = resp.json() if resp.content else {}
-                if resp.status_code == 200:
-                    return {"ok": True, "order": body.get("result")}
-                return {
-                    "ok": False,
-                    "status_code": resp.status_code,
-                    "message": body.get("message", "Không thể thực hiện đổi trả đơn hàng"),
-                }
-        except Exception as exc:
-            logger.error("Error returning order %s: %s", order_id, exc)
-            return {"ok": False, "message": str(exc)}
 
 
 spring_client = SpringBootClient()

@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 
 class RedisSessionStore:
     """
-    Quản lý Lịch sử hội thoại (Conversation Memory) và Ngữ cảnh phiên (Session Context) trên Redis.
+    Quản lý Lịch sử hội thoại (Conversation Memory) và danh sách sản phẩm vừa gợi ý trên Redis.
     Tự động fallback sang In-Memory Dictionary nếu Redis chưa bật.
     """
 
@@ -50,7 +50,6 @@ class RedisSessionStore:
             {
                 "messages": [],
                 "recent_products": [],
-                "last_order_code": None,
             },
         )
 
@@ -60,7 +59,6 @@ class RedisSessionStore:
         user_message: str,
         bot_answer: str,
         recommended_products: Optional[List[Dict[str, Any]]] = None,
-        order_code: Optional[str] = None,
     ) -> None:
         session = await self.get_session(session_id)
         messages: List[Dict[str, str]] = session.get("messages", [])
@@ -72,8 +70,6 @@ class RedisSessionStore:
 
         if recommended_products:
             session["recent_products"] = recommended_products[:5]
-        if order_code:
-            session["last_order_code"] = order_code
 
         self._memory_sessions[session_id] = session
 

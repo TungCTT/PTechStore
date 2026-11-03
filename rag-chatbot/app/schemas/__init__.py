@@ -1,9 +1,7 @@
 from app.schemas.chat_schema import (
     ChatRequest,
     ChatResponse,
-    ComparisonTableData,
     IntentType,
-    OrderSummary,
     ProductCard,
     RouterDecision,
     SyncResponse,
@@ -12,9 +10,7 @@ from app.schemas.chat_schema import (
 __all__ = [
     "ChatRequest",
     "ChatResponse",
-    "ComparisonTableData",
     "IntentType",
-    "OrderSummary",
     "ProductCard",
     "RouterDecision",
     "SyncResponse",

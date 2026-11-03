@@ -1,0 +1,300 @@
+import asyncio
+import json
+import logging
+import math
+from typing import Any, Dict, List, Optional
+import psycopg
+from psycopg.rows import dict_row
+
+from app.config import get_settings
+
+logger = logging.getLogger(__name__)
+
+
+def _cosine_similarity(vec_a: Optional[List[float]], vec_b: Optional[List[float]]) -> float:
+    if not vec_a or not vec_b or len(vec_a) != len(vec_b):
+        return 0.0
+    dot = sum(a * b for a, b in zip(vec_a, vec_b))
+    norm_a = math.sqrt(sum(a * a for a in vec_a))
+    norm_b = math.sqrt(sum(b * b for b in vec_b))
+    if norm_a == 0.0 or norm_b == 0.0:
+        return 0.0
+    return dot / (norm_a * norm_b)
+
+
+def _format_vector_literal(vec: Optional[List[float]]) -> Optional[str]:
+    if not vec:
+        return None
+    return "[" + ",".join(f"{float(v):.6f}" for v in vec) + "]"
+
+
+class PgVectorProductStore:
+    """
+    Quản lý lưu trữ và truy vấn Hybrid Search (SQL Filter + pgvector Cosine Similarity + Keyword Boost)
+    trên PostgreSQL (`rag_product_embeddings`).
+    Tự động fallback sang In-Memory Store nếu PostgreSQL hoặc extension `vector` chưa sẵn sàng.
+    """
+
+    def __init__(self) -> None:
+        self.settings = get_settings()
+        self.dsn = self.settings.POSTGRES_DSN
+        self.table = self.settings.PG_PRODUCT_TABLE
+        self.dim = self.settings.EMBEDDING_DIMENSION
+        self._memory_products: Dict[str, Dict[str, Any]] = {}
+        self._pg_ready: Optional[bool] = None
+
+    def _sync_ensure_table(self) -> bool:
+        with psycopg.connect(self.dsn, autocommit=True, connect_timeout=3) as conn:
+            with conn.cursor() as cur:
+                cur.execute("CREATE EXTENSION IF NOT EXISTS vector;")
+                cur.execute(
+                    f"""
+                    CREATE TABLE IF NOT EXISTS {self.table} (
+                        product_id VARCHAR(64) PRIMARY KEY,
+                        name VARCHAR(255) NOT NULL,
+                        description TEXT,
+                        brand VARCHAR(100),
+                        category VARCHAR(100),
+                        category_slug VARCHAR(100),
+                        min_price NUMERIC(15, 2) DEFAULT 0,
+                        max_price NUMERIC(15, 2) DEFAULT 0,
+                        in_stock BOOLEAN DEFAULT TRUE,
+                        total_stock INTEGER DEFAULT 0,
+                        image_url VARCHAR(500),
+                        specs_flat JSONB DEFAULT '{{}}'::jsonb,
+                        variants JSONB DEFAULT '[]'::jsonb,
+                        embedding_text TEXT,
+                        embedding vector({self.dim}),
+                        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    );
+                    """
+                )
+                cur.execute(
+                    f"""
+                    CREATE INDEX IF NOT EXISTS idx_{self.table}_hnsw
+                    ON {self.table} USING hnsw (embedding vector_cosine_ops);
+                    """
+                )
+        return True
+
+    async def ensure_table(self) -> bool:
+        try:
+            self._pg_ready = await asyncio.to_thread(self._sync_ensure_table)
+            return self._pg_ready
+        except Exception as exc:
+            logger.info("pgvector not available (%s), using in-memory vector store.", exc)
+            self._pg_ready = False
+            return False
+
+    def _sync_upsert_products(self, docs: List[Dict[str, Any]]) -> int:
+        count = 0
+        with psycopg.connect(self.dsn, autocommit=True, connect_timeout=5) as conn:
+            with conn.cursor() as cur:
+                for doc in docs:
+                    vec_literal = _format_vector_literal(doc.get("embedding_vector"))
+                    cur.execute(
+                        f"""
+                        INSERT INTO {self.table} (
+                            product_id, name, description, brand, category, category_slug,
+                            min_price, max_price, in_stock, total_stock, image_url,
+                            specs_flat, variants, embedding_text, embedding, updated_at
+                        ) VALUES (
+                            %s, %s, %s, %s, %s, %s,
+                            %s, %s, %s, %s, %s,
+                            %s::jsonb, %s::jsonb, %s, %s::vector, CURRENT_TIMESTAMP
+                        )
+                        ON CONFLICT (product_id) DO UPDATE SET
+                            name = EXCLUDED.name,
+                            description = EXCLUDED.description,
+                            brand = EXCLUDED.brand,
+                            category = EXCLUDED.category,
+                            category_slug = EXCLUDED.category_slug,
+                            min_price = EXCLUDED.min_price,
+                            max_price = EXCLUDED.max_price,
+                            in_stock = EXCLUDED.in_stock,
+                            total_stock = EXCLUDED.total_stock,
+                            image_url = EXCLUDED.image_url,
+                            specs_flat = EXCLUDED.specs_flat,
+                            variants = EXCLUDED.variants,
+                            embedding_text = EXCLUDED.embedding_text,
+                            embedding = COALESCE(EXCLUDED.embedding, {self.table}.embedding),
+                            updated_at = CURRENT_TIMESTAMP;
+                        """,
+                        (
+                            doc["product_id"],
+                            doc["name"],
+                            doc.get("description") or "",
+                            doc.get("brand") or "",
+                            doc.get("category") or "",
+                            doc.get("category_slug") or "",
+                            float(doc.get("min_price") or 0),
+                            float(doc.get("max_price") or 0),
+                            bool(doc.get("in_stock", True)),
+                            int(doc.get("total_stock") or 0),
+                            doc.get("image_url"),
+                            json.dumps(doc.get("specs_flat") or {}, ensure_ascii=False),
+                            json.dumps(doc.get("variants") or [], ensure_ascii=False),
+                            doc.get("embedding_text") or "",
+                            vec_literal,
+                        ),
+                    )
+                    count += 1
+        return count
+
+    async def upsert_products(self, docs: List[Dict[str, Any]]) -> int:
+        for doc in docs:
+            self._memory_products[doc["product_id"]] = doc
+
+        if not await self.ensure_table():
+            return len(docs)
+
+        try:
+            return await asyncio.to_thread(self._sync_upsert_products, docs)
+        except Exception as exc:
+            logger.warning("Failed to upsert products into pgvector (memory store updated): %s", exc)
+            return len(docs)
+
+    def _sync_query_products(self, sql: str, full_params: List[Any]) -> List[Dict[str, Any]]:
+        with psycopg.connect(self.dsn, row_factory=dict_row, connect_timeout=3) as conn:
+            with conn.cursor() as cur:
+                cur.execute(sql, full_params)
+                rows = cur.fetchall()
+                return [dict(r) for r in rows]
+
+    async def hybrid_search_products(
+        self,
+        query_text: Optional[str] = None,
+        query_vector: Optional[List[float]] = None,
+        brand: Optional[str] = None,
+        category: Optional[str] = None,
+        min_price: Optional[float] = None,
+        max_price: Optional[float] = None,
+        only_in_stock: bool = True,
+        top_k: int = 4,
+    ) -> List[Dict[str, Any]]:
+        """
+        Truy vấn Hybrid trên PostgreSQL + pgvector:
+        - Lọc cứng chính xác bằng mệnh đề WHERE (tồn kho, thương hiệu, khoảng giá)
+        - Chấm điểm kết hợp: Cosine Similarity (`1 - (embedding <=> query_vec)`) + Keyword ILIKE Boost
+        """
+        if self._pg_ready is None:
+            await self.ensure_table()
+
+        if self._pg_ready:
+            try:
+                where_clauses = ["1=1"]
+                params: List[Any] = []
+
+                if only_in_stock:
+                    where_clauses.append("in_stock = TRUE")
+                if brand:
+                    where_clauses.append("LOWER(brand) = LOWER(%s)")
+                    params.append(brand.strip())
+                if min_price is not None:
+                    where_clauses.append("max_price >= %s")
+                    params.append(min_price)
+                if max_price is not None:
+                    where_clauses.append("min_price <= %s")
+                    params.append(max_price)
+
+                score_expr_parts = ["1.0"]
+                score_params: List[Any] = []
+
+                vec_literal = _format_vector_literal(query_vector)
+                if vec_literal:
+                    score_expr_parts.append(
+                        "CASE WHEN embedding IS NOT NULL THEN (1.0 - (embedding <=> %s::vector)) * 5.0 ELSE 0.0 END"
+                    )
+                    score_params.append(vec_literal)
+
+                if category:
+                    score_expr_parts.append(
+                        "CASE WHEN category ILIKE %s OR embedding_text ILIKE %s THEN 2.0 ELSE 0.0 END"
+                    )
+                    cat_like = f"%{category.strip()}%"
+                    score_params.extend([cat_like, cat_like])
+
+                if query_text:
+                    tokens = [t.strip() for t in query_text.split() if len(t.strip()) > 2][:6]
+                    for tok in tokens:
+                        score_expr_parts.append(
+                            "CASE WHEN embedding_text ILIKE %s THEN 0.8 ELSE 0.0 END"
+                        )
+                        score_params.append(f"%{tok}%")
+
+                score_sql = " + ".join(score_expr_parts)
+                where_sql = " AND ".join(where_clauses)
+
+                sql = f"""
+                    SELECT product_id, name, description, brand, category, category_slug,
+                           min_price::float AS min_price, max_price::float AS max_price,
+                           in_stock, total_stock, image_url, specs_flat, variants, embedding_text,
+                           ({score_sql}) AS hybrid_score
+                    FROM {self.table}
+                    WHERE {where_sql}
+                    ORDER BY hybrid_score DESC, min_price ASC
+                    LIMIT %s;
+                """
+                full_params = score_params + params + [top_k]
+                rows = await asyncio.to_thread(self._sync_query_products, sql, full_params)
+                if rows:
+                    return rows
+            except Exception as exc:
+                logger.warning("pgvector search failed, falling back to memory search: %s", exc)
+
+        return self._memory_search_products(
+            query_text=query_text,
+            query_vector=query_vector,
+            brand=brand,
+            category=category,
+            min_price=min_price,
+            max_price=max_price,
+            only_in_stock=only_in_stock,
+            top_k=top_k,
+        )
+
+    def _memory_search_products(
+        self,
+        query_text: Optional[str],
+        query_vector: Optional[List[float]],
+        brand: Optional[str],
+        category: Optional[str],
+        min_price: Optional[float],
+        max_price: Optional[float],
+        only_in_stock: bool,
+        top_k: int,
+    ) -> List[Dict[str, Any]]:
+        candidates = list(self._memory_products.values())
+        scored: List[tuple[float, Dict[str, Any]]] = []
+
+        q_tokens = set((query_text or "").lower().split())
+        cat_lower = (category or "").lower().strip()
+        brand_lower = (brand or "").lower().strip()
+
+        for doc in candidates:
+            if only_in_stock and not doc.get("in_stock", True):
+                continue
+            if brand_lower and doc.get("brand", "").lower() != brand_lower:
+                continue
+            if min_price is not None and doc.get("max_price", 0) < min_price:
+                continue
+            if max_price is not None and doc.get("min_price", 0) > max_price:
+                continue
+
+            score = 1.0
+            haystack = (doc.get("embedding_text", "") + " " + doc.get("name", "")).lower()
+            if cat_lower and cat_lower in haystack:
+                score += 2.5
+            for tok in q_tokens:
+                if len(tok) > 1 and tok in haystack:
+                    score += 1.0
+            if query_vector and doc.get("embedding_vector"):
+                score += _cosine_similarity(query_vector, doc.get("embedding_vector")) * 5.0
+
+            scored.append((score, doc))
+
+        scored.sort(key=lambda x: x[0], reverse=True)
+        return [item[1] for item in scored[:top_k]]
+
+
+pgvector_store = PgVectorProductStore()

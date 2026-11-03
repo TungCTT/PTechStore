@@ -15,10 +15,9 @@ class Settings(BaseSettings):
     SPRING_BOOT_BASE_URL: str = "http://localhost:8080/ptech"
     SPRING_BOOT_TIMEOUT: float = 15.0
 
-    # Elasticsearch
-    ELASTICSEARCH_URL: str = "http://localhost:9200"
-    ES_PRODUCT_INDEX: str = "ptech_products"
-    ES_POLICY_INDEX: str = "ptech_policies"
+    # PostgreSQL + pgvector
+    POSTGRES_DSN: str = "postgresql://postgres:postgres@localhost:5432/ptech"
+    PG_PRODUCT_TABLE: str = "rag_product_embeddings"
 
     # Redis Conversation Memory
     REDIS_URL: str = "redis://localhost:6379/0"
