@@ -1,8 +1,8 @@
 import logging
 from typing import Any, Dict, List, Optional
 
-from app.clients.es_client import es_client
 from app.clients.gemini_client import gemini_client
+from app.clients.pgvector_client import pgvector_store
 from app.clients.spring_client import spring_client
 
 logger = logging.getLogger(__name__)
@@ -164,7 +164,7 @@ SAMPLE_TECH_PRODUCTS: List[Dict[str, Any]] = [
 
 def normalize_product_to_doc(raw_product: Dict[str, Any]) -> Dict[str, Any]:
     """
-    Chuyển đổi ProductResponse từ Spring Boot sang cấu trúc Document chuẩn cho Hybrid Search.
+    Chuyển đổi ProductResponse từ Spring Boot sang cấu trúc Document đã gom phẳng cho pgvector.
     """
     product_id = str(raw_product.get("id", ""))
     name = raw_product.get("name", "Sản phẩm công nghệ")
@@ -248,7 +248,6 @@ def normalize_product_to_doc(raw_product: Dict[str, Any]) -> Dict[str, Any]:
         "name": name,
         "description": description,
         "brand": brand_name,
-        "brand_lower": brand_name.lower(),
         "category": category_name,
         "category_slug": category_slug,
         "min_price": min_price,
@@ -264,7 +263,7 @@ def normalize_product_to_doc(raw_product: Dict[str, Any]) -> Dict[str, Any]:
 
 async def sync_products_from_backend(access_token: Optional[str] = None) -> int:
     """
-    Đồng bộ toàn bộ danh mục sản phẩm từ Spring Boot sang Elasticsearch & Memory Store.
+    Đồng bộ danh mục sản phẩm từ Spring Boot (`GET /ptech/products`) sang bảng `rag_product_embeddings` (pgvector).
     Nếu Spring Boot chưa có dữ liệu hoặc chưa bật, nạp bộ sản phẩm mẫu Laptop/PC để sẵn sàng test.
     """
     raw_products = await spring_client.get_all_products(access_token=access_token)
@@ -280,6 +279,6 @@ async def sync_products_from_backend(access_token: Optional[str] = None) -> int:
             doc["embedding_vector"] = vector
         docs.append(doc)
 
-    indexed_count = await es_client.upsert_products(docs)
-    logger.info("Synced %d products into Hybrid Store.", indexed_count)
+    indexed_count = await pgvector_store.upsert_products(docs)
+    logger.info("Synced %d products into pgvector Store.", indexed_count)
     return indexed_count
