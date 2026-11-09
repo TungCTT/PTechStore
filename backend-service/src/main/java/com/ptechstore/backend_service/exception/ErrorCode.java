@@ -73,6 +73,7 @@ public enum ErrorCode {
     VOUCHER_USAGE_LIMIT_EXCEEDED(1064, "Voucher usage limit has been reached", HttpStatus.BAD_REQUEST),
     VOUCHER_ALREADY_USED_BY_USER(1065, "You have already used this voucher", HttpStatus.BAD_REQUEST),
     VOUCHER_MIN_ORDER_NOT_MET(1066, "Order subtotal does not meet voucher minimum order value", HttpStatus.BAD_REQUEST),
+    INVALID_PAYMENT(1067, "Payment cannot process", HttpStatus.BAD_REQUEST),
     ;
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {
