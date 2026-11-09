@@ -10,7 +10,7 @@ import java.util.*;
 public class VNPAYConfig {
     @Getter
     private String vnp_PayUrl = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
-    private String vnp_ReturnUrl = "http://localhost:8080/ecommerce/payments/vn-pay-callback";
+    private String vnp_ReturnUrl = "http://localhost:8080/ptech/payments/vn-pay-callback";
     private String vnp_TmnCode = "00D0NA6J";
     @Getter
     private String secretKey = "D2A6PB3XGXD2XQBMI40I3AB4M43PV04H";
