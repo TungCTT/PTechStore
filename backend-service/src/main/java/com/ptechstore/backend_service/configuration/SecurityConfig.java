@@ -25,14 +25,15 @@ public class SecurityConfig {
 
     private final String[] PUBLIC_ENDPOINTS = {
             "/users", "/auth/token", "/auth/introspect", "/auth/logout", "/auth/refresh",
-            "/auth/outbound/authentication", "/vn-pay-callback",
+            "/auth/outbound/authentication"
     };
 
     private final String[] PUBLIC_GET_ENDPOINTS = {
             "/products/**", "/categories/**", "/brands/**",
             "/product-variants/**", "/product-specifications/**",
             "/product-images/**", "/variant-attributes/**",
-            "/promotions/active", "/vouchers/available"
+            "/promotions/active", "/vouchers/available",
+            "/payments/vn-pay-callback"
     };
 
     @Autowired
