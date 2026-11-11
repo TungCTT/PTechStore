@@ -1,31 +1,22 @@
-import { useId } from "react";
 import "./Logo.css";
 
 export default function Logo({ variant = "dark", size = "md" }) {
-  const gradientId = `logo-gradient-${useId().replace(/:/g, "")}`;
+  const pinStroke = variant === "light" ? "#ffffff" : "#1d1d1f";
 
   return (
     <span className={`logo logo--${variant} logo--${size}`}>
-      <svg className="logo__mark" viewBox="0 0 40 40" aria-hidden="true">
-        <defs>
-          <linearGradient id={gradientId} x1="0" y1="0" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-            <stop offset="0" stopColor="#3b5bfd" />
-            <stop offset="1" stopColor="#7c3aed" />
-          </linearGradient>
-        </defs>
-        <rect width="40" height="40" rx="11" fill={`url(#${gradientId})`} />
+      <svg className="logo__mark" viewBox="0 0 28 28" aria-hidden="true">
         <path
-          d="M14 29V11h7.2a5.6 5.6 0 0 1 0 11.2H14"
-          fill="none"
-          stroke="#fff"
-          strokeWidth="3.4"
+          d="M10 1.5v3.5M14 1.5v3.5M18 1.5v3.5M10 23v3.5M14 23v3.5M18 23v3.5M1.5 10h3.5M1.5 14h3.5M1.5 18h3.5M23 10h3.5M23 14h3.5M23 18h3.5"
+          stroke={pinStroke}
+          strokeWidth="1.8"
           strokeLinecap="round"
-          strokeLinejoin="round"
         />
-        <circle cx="28.5" cy="28.5" r="2.4" fill="#22d3ee" />
+        <rect x="5" y="5" width="18" height="18" rx="5" fill="var(--color-primary)" />
+        <rect x="10" y="10" width="8" height="8" rx="2" fill="#ffffff" />
       </svg>
       <span className="logo__text">
-        PTech<span>Store</span>
+        Ptech<span>.</span>
       </span>
     </span>
   );

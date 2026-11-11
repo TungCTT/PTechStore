@@ -1,0 +1,193 @@
+/* Quy chuẩn Compact/Functional Mode cho Product Card toàn hệ thống */
+.product-card {
+  display: flex;
+  flex-direction: column;
+  padding: 18px;
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.product-card:hover {
+  transform: translateY(-4px);
+  border-color: var(--color-border-strong);
+  box-shadow: var(--shadow-md);
+}
+
+/* Nền trung tính #f5f5f7 cho ảnh sản phẩm thật, tránh xung đột với màu pastel */
+.product-card__media {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 11;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  background: var(--color-bg);
+  overflow: hidden;
+}
+
+.product-card__badges {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.product-card__badge {
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.product-card__badge--sale {
+  background: var(--color-text);
+  color: #ffffff;
+}
+
+.product-card__badge--stock {
+  margin-left: auto;
+  background: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.product-card__art {
+  width: 68%;
+  max-width: 140px;
+  transition: transform 0.25s ease;
+}
+
+.product-card:hover .product-card__art {
+  transform: scale(1.05);
+}
+
+.product-card__art svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.product-card__body {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 8px;
+  padding-top: 14px;
+}
+
+.product-card__brand {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-muted);
+}
+
+.product-card__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--color-text);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.product-card__specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 2px 0 4px;
+  padding: 0;
+  list-style: none;
+}
+
+.product-card__spec {
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
+  background: var(--color-bg);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+.product-card__footer {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.product-card__pricing {
+  display: flex;
+  flex-direction: column;
+}
+
+.product-card__price {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+}
+
+.product-card__old-price {
+  font-size: 12px;
+  color: var(--color-muted);
+  text-decoration: line-through;
+}
+
+.product-card__cart-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border: none;
+  border-radius: var(--radius-pill);
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+  font-size: 13px;
+  font-weight: 600;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.product-card__cart-btn:hover {
+  background: var(--color-primary);
+  color: #ffffff;
+}
+
+/* Chế độ Dense (Thu gọn tối đa cho trang Danh mục lớn) */
+.product-card--dense {
+  padding: 14px;
+  border-radius: var(--radius-md);
+}
+
+.product-card--dense .product-card__media {
+  aspect-ratio: 16 / 9;
+  padding: 12px;
+}
+
+.product-card--dense .product-card__title {
+  font-size: 15px;
+}
+
+.product-card--dense .product-card__price {
+  font-size: 16.5px;
+}

@@ -52,8 +52,8 @@ export default function Login() {
   return (
     <AuthCard
       title="Đăng nhập"
-      highlight="PTechStore"
-      subtitle="Chào mừng bạn quay lại! Đăng nhập để tiếp tục mua sắm."
+      highlight="Ptech."
+      subtitle="Chào mừng bạn quay lại! Đăng nhập để lưu cấu hình PC và tiếp tục mua sắm."
     >
       <form className="auth-form" onSubmit={handleSubmit} noValidate>
         <TextField

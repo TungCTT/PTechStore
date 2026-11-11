@@ -9,7 +9,7 @@ export default function AuthLayout() {
       <BrandPanel />
 
       <main className="auth-layout__main">
-        <Link to="/" className="auth-layout__mobile-logo" aria-label="PTechStore - Trang chủ">
+        <Link to="/" className="auth-layout__mobile-logo" aria-label="Ptech - Trang chủ">
           <Logo size="lg" />
         </Link>
         <Outlet />

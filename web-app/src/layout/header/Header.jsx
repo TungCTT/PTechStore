@@ -1,128 +1,98 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
-import Dropdown from "../../components/common/Dropdown/Dropdown";
-import DropdownItem from "../../components/common/Dropdown/DropdownItem";
-import {
-  CallIcon,
-  CartIcon,
-  ChevronDownIcon,
-  GridIcon,
-  MapPinIcon,
-  PackageIcon,
-  RefreshIcon,
-  SearchIcon,
-  ShieldCheckIcon,
-  TruckIcon,
-} from "../../components/common/Icons/Icons";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import { CartIcon, SearchIcon } from "../../components/common/Icons/Icons";
 import Logo from "../../components/common/Logo/Logo";
 import AccountMenu from "./AccountMenu";
 import "./Header.css";
 
-const PERKS = [
-  { icon: ShieldCheckIcon, text: "Sản phẩm chính hãng, bảo hành rõ ràng" },
-  { icon: TruckIcon, text: "Giao hàng nhanh toàn quốc" },
-  { icon: RefreshIcon, text: "Đổi trả dễ dàng" },
-];
-
-const QUICK_LINKS = [
-  { icon: MapPinIcon, text: "Hệ thống cửa hàng" },
-  { icon: PackageIcon, text: "Tra cứu đơn hàng" },
-  { icon: CallIcon, text: "Hỗ trợ 24/7" },
-];
-
-const CATEGORIES = [
-  "Điện thoại",
-  "Laptop",
-  "Máy tính bảng",
-  "Âm thanh",
-  "Đồng hồ thông minh",
-  "Phụ kiện",
-  "PC & Màn hình",
-  "Khuyến mãi",
+const NAV_ITEMS = [
+  { label: "Cửa Hàng", href: "/#cua-hang" },
+  { label: "Laptop", href: "/#laptop" },
+  { label: "CPU", href: "/#cpu" },
+  { label: "RAM", href: "/#ram" },
+  { label: "Màn Hình", href: "/#man-hinh" },
+  { label: "Case", href: "/#case" },
+  { label: "Linh Kiện", href: "/#linh-kien" },
+  { label: "Build PC", href: "/#build" },
+  { label: "Hỗ Trợ", href: "#ho-tro" },
 ];
 
 export default function Header() {
+  const [searchOpen, setSearchOpen] = useState(false);
   const [keyword, setKeyword] = useState("");
+  const location = useLocation();
+  const navigate = useNavigate();
 
-  const handleSearch = (event) => {
+  const handleSearchSubmit = (event) => {
     event.preventDefault();
+    if (!keyword.trim()) return;
+    if (location.pathname !== "/") {
+      navigate(`/?q=${encodeURIComponent(keyword.trim())}#san-pham`);
+    } else {
+      window.dispatchEvent(
+        new CustomEvent("nexo:search", { detail: { keyword: keyword.trim() } })
+      );
+      const catalogEl = document.getElementById("san-pham");
+      if (catalogEl) catalogEl.scrollIntoView({ behavior: "smooth" });
+    }
   };
 
   return (
     <header className="header">
-      <div className="header__topbar">
-        <div className="container header__topbar-inner">
-          <ul className="header__topbar-list header__perks">
-            {PERKS.map(({ icon: Icon, text }) => (
-              <li key={text}>
-                <Icon size={14} />
-                {text}
-              </li>
-            ))}
-          </ul>
-          <ul className="header__topbar-list">
-            {QUICK_LINKS.map(({ icon: Icon, text }) => (
-              <li key={text}>
-                <button type="button" className="header__quicklink">
-                  <Icon size={14} />
-                  {text}
-                </button>
-              </li>
-            ))}
-          </ul>
+      <nav aria-label="Điều hướng chính" className="container header__nav">
+        <Link to="/" className="header__logo" aria-label="Ptech, trang chủ">
+          <Logo variant="dark" />
+        </Link>
+
+        <div className="header__links">
+          {NAV_ITEMS.map((item) => (
+            <a key={item.label} href={item.href} className="header__link">
+              {item.label}
+            </a>
+          ))}
         </div>
-      </div>
 
-      <div className="header__main">
-        <div className="container header__main-inner">
-          <Link to="/" className="header__logo" aria-label="PTechStore - Trang chủ">
-            <Logo variant="light" />
-          </Link>
-
-          <Dropdown
-            panelClassName="header__category-panel"
-            trigger={({ open, toggle }) => (
-              <button
-                type="button"
-                className="header__btn header__btn--glass"
-                aria-haspopup="menu"
-                aria-expanded={open}
-                onClick={toggle}
-              >
-                <GridIcon size={18} />
-                <span className="header__btn-label">Danh mục</span>
-                <ChevronDownIcon size={16} />
-              </button>
-            )}
+        <div className="header__actions">
+          <form
+            className={`header__search${searchOpen ? " header__search--open" : ""}`}
+            onSubmit={handleSearchSubmit}
+            role="search"
           >
-            {CATEGORIES.map((category) => (
-              <DropdownItem key={category}>{category}</DropdownItem>
-            ))}
-          </Dropdown>
-
-          <form className="header__search" onSubmit={handleSearch} role="search">
-            <SearchIcon size={18} />
+            <button
+              type="button"
+              className="header__icon-btn"
+              aria-label="Tìm kiếm"
+              onClick={() => setSearchOpen((prev) => !prev)}
+            >
+              <SearchIcon size={19} />
+            </button>
             <input
-              type="text"
+              type="search"
               value={keyword}
-              onChange={(event) => setKeyword(event.target.value)}
-              placeholder="Bạn đang tìm sản phẩm công nghệ nào?"
+              onChange={(event) => {
+                setKeyword(event.target.value);
+                window.dispatchEvent(
+                  new CustomEvent("nexo:search", { detail: { keyword: event.target.value } })
+                );
+              }}
+              placeholder="Tìm Laptop, RTX 4060, RAM DDR5..."
               aria-label="Tìm kiếm sản phẩm"
             />
-            <button type="submit" className="header__search-btn">
-              Tìm kiếm
-            </button>
           </form>
 
-          <div className="header__actions">
-            <button type="button" className="header__btn">
-              <CartIcon size={20} />
-              <span className="header__btn-label">Giỏ hàng</span>
-            </button>
-            <AccountMenu />
-          </div>
+          <a
+            href="/#san-pham"
+            className="header__icon-btn header__cart-btn"
+            aria-label="Giỏ hàng"
+            title="Giỏ hàng"
+          >
+            <CartIcon size={19} />
+            <span className="header__cart-badge">2</span>
+          </a>
+
+          <AccountMenu />
         </div>
-      </div>
+      </nav>
     </header>
   );
 }

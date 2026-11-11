@@ -2,7 +2,7 @@
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   min-height: 100vh;
-  background: #fff;
+  background: var(--color-bg);
 }
 
 .auth-layout__main {
@@ -11,7 +11,7 @@
   align-items: center;
   justify-content: center;
   padding: 40px 24px;
-  background: #fff;
+  background: var(--color-bg);
 }
 
 .auth-layout__mobile-logo {
@@ -26,7 +26,7 @@
 
   .auth-layout__main {
     justify-content: flex-start;
-    padding-top: 48px;
+    padding-top: 40px;
   }
 
   .auth-layout__mobile-logo {

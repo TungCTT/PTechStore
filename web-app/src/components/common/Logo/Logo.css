@@ -5,27 +5,26 @@
 }
 
 .logo__mark {
-  width: 36px;
-  height: 36px;
+  width: 28px;
+  height: 28px;
   flex-shrink: 0;
-  filter: drop-shadow(0 6px 12px rgba(59, 91, 253, 0.35));
 }
 
 .logo__text {
-  font-size: 21px;
+  font-family: var(--font-display);
+  font-size: 22px;
   font-weight: 800;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.03em;
   line-height: 1;
   color: var(--color-text);
 }
 
 .logo__text span {
-  font-weight: 600;
   color: var(--color-primary);
 }
 
 .logo--light .logo__text {
-  color: #fff;
+  color: #ffffff;
 }
 
 .logo--light .logo__text span {
@@ -33,8 +32,8 @@
 }
 
 .logo--lg .logo__mark {
-  width: 44px;
-  height: 44px;
+  width: 34px;
+  height: 34px;
 }
 
 .logo--lg .logo__text {

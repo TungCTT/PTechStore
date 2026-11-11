@@ -52,7 +52,7 @@ export default function Register() {
       const { autoLogin } = await dispatch(registerUser(form)).unwrap();
 
       if (autoLogin) {
-        showSuccess("Đăng ký thành công! Chào mừng bạn đến với PTechStore.");
+        showSuccess("Đăng ký thành công! Chào mừng bạn đến với Ptech.");
       } else {
         showSuccess("Đăng ký thành công! Vui lòng đăng nhập để tiếp tục.");
         navigate("/login");
@@ -66,8 +66,8 @@ export default function Register() {
     <AuthCard
       wide
       title="Tạo tài khoản"
-      highlight="PTechStore"
-      subtitle="Chỉ mất vài giây để trở thành thành viên và nhận ưu đãi dành riêng cho bạn."
+      highlight="Ptech."
+      subtitle="Chỉ mất vài giây để trở thành thành viên và nhận ưu đãi linh kiện & Laptop chính hãng."
     >
       <GoogleLoginButton>Đăng ký nhanh bằng Google</GoogleLoginButton>
       <div className="auth-divider">hoặc điền thông tin bên dưới</div>
@@ -148,7 +148,7 @@ export default function Register() {
             />
             <span>
               Tôi đã đọc và đồng ý với <strong>Điều khoản sử dụng</strong> và{" "}
-              <strong>Chính sách bảo mật</strong> của PTechStore.
+              <strong>Chính sách bảo mật</strong> của Ptech.
             </span>
           </label>
           {errors.agreed && (

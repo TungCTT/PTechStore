@@ -1,18 +1,18 @@
 .field {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
 .field__label {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--color-text);
 }
 
 .field__optional {
   margin-left: 6px;
-  font-weight: 500;
+  font-weight: 400;
   color: var(--color-muted);
 }
 
@@ -20,21 +20,21 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  height: 48px;
+  height: 46px;
   padding: 0 14px;
-  background: #fff;
-  border: 1.5px solid var(--color-border);
-  border-radius: 12px;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  background: var(--color-surface);
+  border: 1.5px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease, background-color 0.18s ease;
 }
 
 .field__control:hover {
-  border-color: #cbd5e1;
+  border-color: var(--color-text-secondary);
 }
 
 .field__control:focus-within {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 4px rgba(59, 91, 253, 0.12);
+  box-shadow: 0 0 0 3px rgba(47, 91, 255, 0.14);
 }
 
 .field__control--error,
@@ -44,13 +44,13 @@
 
 .field__control--error:focus-within {
   border-color: var(--color-error);
-  box-shadow: 0 0 0 4px rgba(225, 29, 72, 0.12);
+  box-shadow: 0 0 0 3px rgba(229, 54, 95, 0.14);
 }
 
 .field__icon {
   display: flex;
-  color: #94a3b8;
-  transition: color 0.2s ease;
+  color: var(--color-muted);
+  transition: color 0.18s ease;
 }
 
 .field__control:focus-within .field__icon {
@@ -69,32 +69,33 @@
 }
 
 .field__input::placeholder {
-  color: #a3adbd;
+  color: var(--color-muted);
 }
 
 .field__toggle {
   display: flex;
   padding: 6px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--radius-xs);
   background: none;
-  color: #94a3b8;
+  color: var(--color-muted);
   cursor: pointer;
 }
 
 .field__toggle:hover {
   color: var(--color-text);
-  background: #f1f5f9;
+  background: var(--color-bg);
 }
 
 .field__error,
 .field__hint {
   margin: 0;
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
 .field__error {
   color: var(--color-error);
+  font-weight: 500;
 }
 
 .field__hint {
