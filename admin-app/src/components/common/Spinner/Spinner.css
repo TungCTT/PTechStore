@@ -1,0 +1,35 @@
+.ptech-spinner-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.ptech-spinner {
+  border-radius: 50%;
+  border: 3px solid var(--accent-soft);
+  border-top-color: var(--accent);
+  animation: ptech-spin 0.7s linear infinite;
+}
+
+.ptech-spinner--sm {
+  width: 18px;
+  height: 18px;
+  border-width: 2px;
+}
+
+.ptech-spinner--md {
+  width: 28px;
+  height: 28px;
+}
+
+.ptech-spinner--lg {
+  width: 40px;
+  height: 40px;
+}
+
+.ptech-spinner-label {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text-sub);
+}

@@ -1,0 +1,61 @@
+.ptech-toast-wrap {
+  position: fixed;
+  top: 18px;
+  right: 18px;
+  z-index: 9999;
+  max-width: min(440px, calc(100vw - 32px));
+}
+
+.ptech-toast {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 16px;
+  border-radius: 14px;
+  background: #111218;
+  color: #ffffff;
+  box-shadow: 0 16px 38px rgba(17, 18, 24, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.ptech-toast__dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.ptech-toast--success .ptech-toast__dot {
+  background: #22c55e;
+  box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.22);
+}
+
+.ptech-toast--error .ptech-toast__dot {
+  background: #ef4444;
+  box-shadow: 0 0 0 4px rgba(239, 68, 68, 0.25);
+}
+
+.ptech-toast--warning .ptech-toast__dot {
+  background: #f59e0b;
+  box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.25);
+}
+
+.ptech-toast__msg {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  flex: 1;
+}
+
+.ptech-toast__close {
+  border: none;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+}

@@ -1,0 +1,43 @@
+.ptech-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  user-select: none;
+}
+
+.ptech-logo__brand {
+  font-family: var(--font-heading);
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.ptech-logo--dark .ptech-logo__brand {
+  color: var(--text-main);
+}
+
+.ptech-logo--light .ptech-logo__brand {
+  color: #ffffff;
+}
+
+.ptech-logo__dot {
+  color: var(--accent);
+}
+
+.ptech-logo__badge {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.ptech-logo--light .ptech-logo__badge {
+  background: rgba(47, 91, 255, 0.24);
+  color: #93b4ff;
+}
