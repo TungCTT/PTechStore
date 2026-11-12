@@ -1,72 +1,120 @@
-import React, { useState, useCallback } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import React, { useState, useRef, useCallback, useMemo } from "react";
+import {
+  Outlet,
+  useLocation,
+  useNavigate,
+  useSearchParams,
+} from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../redux/hooks";
 import { fetchAllAdminData } from "../redux/slices/adminDataSlice";
 import useAuth from "../hooks/useAuth";
 import useOnlineStatus from "../hooks/useOnlineStatus";
 import useMultiTabSync from "../hooks/useMultiTabSync";
 import useNotification from "../hooks/useNotification";
+import useClickOutside from "../hooks/useClickOutside";
 import Logo from "../components/common/Logo/Logo";
 import UserAvatar from "../components/common/UserAvatar/UserAvatar";
 import Toast from "../components/common/Toast/Toast";
-import {
-  IconDashboard,
-  IconBox,
-  IconTags,
-  IconTruck,
-  IconShoppingBag,
-  IconRefresh,
-  IconMenu,
-  IconClose,
-} from "../components/common/Icons/Icons";
-import { getUserDisplayName, getUserRoleLabel } from "../utils/userDisplay";
+import { IconGear, IconPrint, IconRefresh } from "../components/common/Icons/Icons";
+import { getUserDisplayName } from "../utils/userDisplay";
 import "./AdminLayout.css";
 
-const NAV_ITEMS = [
+const SIDEBAR_GROUPS = [
   {
-    to: "/",
-    label: "Tổng quan",
-    sub: "Thống kê & Cảnh báo",
-    icon: IconDashboard,
-    end: true,
+    id: "dashboard",
+    title: "Dashboard",
+    items: [{ label: "Tổng quan", to: "/", matchPath: "/" }],
   },
   {
-    to: "/products",
-    label: "Sản phẩm & SKU",
-    sub: "Biến thể, Thông số, Tồn kho",
-    icon: IconBox,
+    id: "catalog",
+    title: "Catalog",
+    items: [
+      { label: "Sản phẩm & SKU", to: "/products", matchPath: "/products" },
+      {
+        label: "Danh mục",
+        to: "/categories-brands?section=categories",
+        matchPath: "/categories-brands",
+        section: "categories",
+      },
+      {
+        label: "Thương hiệu",
+        to: "/categories-brands?section=brands",
+        matchPath: "/categories-brands",
+        section: "brands",
+      },
+    ],
   },
   {
-    to: "/categories-brands",
-    label: "Danh mục & Hãng",
-    sub: "Danh mục, Thương hiệu, NCC",
-    icon: IconTags,
+    id: "inventory",
+    title: "Procurement",
+    items: [
+      {
+        label: "Phiếu nhập kho",
+        to: "/stock-entries",
+        matchPath: "/stock-entries",
+      },
+      {
+        label: "Nhà cung cấp",
+        to: "/categories-brands?section=suppliers",
+        matchPath: "/categories-brands",
+        section: "suppliers",
+      },
+    ],
   },
   {
-    to: "/stock-entries",
-    label: "Nhập kho",
-    sub: "Phiếu nhập & Giá vốn",
-    icon: IconTruck,
-  },
-  {
-    to: "/orders",
-    label: "Đơn hàng & KM",
-    sub: "Đơn hàng, Voucher, Khuyến mãi",
-    icon: IconShoppingBag,
+    id: "sales",
+    title: "Sales",
+    items: [
+      {
+        label: "Đơn hàng",
+        to: "/orders?section=orders",
+        matchPath: "/orders",
+        section: "orders",
+      },
+      {
+        label: "Voucher",
+        to: "/orders?section=vouchers",
+        matchPath: "/orders",
+        section: "vouchers",
+      },
+      {
+        label: "Khuyến mãi",
+        to: "/orders?section=promotions",
+        matchPath: "/orders",
+        section: "promotions",
+      },
+    ],
   },
 ];
 
 function AdminLayout() {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { user, logoutUser } = useAuth();
   const isOnline = useOnlineStatus();
   const { open, type, message, hideNotification, showWarning, showSuccess } =
     useNotification();
-  const { loading, syncing, lastSyncedAt, products, orders } = useAppSelector(
+  const { loading, syncing, orders, variants } = useAppSelector(
     (state) => state.adminData
   );
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [openGroups, setOpenGroups] = useState({
+    dashboard: true,
+    catalog: true,
+    inventory: true,
+    sales: true,
+  });
+  const [gearOpen, setGearOpen] = useState(false);
+  const gearRef = useRef(null);
+
+  // State cho Tab Form (Mở thành tab mới khi Thêm/Sửa)
+  const [formTab, setFormTab] = useState(null);
+  // formTab: { title: "#Thêm sản phẩm", active: true } | null
+
+  useClickOutside(gearRef, () => setGearOpen(false));
 
   const handleRemoteMutation = useCallback(
     (payload) => {
@@ -81,21 +129,131 @@ function AdminLayout() {
   useMultiTabSync(handleRemoteMutation);
 
   const handleManualSync = async () => {
+    setGearOpen(false);
     await dispatch(fetchAllAdminData());
     showSuccess("Đã đồng bộ dữ liệu mới nhất từ máy chủ.");
   };
 
   const handleLogout = async () => {
+    setGearOpen(false);
     await logoutUser();
     navigate("/login", { replace: true });
   };
 
-  const pendingOrdersCount = orders.filter(
-    (o) => o.status === "PENDING"
-  ).length;
+  const badgeCount = useMemo(() => {
+    const pendingOrders = orders.filter((o) => o.status === "PENDING").length;
+    const lowStock = variants.filter((v) => Number(v.stock) <= 5).length;
+    return pendingOrders + lowStock;
+  }, [orders, variants]);
+
+  // Xác định Breadcrumb & Main Tab theo đường dẫn hiện tại
+  const pageMeta = useMemo(() => {
+    const path = location.pathname;
+    const sec = searchParams.get("section");
+
+    if (path.startsWith("/products")) {
+      return {
+        groupId: "catalog",
+        breadcrumb: "Catalog: Sản phẩm & Biến thể SKU",
+        mainTabLabel: "#Sản phẩm(Main)",
+      };
+    }
+    if (path.startsWith("/categories-brands")) {
+      const label =
+        sec === "brands"
+          ? "Thương hiệu"
+          : sec === "suppliers"
+          ? "Nhà cung cấp"
+          : "Danh mục";
+      return {
+        groupId: sec === "suppliers" ? "inventory" : "catalog",
+        breadcrumb: `${
+          sec === "suppliers" ? "Procurement" : "Catalog"
+        }: ${label}`,
+        mainTabLabel: `#${label}(Main)`,
+      };
+    }
+    if (path.startsWith("/stock-entries")) {
+      return {
+        groupId: "inventory",
+        breadcrumb: "Procurement: Phiếu nhập kho",
+        mainTabLabel: "#Phiếu nhập(Main)",
+      };
+    }
+    if (path.startsWith("/orders")) {
+      const label =
+        sec === "vouchers"
+          ? "Voucher"
+          : sec === "promotions"
+          ? "Khuyến mãi"
+          : "Đơn hàng";
+      return {
+        groupId: "sales",
+        breadcrumb: `Sales: ${label}`,
+        mainTabLabel: `#${label}(Main)`,
+      };
+    }
+    return {
+      groupId: "dashboard",
+      breadcrumb: "Dashboard: Tổng quan vận hành",
+      mainTabLabel: "#Tổng quan(Main)",
+    };
+  }, [location.pathname, searchParams]);
+
+  // Helper được truyền xuống các trang con qua Outlet context để mở/đóng Tab Thêm/Sửa
+  const openFormTab = useCallback((title) => {
+    setFormTab({ title, isActive: true });
+  }, []);
+
+  const switchToMainTab = useCallback(() => {
+    setFormTab((prev) => (prev ? { ...prev, isActive: false } : null));
+  }, []);
+
+  const switchToFormTab = useCallback(() => {
+    setFormTab((prev) => (prev ? { ...prev, isActive: true } : null));
+  }, []);
+
+  const closeFormTab = useCallback(() => {
+    setFormTab(null);
+    if (searchParams.get("mode")) {
+      const next = new URLSearchParams(searchParams);
+      next.delete("mode");
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
+
+  const outletContext = useMemo(
+    () => ({
+      formTab,
+      isFormTabActive: Boolean(formTab?.isActive),
+      openFormTab,
+      switchToMainTab,
+      switchToFormTab,
+      closeFormTab,
+    }),
+    [
+      formTab,
+      openFormTab,
+      switchToMainTab,
+      switchToFormTab,
+      closeFormTab,
+    ]
+  );
+
+  const isSidebarItemActive = (item) => {
+    if (item.matchPath === "/") return location.pathname === "/";
+    if (!location.pathname.startsWith(item.matchPath)) return false;
+    if (item.section) {
+      const currentSec =
+        searchParams.get("section") ||
+        (item.matchPath === "/categories-brands" ? "categories" : "orders");
+      return currentSec === item.section;
+    }
+    return true;
+  };
 
   return (
-    <div className="admin-shell">
+    <div className="adm-root">
       <Toast
         open={open}
         type={type}
@@ -103,168 +261,194 @@ function AdminLayout() {
         onClose={hideNotification}
       />
 
-      {/* Mobile Backdrop */}
-      {mobileMenuOpen && (
-        <div
-          className="admin-sidebar-backdrop"
-          onClick={() => setMobileMenuOpen(false)}
-        />
-      )}
-
-      {/* Sidebar */}
-      <aside
-        className={`admin-sidebar ${mobileMenuOpen ? "is-open" : ""}`}
-        aria-label="Điều hướng quản trị"
-      >
-        <div className="admin-sidebar__top">
+      {/* ① Thanh Header tối trên cùng (#2b2b2b) */}
+      <header className="adm-header">
+        <div className="adm-header__left">
           <Logo to="/" variant="light" />
+          {!isOnline && (
+            <span className="adm-offline-tag">
+              Ngoại tuyến (Đang lưu nháp tự động)
+            </span>
+          )}
+        </div>
+
+        <div className="adm-header__right">
           <button
             type="button"
-            className="admin-sidebar__close-btn"
-            onClick={() => setMobileMenuOpen(false)}
-            aria-label="Đóng menu"
+            className="adm-header__sync"
+            onClick={handleManualSync}
+            disabled={loading || syncing}
+            title="Làm mới dữ liệu từ máy chủ"
           >
-            <IconClose size={20} />
+            <IconRefresh
+              size={13}
+              className={loading || syncing ? "is-spinning" : ""}
+            />
           </button>
-        </div>
 
-        <nav className="admin-sidebar__nav">
-          {NAV_ITEMS.map((item) => {
-            const IconComp = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                onClick={() => setMobileMenuOpen(false)}
-                className={({ isActive }) =>
-                  `admin-nav-link ${isActive ? "is-active" : ""}`
-                }
-              >
-                <span className="admin-nav-link__icon">
-                  <IconComp size={19} />
-                </span>
-                <span className="admin-nav-link__text">
-                  <span className="admin-nav-link__title">{item.label}</span>
-                  <span className="admin-nav-link__sub">{item.sub}</span>
-                </span>
-                {item.to === "/orders" && pendingOrdersCount > 0 && (
-                  <span className="admin-nav-link__badge">
-                    {pendingOrdersCount}
-                  </span>
-                )}
-              </NavLink>
-            );
-          })}
-        </nav>
-
-        <div className="admin-sidebar__footer">
-          <div className="admin-sidebar__stats">
-            <div>
-              <span>Sản phẩm</span>
-              <strong>{products.length}</strong>
-            </div>
-            <div>
-              <span>Đơn chờ duyệt</span>
-              <strong>{pendingOrdersCount}</strong>
-            </div>
+          <div className="adm-header__user">
+            <UserAvatar user={user} size="sm" />
+            <span className="adm-header__username">
+              {getUserDisplayName(user)}
+            </span>
           </div>
 
-          <div className="admin-sidebar__user">
-            <UserAvatar user={user} size="md" />
-            <div className="admin-sidebar__user-info">
-              <strong>{getUserDisplayName(user)}</strong>
-              <span>{getUserRoleLabel(user)}</span>
-            </div>
+          <span
+            className="adm-header__badge"
+            title="Tổng số đơn chờ xử lý + SKU sắp hết hàng"
+          >
+            {badgeCount}
+          </span>
+
+          <div className="adm-header__gear-wrap" ref={gearRef}>
             <button
               type="button"
-              onClick={handleLogout}
-              className="admin-sidebar__logout"
+              className={`adm-header__gear-btn ${gearOpen ? "is-open" : ""}`}
+              onClick={() => setGearOpen((prev) => !prev)}
+              aria-label="Tùy chọn tài khoản"
             >
-              Thoát
+              <IconGear size={15} />
             </button>
+
+            {gearOpen && (
+              <div className="adm-gear-dropdown">
+                <span className="adm-gear-dropdown__caret" />
+                <button type="button" onClick={handleManualSync}>
+                  My Preferences (Đồng bộ)
+                </button>
+                <button type="button" onClick={handleLogout}>
+                  Log Out
+                </button>
+              </div>
+            )}
           </div>
         </div>
-      </aside>
+      </header>
 
-      {/* Main Content Area */}
-      <div className="admin-main">
-        <header className="admin-topbar">
-          <div className="admin-topbar__left">
+      {/* ② Thanh Tab làm việc: Tab chính + Tab Thêm/Sửa mở mới khi thao tác */}
+      <div className="adm-tabs">
+        <button
+          type="button"
+          className={`adm-tab ${!formTab?.isActive ? "is-active" : ""}`}
+          onClick={switchToMainTab}
+        >
+          <span>{pageMeta.mainTabLabel}</span>
+        </button>
+
+        {formTab && (
+          <div
+            className={`adm-tab adm-tab--closable ${
+              formTab.isActive ? "is-active" : ""
+            }`}
+            onClick={switchToFormTab}
+          >
+            <span>{formTab.title}</span>
             <button
               type="button"
-              className="admin-topbar__menu-btn"
-              onClick={() => setMobileMenuOpen(true)}
-              aria-label="Mở menu"
+              className="adm-tab__close"
+              title="Đóng tab này"
+              onClick={(e) => {
+                e.stopPropagation();
+                closeFormTab();
+              }}
             >
-              <IconMenu size={20} />
+              ×
             </button>
+          </div>
+        )}
+      </div>
 
-            <div className="admin-topbar__status-group">
-              <span
-                className={`admin-net-pill ${
-                  isOnline ? "is-online" : "is-offline"
-                }`}
-              >
-                <span className="admin-net-pill__dot" />
-                {isOnline
-                  ? "Trực tuyến"
-                  : "Mất mạng — Đang lưu nháp cục bộ"}
-              </span>
+      {/* ③ Thanh Breadcrumb + nút In */}
+      <div className="adm-breadcrumb">
+        <span>
+          {pageMeta.breadcrumb}
+          {formTab?.isActive ? ` › ${formTab.title.replace(/^#/, "")}` : ""}
+        </span>
+        <button
+          type="button"
+          className="adm-print-btn"
+          onClick={() => window.print()}
+          title="In trang này"
+        >
+          <IconPrint size={15} />
+        </button>
+      </div>
 
-              {lastSyncedAt && (
-                <span className="admin-sync-time">
-                  Cập nhật:{" "}
-                  {new Date(lastSyncedAt).toLocaleTimeString("vi-VN", {
-                    hour: "2-digit",
-                    minute: "2-digit",
-                    second: "2-digit",
-                  })}
-                </span>
-              )}
+      {/* ④ Khung làm việc: Sidebar trái + Nội dung chính */}
+      <div className="adm-body">
+        <aside
+          className={`adm-side ${sidebarCollapsed ? "is-collapsed" : ""}`}
+          aria-label="Menu điều hướng"
+        >
+          {!sidebarCollapsed && (
+            <div className="adm-side__groups">
+              {SIDEBAR_GROUPS.map((group) => {
+                const isGroupOpen = openGroups[group.id];
+                const isGroupActive = pageMeta.groupId === group.id;
+                return (
+                  <div
+                    key={group.id}
+                    className={`adm-side-group ${
+                      isGroupActive ? "is-active-group" : ""
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      className="adm-side-group__title"
+                      onClick={() =>
+                        setOpenGroups((prev) => ({
+                          ...prev,
+                          [group.id]: !prev[group.id],
+                        }))
+                      }
+                    >
+                      {group.title}
+                    </button>
+
+                    {isGroupOpen && (
+                      <ul className="adm-side-group__list">
+                        {group.items.map((item) => {
+                          const active = isSidebarItemActive(item);
+                          return (
+                            <li key={item.to}>
+                              <button
+                                type="button"
+                                className={`adm-side-link ${
+                                  active ? "is-active" : ""
+                                }`}
+                                onClick={() => {
+                                  setFormTab(null);
+                                  navigate(item.to);
+                                }}
+                              >
+                                {item.label}
+                              </button>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })}
             </div>
-          </div>
+          )}
 
-          <div className="admin-topbar__right">
-            <button
-              type="button"
-              className="admin-sync-btn"
-              onClick={handleManualSync}
-              disabled={loading || syncing}
-              title="Đồng bộ dữ liệu mới nhất với máy chủ"
-            >
-              <IconRefresh
-                size={15}
-                className={loading || syncing ? "is-spinning" : ""}
-              />
-              <span>{loading || syncing ? "Đang đồng bộ..." : "Làm mới"}</span>
-            </button>
-          </div>
-        </header>
+          <button
+            type="button"
+            className="adm-side-toggle"
+            onClick={() => setSidebarCollapsed((prev) => !prev)}
+            title={sidebarCollapsed ? "Mở rộng menu trái" : "Thu gọn menu trái"}
+          >
+            {sidebarCollapsed ? "›" : "‹"}
+          </button>
+        </aside>
 
-        <main className="admin-content">
-          <Outlet />
+        <main className="adm-workspace">
+          <div className="adm-sheet">
+            <Outlet context={outletContext} />
+          </div>
         </main>
-
-        {/* Bottom Navigation Bar for Mobile / Phones */}
-        <nav className="admin-mobile-bottom-nav" aria-label="Menu di động">
-          {NAV_ITEMS.map((item) => {
-            const IconComp = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) =>
-                  `admin-bottom-nav-item ${isActive ? "is-active" : ""}`
-                }
-              >
-                <IconComp size={18} />
-                <span>{item.label.split(" ")[0]}</span>
-              </NavLink>
-            );
-          })}
-        </nav>
       </div>
     </div>
   );

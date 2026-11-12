@@ -1,5 +1,5 @@
-import React, { useState, useMemo, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
+import { useOutletContext, useSearchParams } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import {
   upsertStockEntry,
@@ -21,18 +21,17 @@ import useAutoDraft from "../../hooks/useAutoDraft";
 import useNotification from "../../hooks/useNotification";
 import { STORAGE_KEYS } from "../../constants/storageKeys";
 import { normalizeSearchText } from "../../utils/slugify";
-import { formatCurrency, formatDateTime } from "../../utils/formatters";
+import { formatCurrency, formatDateTime, shortId } from "../../utils/formatters";
+import { applyConditions } from "../../utils/filterConditions";
+import { exportRowsToCsv } from "../../utils/exportCsv";
 import { validateStockEntryForm } from "../../utils/validators";
+import FilterBar from "../../components/common/FilterBar/FilterBar";
+import DataTable from "../../components/common/DataTable/DataTable";
 import AutocompleteField from "../../components/common/AutocompleteField/AutocompleteField";
 import Button from "../../components/common/Button/Button";
 import DraftBanner from "../../components/common/DraftBanner/DraftBanner";
 import ConflictModal from "../../components/common/ConflictModal/ConflictModal";
-import {
-  IconSearch,
-  IconPlus,
-  IconEdit,
-  IconTrash,
-} from "../../components/common/Icons/Icons";
+import { IconPlus, IconTrash } from "../../components/common/Icons/Icons";
 import "./StockEntry.css";
 
 const INITIAL_STOCK_ENTRY_DRAFT = {
@@ -42,21 +41,26 @@ const INITIAL_STOCK_ENTRY_DRAFT = {
 
 function StockEntry() {
   const dispatch = useAppDispatch();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { isFormTabActive, openFormTab, closeFormTab } = useOutletContext();
   const { user } = useAuth();
   const { suppliers, variants, products, stockEntries } = useAppSelector(
     (state) => state.adminData
   );
   const { showSuccess, showError } = useNotification();
 
+  // Bộ lọc
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedSupplierChips, setSelectedSupplierChips] = useState([]);
+  const [advConditions, setAdvConditions] = useState({});
+  const [selectedIds, setSelectedIds] = useState([]);
+
+  // Form Thêm / Sửa trong Tab mới
   const [editingEntryId, setEditingEntryId] = useState(null);
   const [entryBaseHash, setEntryBaseHash] = useState(null);
   const [entryErrors, setEntryErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [conflictState, setConflictState] = useState(null);
-
-  const [searchQuery, setSearchQuery] = useState("");
-  const [filterSupplierId, setFilterSupplierId] = useState("");
 
   const {
     values: formValues,
@@ -87,36 +91,60 @@ function StockEntry() {
     return map;
   }, [variants]);
 
-  // Pre-fill SKU if navigated from Dashboard Low Stock table (?skuId=...)
-  const prefillSkuId = searchParams.get("skuId");
-  useEffect(() => {
-    if (prefillSkuId && !editingEntryId) {
-      setFormValues((prev) => {
-        const alreadyHas = prev.items?.some(
-          (it) => it.variantId === prefillSkuId
-        );
-        if (alreadyHas) return prev;
-        const firstEmptyIdx = (prev.items || []).findIndex(
-          (it) => !it.variantId
-        );
-        if (firstEmptyIdx >= 0) {
-          const nextItems = [...prev.items];
-          nextItems[firstEmptyIdx] = {
-            ...nextItems[firstEmptyIdx],
-            variantId: prefillSkuId,
-          };
-          return { ...prev, items: nextItems };
-        }
-        return {
-          ...prev,
-          items: [
-            ...(prev.items || []),
-            { variantId: prefillSkuId, quantity: "10", unitCost: "" },
-          ],
-        };
+  const handleOpenCreateTab = useCallback(
+    (prefillSkuId = null) => {
+      setEditingEntryId(null);
+      setEntryBaseHash(null);
+      setEntryErrors({});
+      if (prefillSkuId) {
+        setFormValues((prev) => ({
+          supplierId: prev.supplierId || "",
+          items: [{ variantId: prefillSkuId, quantity: "10", unitCost: "" }],
+        }));
+      }
+      openFormTab("#Lập Phiếu nhập kho");
+    },
+    [openFormTab, setFormValues]
+  );
+
+  const handleOpenEditTab = useCallback(
+    (entry) => {
+      const supId = entry.supplier?.id || entry.supplierId || "";
+      const supName =
+        entry.supplier?.name || entry.supplierName || shortId(entry.id);
+      setEditingEntryId(entry.id);
+      setEntryBaseHash(
+        computeSnapshotHash(entry, ["supplier", "totalCost", "items"])
+      );
+      setFormValues({
+        supplierId: supId,
+        items:
+          Array.isArray(entry.items) && entry.items.length > 0
+            ? entry.items.map((it) => ({
+                variantId: it.variantId || "",
+                quantity: String(it.quantity ?? 1),
+                unitCost: String(it.unitCost ?? 0),
+              }))
+            : [{ variantId: "", quantity: "10", unitCost: "" }],
       });
+      setEntryErrors({});
+      openFormTab(`#Phiếu: ${supName.slice(0, 18)}`);
+    },
+    [openFormTab, setFormValues]
+  );
+
+  useEffect(() => {
+    const mode = searchParams.get("mode");
+    const skuId = searchParams.get("skuId");
+    if (mode === "create" || skuId) {
+      handleOpenCreateTab(skuId || null);
+      if (skuId) {
+        const next = new URLSearchParams(searchParams);
+        next.delete("skuId");
+        setSearchParams(next, { replace: true });
+      }
     }
-  }, [prefillSkuId, editingEntryId, setFormValues]);
+  }, [searchParams, handleOpenCreateTab, setSearchParams]);
 
   const supplierOptions = useMemo(
     () =>
@@ -201,32 +229,6 @@ function StockEntry() {
     });
   };
 
-  const handleStartEditEntry = (entry) => {
-    setEditingEntryId(entry.id);
-    setEntryBaseHash(
-      computeSnapshotHash(entry, ["supplierId", "totalCost", "items"])
-    );
-    setFormValues({
-      supplierId: entry.supplierId || "",
-      items:
-        Array.isArray(entry.items) && entry.items.length > 0
-          ? entry.items.map((it) => ({
-              variantId: it.variantId || "",
-              quantity: String(it.quantity ?? 1),
-              unitCost: String(it.unitCost ?? 0),
-            }))
-          : [{ variantId: "", quantity: "10", unitCost: "" }],
-    });
-    setEntryErrors({});
-  };
-
-  const handleResetForm = () => {
-    clearDraft(INITIAL_STOCK_ENTRY_DRAFT);
-    setEditingEntryId(null);
-    setEntryBaseHash(null);
-    setEntryErrors({});
-  };
-
   const submitStockEntry = async (forceOverwrite = false) => {
     const errors = validateStockEntryForm(formValues);
     if (Object.keys(errors).length > 0) {
@@ -234,7 +236,6 @@ function StockEntry() {
       return;
     }
 
-    // Merge duplicate variantIds in the same form so stock entry is clean
     const mergedMap = new Map();
     (formValues.items || []).forEach((it) => {
       if (!it.variantId) return;
@@ -269,16 +270,18 @@ function StockEntry() {
       } else {
         const created = await createStockEntry(payload);
         dispatch(upsertStockEntry(created));
-        showSuccess("Đã tạo phiếu nhập kho & cộng tồn kho tự động!");
+        showSuccess("Đã lập phiếu nhập kho & cộng tồn kho tự động!");
       }
 
-      // Refresh master data in background so variant stocks reflect the backend transaction
       dispatch(fetchAllAdminData({ silent: true }));
       broadcastAdminMutation({
         summary: "Phiếu nhập kho vừa được cập nhật — tồn kho đã thay đổi",
       });
-      handleResetForm();
+      clearDraft(INITIAL_STOCK_ENTRY_DRAFT);
+      setEditingEntryId(null);
+      setEntryBaseHash(null);
       setConflictState(null);
+      closeFormTab();
     } catch (err) {
       if (err.isConflict) {
         setConflictState({
@@ -294,47 +297,183 @@ function StockEntry() {
     }
   };
 
-  const handleDeleteEntry = async (entry) => {
+  const handleDeleteSelected = async () => {
+    if (selectedIds.length === 0) return;
     if (
       !window.confirm(
-        `Xóa phiếu nhập kho của "${entry.supplierName}"? Tồn kho các mã SKU trong phiếu sẽ được hoàn trả tương ứng.`
+        `Xóa ${selectedIds.length} phiếu nhập đã chọn? Tồn kho các mã SKU sẽ được hoàn trả tương ứng.`
       )
     ) {
       return;
     }
+
     try {
-      await deleteStockEntry(entry.id);
-      dispatch(removeStockEntryLocal(entry.id));
+      for (const id of selectedIds) {
+        await deleteStockEntry(id);
+        dispatch(removeStockEntryLocal(id));
+      }
+      setSelectedIds([]);
       dispatch(fetchAllAdminData({ silent: true }));
       broadcastAdminMutation({
-        summary: "Một phiếu nhập kho vừa bị xóa",
+        summary: `Đã xóa ${selectedIds.length} phiếu nhập kho`,
       });
-      showSuccess("Đã xóa phiếu nhập kho.");
+      showSuccess(`Đã xóa ${selectedIds.length} phiếu nhập kho.`);
     } catch (err) {
       showError(err.message);
     }
   };
 
+  const advancedFields = useMemo(
+    () => [
+      {
+        key: "sku",
+        label: "SKU in Entry",
+        type: "text",
+        placeholder: "ASUS-ROG...",
+        getValue: (entry) =>
+          (entry.items || [])
+            .map((it) => it.sku || variantMap[it.variantId]?.sku || "")
+            .join(" "),
+      },
+      {
+        key: "totalCost",
+        label: "Total Cost (VNĐ)",
+        type: "number",
+        placeholder: "50000000",
+        getValue: (entry) => Number(entry.totalCost) || 0,
+      },
+      {
+        key: "entryDate",
+        label: "Entry Date",
+        type: "date",
+        getValue: (entry) => entry.entryDate,
+      },
+      {
+        key: "skuCount",
+        label: "SKU Lines Count",
+        type: "number",
+        placeholder: "2",
+        getValue: (entry) => entry.items?.length || 0,
+      },
+    ],
+    [variantMap]
+  );
+
   const filteredEntries = useMemo(() => {
     const q = normalizeSearchText(searchQuery);
-    return stockEntries.filter((entry) => {
-      if (filterSupplierId && entry.supplierId !== filterSupplierId) {
+    const base = stockEntries.filter((entry) => {
+      const supId = entry.supplier?.id || entry.supplierId;
+      const supName = entry.supplier?.name || entry.supplierName || "";
+      if (
+        selectedSupplierChips.length > 0 &&
+        !selectedSupplierChips.includes(supId)
+      ) {
         return false;
       }
       if (!q) return true;
-      const matchSupplier = normalizeSearchText(
-        entry.supplierName || ""
+      const matchSupplier = normalizeSearchText(supName).includes(q);
+      const matchAdmin = normalizeSearchText(
+        entry.adminFullName || entry.adminName || ""
       ).includes(q);
       const matchSku = (entry.items || []).some((it) => {
-        const v = variantMap[it.variantId];
-        return normalizeSearchText(v?.sku || "").includes(q);
+        const sku = it.sku || variantMap[it.variantId]?.sku || "";
+        return normalizeSearchText(sku).includes(q);
       });
-      return matchSupplier || matchSku;
+      return matchSupplier || matchAdmin || matchSku;
     });
-  }, [stockEntries, filterSupplierId, searchQuery, variantMap]);
+
+    return applyConditions(base, advConditions, advancedFields);
+  }, [
+    stockEntries,
+    selectedSupplierChips,
+    searchQuery,
+    variantMap,
+    advConditions,
+    advancedFields,
+  ]);
+
+  const columns = useMemo(
+    () => [
+      {
+        key: "supplier",
+        title: "Supplier (Nhà cung cấp)",
+        width: "24%",
+        sortValue: (e) => e.supplier?.name || e.supplierName || "",
+        exportValue: (e) => e.supplier?.name || e.supplierName || "",
+        render: (e) => (
+          <button
+            type="button"
+            className="text-link"
+            onClick={(ev) => {
+              ev.stopPropagation();
+              handleOpenEditTab(e);
+            }}
+          >
+            {e.supplier?.name || e.supplierName || "Nhà cung cấp"}
+          </button>
+        ),
+      },
+      {
+        key: "skus",
+        title: "SKUs & Quantities",
+        width: "34%",
+        sortable: false,
+        exportValue: (e) =>
+          (e.items || [])
+            .map(
+              (it) =>
+                `${it.sku || variantMap[it.variantId]?.sku || "SKU"} x${
+                  it.quantity
+                }`
+            )
+            .join("; "),
+        render: (e) => (
+          <div className="sku-inline-list">
+            {(e.items || []).slice(0, 3).map((it) => {
+              const sku = it.sku || variantMap[it.variantId]?.sku || "SKU";
+              return (
+                <span key={it.id || it.variantId} className="sku-chip">
+                  <strong className="mono">{sku}</strong> × {it.quantity} (
+                  {formatCurrency(it.unitCost)})
+                </span>
+              );
+            })}
+            {(e.items?.length || 0) > 3 && (
+              <span className="text-muted">+{e.items.length - 3} dòng</span>
+            )}
+          </div>
+        ),
+      },
+      {
+        key: "totalCost",
+        title: "Total Cost",
+        width: "15%",
+        sortValue: (e) => Number(e.totalCost) || 0,
+        exportValue: (e) => Number(e.totalCost) || 0,
+        render: (e) => <strong>{formatCurrency(e.totalCost)}</strong>,
+      },
+      {
+        key: "entryDate",
+        title: "Created On",
+        width: "15%",
+        sortValue: (e) => e.entryDate || "",
+        exportValue: (e) => formatDateTime(e.entryDate),
+        render: (e) => formatDateTime(e.entryDate),
+      },
+      {
+        key: "admin",
+        title: "Created By",
+        width: "12%",
+        sortValue: (e) => e.adminFullName || e.adminName || "",
+        exportValue: (e) => e.adminFullName || e.adminName || "Admin",
+        render: (e) => e.adminFullName || e.adminName || "Super Admin",
+      },
+    ],
+    [handleOpenEditTab, variantMap]
+  );
 
   return (
-    <div className="stock-entry-page">
+    <div className="stock-page">
       <ConflictModal
         conflict={conflictState}
         onCancel={() => setConflictState(null)}
@@ -342,45 +481,94 @@ function StockEntry() {
           if (!conflictState) return;
           const latest = await getStockEntryById(conflictState.id);
           dispatch(upsertStockEntry(latest));
-          handleStartEditEntry(latest);
+          handleOpenEditTab(latest);
           setConflictState(null);
           showSuccess("Đã nạp phiếu nhập mới nhất từ máy chủ.");
         }}
         onForceOverwrite={() => submitStockEntry(true)}
       />
 
-      <div className="stock-entry-header">
-        <div>
-          <h1>Quản lý Nhập kho & Giá vốn (Stock Entries)</h1>
-          <p>
-            Tự điền Nhà cung cấp & Mã SKU, tự động tính tổng tiền, lưu nháp khi mất mạng và đồng bộ tồn kho tức thì.
-          </p>
-        </div>
-        {editingEntryId && (
-          <Button variant="outline" onClick={handleResetForm}>
-            + Tạo phiếu nhập mới
-          </Button>
-        )}
-      </div>
+      {/* CHẾ ĐỘ 1: TAB DANH SÁCH CHÍNH */}
+      {!isFormTabActive && (
+        <>
+          <FilterBar
+            searchLabel="Search in Supplier, SKU, Created By columns"
+            searchPlaceholder="Search"
+            searchValue={searchQuery}
+            onSearchChange={setSearchQuery}
+            chipLabel="Supplier"
+            chipOptions={suppliers.map((s) => ({
+              value: s.id,
+              label: s.name,
+            }))}
+            selectedChips={selectedSupplierChips}
+            onChipsChange={setSelectedSupplierChips}
+            advancedFields={advancedFields}
+            conditions={advConditions}
+            onConditionChange={(key, nextVal) =>
+              setAdvConditions((prev) => ({ ...prev, [key]: nextVal }))
+            }
+            onClearConditions={() => setAdvConditions({})}
+            onClearAll={() => {
+              setSearchQuery("");
+              setSelectedSupplierChips([]);
+              setAdvConditions({});
+            }}
+          />
 
-      <div className="stock-entry-grid">
-        {/* Left: Stock Entry Builder */}
-        <section className="stock-entry-form-card">
-          <div className="stock-entry-form-card__head">
-            <h2>
-              {editingEntryId
-                ? "Chỉnh sửa Phiếu nhập kho"
-                : "Lập Phiếu nhập kho mới"}
-            </h2>
-            <span className="total-cost-Readout">
-              Tổng tiền: <strong>{formatCurrency(calculatedTotalCost)}</strong>
-            </span>
+          <DataTable
+            columns={columns}
+            rows={filteredEntries}
+            selectedIds={selectedIds}
+            onSelectionChange={setSelectedIds}
+            onAdd={() => handleOpenCreateTab()}
+            onEditSelected={() => {
+              const target = filteredEntries.find(
+                (x) => x.id === selectedIds[0]
+              );
+              if (target) handleOpenEditTab(target);
+            }}
+            onDeleteSelected={handleDeleteSelected}
+            onViewSelected={() => {
+              const target = filteredEntries.find(
+                (x) => x.id === selectedIds[0]
+              );
+              if (target) handleOpenEditTab(target);
+            }}
+            onExportCsv={() =>
+              exportRowsToCsv("ptech_stock_entries", columns, filteredEntries)
+            }
+            emptyText="Chưa có phiếu nhập kho nào phù hợp."
+          />
+        </>
+      )}
+
+      {/* CHẾ ĐỘ 2: TAB MỚI LẬP / SỬA PHIẾU NHẬP KHO */}
+      {isFormTabActive && (
+        <div className="form-tab-sheet">
+          <div className="form-tab-head">
+            <div>
+              <h2>
+                {editingEntryId
+                  ? "Edit Stock Entry (Chỉnh sửa Phiếu nhập)"
+                  : "Create New Stock Entry (Lập Phiếu nhập kho mới)"}
+              </h2>
+              <p>
+                Tự điền Nhà cung cấp & Mã SKU, tự động cộng tồn kho và tính tổng giá vốn:{" "}
+                <strong style={{ color: "var(--c-crimson)" }}>
+                  {formatCurrency(calculatedTotalCost)}
+                </strong>
+              </p>
+            </div>
+            <Button size="sm" variant="ghost" onClick={closeFormTab}>
+              ← Quay lại #Phiếu nhập(Main)
+            </Button>
           </div>
 
           <DraftBanner
             hasDraft={hasDraft}
             draftSavedAt={draftSavedAt}
-            onClearDraft={handleResetForm}
+            onClearDraft={() => clearDraft(INITIAL_STOCK_ENTRY_DRAFT)}
           />
 
           <form
@@ -388,12 +576,12 @@ function StockEntry() {
               e.preventDefault();
               submitStockEntry(false);
             }}
-            className="stock-entry-form"
+            className="form-grid"
             noValidate
           >
             <AutocompleteField
-              label="Nhà cung cấp (Có thể tạo nhanh)"
-              placeholder="Gõ tìm hoặc tạo nhanh nhà cung cấp..."
+              label="Supplier (Gõ tìm hoặc + Tạo nhanh nhà cung cấp)"
+              placeholder="Chọn hoặc tạo nhanh nhà cung cấp..."
               options={supplierOptions}
               value={formValues.supplierId}
               onChange={(val) => {
@@ -406,11 +594,16 @@ function StockEntry() {
               required
             />
 
-            <div className="stock-items-section">
-              <div className="stock-items-section__head">
-                <span>Danh sách mặt hàng (SKU) nhập kho</span>
+            <div className="sub-panel">
+              <div className="sub-panel__head">
+                <div>
+                  <h3>Stock Entry Items (Danh sách dòng SKU nhập kho)</h3>
+                  <p>
+                    Nếu chọn trùng mã SKU ở nhiều dòng, hệ thống tự động cộng gộp số lượng.
+                  </p>
+                </div>
                 <Button size="sm" variant="outline" onClick={handleAddRow}>
-                  <IconPlus size={14} /> Thêm dòng SKU
+                  <IconPlus size={12} /> ADD SKU LINE
                 </Button>
               </div>
 
@@ -418,179 +611,82 @@ function StockEntry() {
                 <p className="ptech-field__error">{entryErrors.items}</p>
               )}
 
-              <div className="stock-item-rows">
+              <div className="stock-lines">
                 {(formValues.items || []).map((row, idx) => {
                   const rowSubtotal =
                     (Number(row.quantity) || 0) * (Number(row.unitCost) || 0);
                   return (
-                    <div key={idx} className="stock-item-row">
-                      <div className="stock-item-row__sku">
-                        <AutocompleteField
-                          label={`Mặt hàng #${idx + 1}`}
-                          placeholder="Gõ tìm mã SKU hoặc tên sản phẩm..."
-                          options={variantOptions}
-                          value={row.variantId}
-                          onChange={(val) =>
-                            handleItemChange(idx, "variantId", val)
+                    <div key={idx} className="stock-line">
+                      <AutocompleteField
+                        label={`SKU Item #${idx + 1}`}
+                        placeholder="Gõ mã SKU hoặc tên sản phẩm..."
+                        options={variantOptions}
+                        value={row.variantId}
+                        onChange={(val) =>
+                          handleItemChange(idx, "variantId", val)
+                        }
+                        error={entryErrors[`items.${idx}.variantId`]}
+                      />
+
+                      <div className="ptech-field">
+                        <label className="ptech-field__label">Quantity</label>
+                        <input
+                          type="number"
+                          min="1"
+                          className="ptech-field__input"
+                          value={row.quantity}
+                          onChange={(e) =>
+                            handleItemChange(idx, "quantity", e.target.value)
                           }
-                          error={entryErrors[`items.${idx}.variantId`]}
                         />
                       </div>
 
-                      <div className="stock-item-row__numbers">
-                        <div className="ptech-field">
-                          <label className="ptech-field__label">Số lượng</label>
-                          <input
-                            type="number"
-                            min="1"
-                            className="ptech-field__input"
-                            value={row.quantity}
-                            onChange={(e) =>
-                              handleItemChange(idx, "quantity", e.target.value)
-                            }
-                          />
-                        </div>
-
-                        <div className="ptech-field">
-                          <label className="ptech-field__label">
-                            Đơn giá nhập (VNĐ)
-                          </label>
-                          <input
-                            type="number"
-                            min="0"
-                            placeholder="VD: 25000000"
-                            className="ptech-field__input"
-                            value={row.unitCost}
-                            onChange={(e) =>
-                              handleItemChange(idx, "unitCost", e.target.value)
-                            }
-                          />
-                        </div>
-
-                        <div className="stock-item-row__subtotal">
-                          <span>Thành tiền</span>
-                          <strong>{formatCurrency(rowSubtotal)}</strong>
-                        </div>
-
-                        <button
-                          type="button"
-                          className="row-action-btn is-danger"
-                          onClick={() => handleRemoveRow(idx)}
-                          title="Xóa dòng này"
-                        >
-                          <IconTrash size={15} />
-                        </button>
+                      <div className="ptech-field">
+                        <label className="ptech-field__label">
+                          Unit Cost (VNĐ)
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          placeholder="25000000"
+                          className="ptech-field__input"
+                          value={row.unitCost}
+                          onChange={(e) =>
+                            handleItemChange(idx, "unitCost", e.target.value)
+                          }
+                        />
                       </div>
+
+                      <div className="stock-line__sub">
+                        <span>Subtotal</span>
+                        <strong>{formatCurrency(rowSubtotal)}</strong>
+                      </div>
+
+                      <button
+                        type="button"
+                        className="dt-tool-btn"
+                        onClick={() => handleRemoveRow(idx)}
+                        title="Xóa dòng này"
+                      >
+                        <IconTrash size={12} />
+                      </button>
                     </div>
                   );
                 })}
               </div>
             </div>
 
-            <div className="stock-entry-form__footer">
-              <div className="stock-entry-total-summary">
-                <span>Tổng giá trị phiếu nhập:</span>
-                <strong>{formatCurrency(calculatedTotalCost)}</strong>
-              </div>
-              <div className="stock-entry-form__btns">
-                {editingEntryId && (
-                  <Button variant="outline" onClick={handleResetForm}>
-                    Hủy sửa
-                  </Button>
-                )}
-                <Button type="submit" variant="primary" loading={submitting}>
-                  {editingEntryId
-                    ? "Lưu cập nhật phiếu nhập"
-                    : "Hoàn tất & Nhập kho ngay"}
-                </Button>
-              </div>
+            <div className="form-actions">
+              <Button type="submit" variant="primary" loading={submitting}>
+                {editingEntryId ? "SAVE STOCK ENTRY" : "CREATE STOCK ENTRY"}
+              </Button>
+              <Button variant="outline" onClick={closeFormTab}>
+                CANCEL
+              </Button>
             </div>
           </form>
-        </section>
-
-        {/* Right: Stock Entries History */}
-        <section className="stock-entry-history-card">
-          <div className="stock-history-filters">
-            <div className="cat-brand-search">
-              <IconSearch size={17} />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm theo nhà cung cấp hoặc mã SKU..."
-              />
-            </div>
-
-            <select
-              className="supplier-filter-select"
-              value={filterSupplierId}
-              onChange={(e) => setFilterSupplierId(e.target.value)}
-            >
-              <option value="">Tất cả nhà cung cấp</option>
-              {suppliers.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {filteredEntries.length === 0 ? (
-            <div className="cat-brand-empty">
-              Chưa có phiếu nhập kho nào phù hợp.
-            </div>
-          ) : (
-            <div className="stock-history-list">
-              {filteredEntries.map((entry) => (
-                <div key={entry.id} className="stock-history-item">
-                  <div className="stock-history-item__top">
-                    <div>
-                      <strong>{entry.supplierName || "Nhà cung cấp"}</strong>
-                      <span className="stock-history-date">
-                        {formatDateTime(entry.entryDate)} • Người lập:{" "}
-                        {entry.adminName || "Admin"}
-                      </span>
-                    </div>
-                    <div className="stock-history-item__right">
-                      <strong className="stock-history-cost">
-                        {formatCurrency(entry.totalCost)}
-                      </strong>
-                      <div className="row-actions">
-                        <button
-                          type="button"
-                          className="row-action-btn"
-                          onClick={() => handleStartEditEntry(entry)}
-                        >
-                          <IconEdit size={14} /> Sửa
-                        </button>
-                        <button
-                          type="button"
-                          className="row-action-btn is-danger"
-                          onClick={() => handleDeleteEntry(entry)}
-                        >
-                          <IconTrash size={14} />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="stock-history-items-chips">
-                    {(entry.items || []).map((it) => {
-                      const v = variantMap[it.variantId];
-                      return (
-                        <span key={it.id || it.variantId} className="mini-sku-tag">
-                          <strong>{v?.sku || "SKU"}</strong> × {it.quantity} (Giá nhập:{" "}
-                          {formatCurrency(it.unitCost)})
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

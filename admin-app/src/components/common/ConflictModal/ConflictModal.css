@@ -2,8 +2,7 @@
   position: fixed;
   inset: 0;
   z-index: 9500;
-  background: rgba(17, 18, 24, 0.58);
-  backdrop-filter: blur(3px);
+  background: rgba(0, 0, 0, 0.5);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -14,26 +13,28 @@
   width: 100%;
   max-width: 760px;
   background: #ffffff;
-  border-radius: 20px;
-  padding: 24px;
-  box-shadow: 0 24px 60px rgba(17, 18, 24, 0.28);
+  border: 1px solid var(--c-border);
+  border-top: 3px solid var(--c-crimson);
+  border-radius: var(--radius);
+  padding: 18px 20px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25);
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 14px;
 }
 
 .ptech-conflict-header {
   display: flex;
   align-items: flex-start;
-  gap: 14px;
+  gap: 12px;
 }
 
 .ptech-conflict-icon {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: #fef3c7;
-  color: #d97706;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius);
+  background: var(--c-crimson-soft);
+  color: var(--c-crimson);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -41,53 +42,50 @@
 }
 
 .ptech-conflict-header h3 {
-  margin: 0 0 4px;
-  font-family: var(--font-heading);
-  font-size: 18px;
-  color: var(--text-main);
+  margin: 0 0 3px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--c-text);
 }
 
 .ptech-conflict-header p {
   margin: 0;
-  font-size: 13.5px;
-  color: var(--text-sub);
+  font-size: 12px;
+  color: var(--c-text-sub);
 }
 
 .ptech-conflict-comparison {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 10px;
 }
 
 .ptech-conflict-box {
-  border-radius: 12px;
-  padding: 12px;
-  border: 1px solid var(--line);
-  background: #f8fafc;
+  border-radius: var(--radius);
+  padding: 10px;
+  border: 1px solid var(--c-border);
+  background: #fafafa;
 }
 
 .ptech-conflict-box--server {
-  border-color: #93c5fd;
-  background: #eff6ff;
+  border-left: 3px solid var(--c-navy);
 }
 
 .ptech-conflict-box--local {
-  border-color: #fde68a;
-  background: #fffbeb;
+  border-left: 3px solid var(--c-crimson);
 }
 
 .ptech-conflict-box h4 {
-  margin: 0 0 8px;
-  font-size: 12.5px;
+  margin: 0 0 6px;
+  font-size: 11px;
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-main);
+  color: var(--c-text);
 }
 
 .ptech-conflict-box pre {
   margin: 0;
-  font-size: 12px;
-  max-height: 220px;
+  font-size: 11px;
+  max-height: 200px;
   overflow: auto;
   white-space: pre-wrap;
   word-break: break-word;
@@ -96,12 +94,5 @@
 .ptech-conflict-actions {
   display: flex;
   justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-@media (max-width: 640px) {
-  .ptech-conflict-comparison {
-    grid-template-columns: 1fr;
-  }
+  gap: 8px;
 }

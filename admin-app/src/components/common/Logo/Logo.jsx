@@ -2,13 +2,13 @@ import React from "react";
 import { Link } from "react-router-dom";
 import "./Logo.css";
 
-function Logo({ to = "/", variant = "dark" }) {
+function Logo({ to = "/", variant = "light" }) {
   return (
-    <Link to={to} className={`ptech-logo ptech-logo--${variant}`}>
-      <span className="ptech-logo__brand">
-        Ptech<span className="ptech-logo__dot">.</span>
+    <Link to={to} className={`brand-logo brand-logo--${variant}`}>
+      <span className="brand-logo__box">P</span>
+      <span className="brand-logo__text">
+        <strong>Ptech</strong>soft
       </span>
-      <span className="ptech-logo__badge">Admin</span>
     </Link>
   );
 }

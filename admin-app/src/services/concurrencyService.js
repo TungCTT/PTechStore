@@ -1,6 +1,11 @@
 import { CONFLICT_ERROR_MESSAGE } from "../constants/errorMessages";
 import { SYNC_CHANNEL_NAME } from "../constants/storageKeys";
 
+// Mã định danh của tab trình duyệt hiện tại, dùng để bỏ qua tín hiệu đồng bộ do chính tab này phát ra
+export const TAB_ID = `${Date.now().toString(36)}-${Math.random()
+  .toString(36)
+  .slice(2, 8)}`;
+
 // Tạo chữ ký (fingerprint) chuẩn hóa của bản ghi khi Admin bắt đầu bấm "Sửa"
 export const computeSnapshotHash = (entity, fields) => {
   if (!entity) return "";
@@ -72,6 +77,7 @@ export const broadcastResourceChange = (resource, action, id = null, summary = "
     action,
     id,
     summary,
+    sourceTabId: TAB_ID,
     timestamp: Date.now(),
   };
 

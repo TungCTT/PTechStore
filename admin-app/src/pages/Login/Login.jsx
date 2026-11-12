@@ -54,7 +54,7 @@ function Login() {
   };
 
   return (
-    <div className="admin-login-page">
+    <div className="login-shell">
       <Toast
         open={open}
         type={type}
@@ -62,47 +62,65 @@ function Login() {
         onClose={hideNotification}
       />
 
-      <div className="admin-login-card">
-        <div className="admin-login-card__top">
-          <Logo to="/login" variant="dark" />
-          <h1>Đăng nhập Quản trị Ptech</h1>
+      <header className="login-topbar">
+        <Logo to="/login" variant="light" />
+        <span>Ptech Admin Management</span>
+      </header>
+
+      <div className="login-body">
+        <div className="login-box">
+          <div className="login-box__head">
+            <h1>SIGN IN TO PTECH ADMIN</h1>
+            <p>Nhập tài khoản quản trị viên để truy cập hệ thống điều hành</p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="login-form" noValidate>
+            <TextField
+              name="username"
+              label="Username / Email"
+              placeholder="admin@ptech.com"
+              value={values.username}
+              onChange={handleChange}
+              error={errors.username}
+              autoComplete="username"
+              required
+            />
+
+            <TextField
+              name="password"
+              type="password"
+              label="Password"
+              placeholder="••••••••"
+              value={values.password}
+              onChange={handleChange}
+              error={errors.password}
+              autoComplete="current-password"
+              required
+            />
+
+            <div className="login-actions">
+              <Button
+                type="submit"
+                variant="primary"
+                size="md"
+                loading={loading}
+              >
+                SIGN IN
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="md"
+                onClick={() => {
+                  setValues({ username: "", password: "" });
+                  setErrors({});
+                }}
+              >
+                CLEAR
+              </Button>
+            </div>
+          </form>
         </div>
-
-        <form onSubmit={handleSubmit} className="admin-login-form" noValidate>
-          <TextField
-            name="username"
-            label="Tên đăng nhập"
-            placeholder="Nhập tài khoản admin..."
-            value={values.username}
-            onChange={handleChange}
-            error={errors.username}
-            autoComplete="username"
-            required
-          />
-
-          <TextField
-            name="password"
-            type="password"
-            label="Mật khẩu"
-            placeholder="Nhập mật khẩu..."
-            value={values.password}
-            onChange={handleChange}
-            error={errors.password}
-            autoComplete="current-password"
-            required
-          />
-
-          <Button
-            type="submit"
-            variant="primary"
-            size="lg"
-            fullWidth
-            loading={loading}
-          >
-            Đăng nhập vào Bảng điều khiển
-          </Button>
-        </form>
-
       </div>
     </div>
   );

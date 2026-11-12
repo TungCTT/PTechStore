@@ -3,41 +3,41 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px;
-  padding: 9px 13px;
-  border-radius: 12px;
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  color: #166534;
-  font-size: 12.5px;
-  font-weight: 500;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  background: #f5f7fb;
+  border: 1px solid #cfd4e6;
+  border-left: 3px solid var(--c-navy);
+  color: var(--c-navy);
+  font-size: 11.5px;
 }
 
 .ptech-draft-banner__info {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 
 .ptech-draft-banner__dot {
-  width: 8px;
-  height: 8px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: #16a34a;
+  background: var(--c-crimson);
   flex-shrink: 0;
 }
 
 .ptech-draft-banner__btn {
-  border: none;
-  background: rgba(22, 101, 52, 0.1);
-  color: #166534;
-  font-size: 12px;
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 8px;
+  border: 1px solid var(--c-border);
+  background: #ffffff;
+  color: var(--c-text);
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: var(--radius);
   cursor: pointer;
 }
 
 .ptech-draft-banner__btn:hover {
-  background: rgba(22, 101, 52, 0.18);
+  border-color: var(--c-crimson);
+  color: var(--c-crimson);
 }
