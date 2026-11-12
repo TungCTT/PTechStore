@@ -74,6 +74,9 @@ public enum ErrorCode {
     VOUCHER_ALREADY_USED_BY_USER(1065, "You have already used this voucher", HttpStatus.BAD_REQUEST),
     VOUCHER_MIN_ORDER_NOT_MET(1066, "Order subtotal does not meet voucher minimum order value", HttpStatus.BAD_REQUEST),
     INVALID_PAYMENT(1067, "Payment cannot process", HttpStatus.BAD_REQUEST),
+    FILE_EMPTY(1068, "File must not be empty", HttpStatus.BAD_REQUEST),
+    FILE_UPLOAD_FAILED(1069, "Failed to upload file to S3", HttpStatus.INTERNAL_SERVER_ERROR),
+    FILE_NOT_EXISTED(1070, "File not existed", HttpStatus.NOT_FOUND),
     ;
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {
