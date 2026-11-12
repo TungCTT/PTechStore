@@ -1,5 +1,5 @@
-import React, { useState, useMemo, useEffect } from "react";
-import { useSearchParams } from "react-router-dom";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
+import { useOutletContext, useSearchParams } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import {
   upsertProduct,
@@ -35,18 +35,17 @@ import useNotification from "../../hooks/useNotification";
 import { STORAGE_KEYS } from "../../constants/storageKeys";
 import { slugify, suggestSku, normalizeSearchText } from "../../utils/slugify";
 import { formatCurrency } from "../../utils/formatters";
+import { applyConditions } from "../../utils/filterConditions";
+import { exportRowsToCsv } from "../../utils/exportCsv";
 import { validateProductForm, validateVariantForm } from "../../utils/validators";
+import FilterBar from "../../components/common/FilterBar/FilterBar";
+import DataTable from "../../components/common/DataTable/DataTable";
 import TextField from "../../components/common/TextField/TextField";
 import AutocompleteField from "../../components/common/AutocompleteField/AutocompleteField";
 import Button from "../../components/common/Button/Button";
 import DraftBanner from "../../components/common/DraftBanner/DraftBanner";
 import ConflictModal from "../../components/common/ConflictModal/ConflictModal";
-import {
-  IconSearch,
-  IconPlus,
-  IconEdit,
-  IconTrash,
-} from "../../components/common/Icons/Icons";
+import { IconPlus, IconEdit, IconTrash } from "../../components/common/Icons/Icons";
 import "./Products.css";
 
 const COMMON_SPEC_TEMPLATES = [
@@ -66,12 +65,11 @@ const INITIAL_PRODUCT_DRAFT = {
   status: "ACTIVE",
   categoryId: "",
   brandId: "",
-  // Optional 1-step initial SKU when creating a new product
   initialSku: "",
   initialPrice: "",
   initialStock: "10",
   initialImageUrl: "",
-  initialAttrText: "", // e.g. "RAM: 16GB, Màu: Đen"
+  initialAttrText: "",
 };
 
 const INITIAL_VARIANT_DRAFT = {
@@ -103,30 +101,34 @@ function formatAttributesToText(attributes = []) {
 
 function Products() {
   const dispatch = useAppDispatch();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const {
+    isFormTabActive,
+    openFormTab,
+    closeFormTab,
+  } = useOutletContext();
   const { products, variants, categories, brands } = useAppSelector(
     (state) => state.adminData
   );
   const { showSuccess, showError } = useNotification();
 
-  // Filters
+  // Trạng thái bộ lọc kiểu Factumsoft
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterCategoryId, setFilterCategoryId] = useState("");
-  const [filterBrandId, setFilterBrandId] = useState("");
-  const [filterStock, setFilterStock] = useState(
-    searchParams.get("stock") || "all"
+  const [statusFilter, setStatusFilter] = useState("");
+  const [selectedCategoryChips, setSelectedCategoryChips] = useState([]);
+  const [onlyLowStock, setOnlyLowStock] = useState(
+    searchParams.get("stock") === "low"
   );
+  const [advConditions, setAdvConditions] = useState({});
+  const [selectedProductIds, setSelectedProductIds] = useState([]);
 
-  // Editing Product State
+  // Trạng thái Form Thêm/Sửa (hiển thị trong Tab mới)
   const [editingProductId, setEditingProductId] = useState(null);
   const [productBaseHash, setProductBaseHash] = useState(null);
   const [productErrors, setProductErrors] = useState({});
   const [submittingProduct, setSubmittingProduct] = useState(false);
-
-  // Conflict Modal State
   const [conflictState, setConflictState] = useState(null);
 
-  // Auto-Draft for Product Form
   const {
     values: prodValues,
     setValues: setProdValues,
@@ -140,7 +142,7 @@ function Products() {
     INITIAL_PRODUCT_DRAFT
   );
 
-  // Variant Management inside Selected Product
+  // Quản lý SKU trong tab Sửa sản phẩm
   const [editingVariantId, setEditingVariantId] = useState(null);
   const [variantBaseHash, setVariantBaseHash] = useState(null);
   const [variantErrors, setVariantErrors] = useState({});
@@ -161,13 +163,20 @@ function Products() {
     INITIAL_VARIANT_DRAFT
   );
 
-  // Product Images & Specifications for Editing Product
   const [productImages, setProductImages] = useState([]);
   const [newImageUrl, setNewImageUrl] = useState("");
   const [productSpecs, setProductSpecs] = useState([]);
   const [savingSpecs, setSavingSpecs] = useState(false);
 
-  // Lookup Maps
+  const variantsByProductMap = useMemo(() => {
+    const map = {};
+    variants.forEach((v) => {
+      if (!map[v.productId]) map[v.productId] = [];
+      map[v.productId].push(v);
+    });
+    return map;
+  }, [variants]);
+
   const categoryOptions = useMemo(
     () =>
       categories.map((c) => ({
@@ -188,81 +197,80 @@ function Products() {
     [brands]
   );
 
-  const variantsByProductMap = useMemo(() => {
-    const map = {};
-    variants.forEach((v) => {
-      if (!map[v.productId]) map[v.productId] = [];
-      map[v.productId].push(v);
-    });
-    return map;
-  }, [variants]);
-
-  // Live duplicate product detection while typing
-  const similarProducts = useMemo(() => {
-    const q = normalizeSearchText(prodValues.name);
-    if (!q || q.length < 3) return [];
-    return products
-      .filter(
-        (p) =>
-          p.id !== editingProductId &&
-          normalizeSearchText(p.name).includes(q)
-      )
-      .slice(0, 4);
-  }, [prodValues.name, products, editingProductId]);
-
-  // Live SKU duplicate check (both for 1-step initialSku and variant SKU)
-  const initialSkuDuplicate = useMemo(() => {
-    const skuNorm = normalizeSearchText(prodValues.initialSku);
-    if (!skuNorm) return null;
-    return variants.find((v) => normalizeSearchText(v.sku) === skuNorm) || null;
-  }, [prodValues.initialSku, variants]);
-
-  const variantSkuDuplicate = useMemo(() => {
-    const skuNorm = normalizeSearchText(varValues.sku);
-    if (!skuNorm) return null;
-    return (
-      variants.find(
-        (v) =>
-          v.id !== editingVariantId && normalizeSearchText(v.sku) === skuNorm
-      ) || null
-    );
-  }, [varValues.sku, variants, editingVariantId]);
-
-  // Filtered Products List
-  const filteredProducts = useMemo(() => {
-    const q = normalizeSearchText(searchQuery);
-    return products.filter((p) => {
-      if (filterCategoryId && p.category?.id !== filterCategoryId) return false;
-      if (filterBrandId && p.brand?.id !== filterBrandId) return false;
-
-      const prodVariants = variantsByProductMap[p.id] || [];
-      if (filterStock === "low") {
-        const hasLow = prodVariants.some((v) => Number(v.stock) <= 5);
-        if (!hasLow) return false;
-      } else if (filterStock === "out") {
-        const hasOut = prodVariants.some((v) => Number(v.stock) <= 0);
-        if (!hasOut) return false;
+  // Mở Tab Tạo mới hoặc Sửa Sản phẩm
+  const handleOpenCreateTab = useCallback(
+    (prefill = null) => {
+      setEditingProductId(null);
+      setProductBaseHash(null);
+      setProductErrors({});
+      setEditingVariantId(null);
+      if (prefill) {
+        setProdValues({
+          ...INITIAL_PRODUCT_DRAFT,
+          ...prefill,
+        });
       }
+      openFormTab("#Thêm Sản phẩm");
+    },
+    [openFormTab, setProdValues]
+  );
 
-      if (!q) return true;
-      const matchName = normalizeSearchText(p.name).includes(q);
-      const matchCat = normalizeSearchText(p.category?.name || "").includes(q);
-      const matchBrand = normalizeSearchText(p.brand?.name || "").includes(q);
-      const matchSku = prodVariants.some((v) =>
-        normalizeSearchText(v.sku).includes(q)
+  const handleOpenEditTab = useCallback(
+    (product) => {
+      setEditingProductId(product.id);
+      setProductBaseHash(
+        computeSnapshotHash(product, [
+          "name",
+          "description",
+          "status",
+          "category",
+          "brand",
+        ])
       );
-      return matchName || matchCat || matchBrand || matchSku;
-    });
+      setProdValues({
+        name: product.name || "",
+        description: product.description || "",
+        status: product.status || "ACTIVE",
+        categoryId: product.category?.id || "",
+        brandId: product.brand?.id || "",
+        initialSku: "",
+        initialPrice: "",
+        initialStock: "10",
+        initialImageUrl: "",
+        initialAttrText: "",
+      });
+      setProductErrors({});
+      setEditingVariantId(null);
+      clearVarDraft(INITIAL_VARIANT_DRAFT);
+      openFormTab(`#${product.name.slice(0, 22)}`);
+    },
+    [clearVarDraft, openFormTab, setProdValues]
+  );
+
+  // Hỗ trợ mở từ URL (?mode=create hoặc ?editId=...)
+  useEffect(() => {
+    const mode = searchParams.get("mode");
+    const editId = searchParams.get("editId");
+    if (mode === "create") {
+      handleOpenCreateTab();
+    } else if (editId) {
+      const target = products.find((p) => p.id === editId);
+      if (target) {
+        handleOpenEditTab(target);
+        const next = new URLSearchParams(searchParams);
+        next.delete("editId");
+        setSearchParams(next, { replace: true });
+      }
+    }
   }, [
+    searchParams,
     products,
-    variantsByProductMap,
-    searchQuery,
-    filterCategoryId,
-    filterBrandId,
-    filterStock,
+    handleOpenCreateTab,
+    handleOpenEditTab,
+    setSearchParams,
   ]);
 
-  // Load images & specifications when selecting a product to edit
+  // Nạp hình ảnh & thông số khi mở sửa 1 sản phẩm
   useEffect(() => {
     if (!editingProductId) {
       setProductImages([]);
@@ -283,13 +291,123 @@ function Products() {
     };
   }, [editingProductId]);
 
-  // Inline Quick Create Category / Brand right from Autocomplete
+  // Cấu hình các trường lọc nâng cao 2 cột
+  const advancedFilterFields = useMemo(
+    () => [
+      {
+        key: "sku",
+        label: "SKU Code",
+        type: "text",
+        placeholder: "VD: ASUS-ROG, 16GB...",
+        getValue: (p) =>
+          (variantsByProductMap[p.id] || []).map((v) => v.sku).join(" "),
+      },
+      {
+        key: "brandId",
+        label: "Brand (Hãng)",
+        type: "select",
+        options: brands.map((b) => ({ value: b.id, label: b.name })),
+        getValue: (p) => p.brand?.id || "",
+      },
+      {
+        key: "totalStock",
+        label: "Total Stock",
+        type: "number",
+        placeholder: "10",
+        getValue: (p) =>
+          (variantsByProductMap[p.id] || []).reduce(
+            (s, v) => s + (Number(v.stock) || 0),
+            0
+          ),
+      },
+      {
+        key: "minPrice",
+        label: "Min Price (VNĐ)",
+        type: "number",
+        placeholder: "15000000",
+        getValue: (p) => {
+          const list = variantsByProductMap[p.id] || [];
+          if (list.length === 0) return 0;
+          return Math.min(...list.map((v) => Number(v.price) || 0));
+        },
+      },
+    ],
+    [brands, variantsByProductMap]
+  );
+
+  // Lọc danh sách sản phẩm
+  const filteredProducts = useMemo(() => {
+    const q = normalizeSearchText(searchQuery);
+    const base = products.filter((p) => {
+      if (statusFilter && p.status !== statusFilter) return false;
+      if (
+        selectedCategoryChips.length > 0 &&
+        !selectedCategoryChips.includes(p.category?.id)
+      ) {
+        return false;
+      }
+      const pVars = variantsByProductMap[p.id] || [];
+      if (onlyLowStock) {
+        const hasLow =
+          pVars.length === 0 || pVars.some((v) => Number(v.stock) <= 5);
+        if (!hasLow) return false;
+      }
+      if (!q) return true;
+      const matchName = normalizeSearchText(p.name).includes(q);
+      const matchDesc = normalizeSearchText(p.description || "").includes(q);
+      const matchCat = normalizeSearchText(p.category?.name || "").includes(q);
+      const matchBrand = normalizeSearchText(p.brand?.name || "").includes(q);
+      const matchSku = pVars.some((v) =>
+        normalizeSearchText(v.sku).includes(q)
+      );
+      return matchName || matchDesc || matchCat || matchBrand || matchSku;
+    });
+
+    return applyConditions(base, advConditions, advancedFilterFields);
+  }, [
+    products,
+    statusFilter,
+    selectedCategoryChips,
+    onlyLowStock,
+    searchQuery,
+    variantsByProductMap,
+    advConditions,
+    advancedFilterFields,
+  ]);
+
+  // Kiểm tra trùng tên sản phẩm & trùng SKU theo thời gian thực
+  const similarProducts = useMemo(() => {
+    const q = normalizeSearchText(prodValues.name);
+    if (!q || q.length < 3) return [];
+    return products
+      .filter(
+        (p) =>
+          p.id !== editingProductId && normalizeSearchText(p.name).includes(q)
+      )
+      .slice(0, 4);
+  }, [prodValues.name, products, editingProductId]);
+
+  const initialSkuDuplicate = useMemo(() => {
+    const skuNorm = normalizeSearchText(prodValues.initialSku);
+    if (!skuNorm) return null;
+    return variants.find((v) => normalizeSearchText(v.sku) === skuNorm) || null;
+  }, [prodValues.initialSku, variants]);
+
+  const variantSkuDuplicate = useMemo(() => {
+    const skuNorm = normalizeSearchText(varValues.sku);
+    if (!skuNorm) return null;
+    return (
+      variants.find(
+        (v) =>
+          v.id !== editingVariantId && normalizeSearchText(v.sku) === skuNorm
+      ) || null
+    );
+  }, [varValues.sku, variants, editingVariantId]);
+
+  // Tạo nhanh Danh mục / Thương hiệu ngay trong Autocomplete
   const handleQuickCreateCategory = async (name) => {
     try {
-      const created = await createCategory({
-        name,
-        slug: slugify(name),
-      });
+      const created = await createCategory({ name, slug: slugify(name) });
       dispatch(upsertCategory(created));
       broadcastAdminMutation({
         summary: `Danh mục "${created.name}" vừa được tạo nhanh`,
@@ -321,44 +439,7 @@ function Products() {
     }
   };
 
-  // Start Editing a Product
-  const handleSelectProductToEdit = (product) => {
-    setEditingProductId(product.id);
-    setProductBaseHash(
-      computeSnapshotHash(product, [
-        "name",
-        "description",
-        "status",
-        "category",
-        "brand",
-      ])
-    );
-    setProdValues({
-      name: product.name || "",
-      description: product.description || "",
-      status: product.status || "ACTIVE",
-      categoryId: product.category?.id || "",
-      brandId: product.brand?.id || "",
-      initialSku: "",
-      initialPrice: "",
-      initialStock: "10",
-      initialImageUrl: "",
-      initialAttrText: "",
-    });
-    setProductErrors({});
-    setEditingVariantId(null);
-    clearVarDraft(INITIAL_VARIANT_DRAFT);
-  };
-
-  const handleResetProductForm = () => {
-    clearProdDraft(INITIAL_PRODUCT_DRAFT);
-    setEditingProductId(null);
-    setProductBaseHash(null);
-    setProductErrors({});
-    setEditingVariantId(null);
-  };
-
-  // Save Product (Create 1-step with optional SKU, or Update existing)
+  // Lưu Sản phẩm
   const submitProductForm = async (forceOverwrite = false) => {
     const errors = validateProductForm(prodValues);
     if (!editingProductId && prodValues.initialSku.trim()) {
@@ -409,13 +490,12 @@ function Products() {
         broadcastAdminMutation({
           summary: `Sản phẩm "${updated.name}" vừa được cập nhật`,
         });
-        showSuccess(`Đã lưu thay đổi sản phẩm "${updated.name}".`);
+        showSuccess(`Đã cập nhật sản phẩm "${updated.name}".`);
         setConflictState(null);
       } else {
         const created = await createProduct(payload);
         dispatch(upsertProduct(created));
 
-        // If user also filled the 1-step initial SKU, create it right away!
         if (prodValues.initialSku.trim()) {
           const createdVariant = await createProductVariant(created.id, {
             sku: prodValues.initialSku.trim(),
@@ -435,11 +515,11 @@ function Products() {
         }
 
         broadcastAdminMutation({
-          summary: `Sản phẩm mới "${created.name}" vừa được thêm`,
+          summary: `Sản phẩm mới "${created.name}" vừa được tạo`,
         });
-        showSuccess(`Đã tạo sản phẩm "${created.name}" thành công!`);
+        showSuccess(`Đã tạo sản phẩm "${created.name}".`);
         clearProdDraft(INITIAL_PRODUCT_DRAFT);
-        handleSelectProductToEdit(created);
+        handleOpenEditTab(created);
       }
     } catch (err) {
       if (err.isConflict) {
@@ -457,30 +537,33 @@ function Products() {
     }
   };
 
-  const handleDeleteProduct = async (product) => {
+  // Xóa hàng loạt hoặc 1 sản phẩm từ thanh công cụ
+  const handleDeleteSelectedProducts = async () => {
+    if (selectedProductIds.length === 0) return;
     if (
       !window.confirm(
-        `Xóa sản phẩm "${product.name}" cùng các biến thể liên quan?`
+        `Bạn có chắc muốn xóa ${selectedProductIds.length} sản phẩm đã chọn?`
       )
     ) {
       return;
     }
+
     try {
-      await deleteProduct(product.id);
-      dispatch(removeProductLocal(product.id));
-      if (editingProductId === product.id) {
-        handleResetProductForm();
+      for (const id of selectedProductIds) {
+        await deleteProduct(id);
+        dispatch(removeProductLocal(id));
       }
+      setSelectedProductIds([]);
       broadcastAdminMutation({
-        summary: `Đã xóa sản phẩm "${product.name}"`,
+        summary: `Đã xóa ${selectedProductIds.length} sản phẩm`,
       });
-      showSuccess(`Đã xóa sản phẩm "${product.name}".`);
+      showSuccess(`Đã xóa ${selectedProductIds.length} sản phẩm.`);
     } catch (err) {
       showError(err.message);
     }
   };
 
-  // Variant (SKU) Handlers
+  // Quản lý Biến thể SKU
   const handleStartEditVariant = (v) => {
     setEditingVariantId(v.id);
     setVariantBaseHash(
@@ -539,7 +622,7 @@ function Products() {
 
       dispatch(upsertVariant(savedVariant));
       broadcastAdminMutation({
-        summary: `SKU "${savedVariant.sku}" vừa được cập nhật`,
+        summary: `SKU "${savedVariant.sku}" vừa được lưu`,
       });
       showSuccess(
         editingVariantId
@@ -564,18 +647,21 @@ function Products() {
     }
   };
 
-  const handleQuickAdjustStock = async (variant, delta) => {
-    const nextStock = Math.max(0, (Number(variant.stock) || 0) + delta);
-    try {
-      const updated = await updateVariantStock(variant.id, nextStock);
-      dispatch(upsertVariant(updated));
-      broadcastAdminMutation({
-        summary: `Tồn kho SKU "${variant.sku}" = ${nextStock}`,
-      });
-    } catch (err) {
-      showError(err.message);
-    }
-  };
+  const handleQuickAdjustStock = useCallback(
+    async (variant, delta) => {
+      const nextStock = Math.max(0, (Number(variant.stock) || 0) + delta);
+      try {
+        const updated = await updateVariantStock(variant.id, nextStock);
+        dispatch(upsertVariant(updated));
+        broadcastAdminMutation({
+          summary: `Tồn kho SKU "${variant.sku}" = ${nextStock}`,
+        });
+      } catch (err) {
+        showError(err.message);
+      }
+    },
+    [dispatch, showError]
+  );
 
   const handleDeleteVariant = async (variant) => {
     if (!window.confirm(`Xóa mã SKU "${variant.sku}"?`)) return;
@@ -588,7 +674,6 @@ function Products() {
     }
   };
 
-  // Product Images & Specs Handlers
   const handleAddProductImage = async () => {
     if (!editingProductId || !newImageUrl.trim()) return;
     try {
@@ -632,6 +717,162 @@ function Products() {
     }
   };
 
+  // Cấu hình cột bảng theo đúng mẫu Factumsoft
+  const tableColumns = useMemo(
+    () => [
+      {
+        key: "name",
+        title: "Name",
+        width: "22%",
+        sortValue: (p) => p.name,
+        exportValue: (p) => p.name,
+        render: (p) => (
+          <button
+            type="button"
+            className="text-link"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleOpenEditTab(p);
+            }}
+          >
+            {p.name}
+          </button>
+        ),
+      },
+      {
+        key: "description",
+        title: "Description",
+        width: "22%",
+        sortValue: (p) => p.description || "",
+        exportValue: (p) => p.description || "",
+        render: (p) => (
+          <span className="cell-ellipsis">
+            {p.description || "Sản phẩm chính hãng Ptech"}
+          </span>
+        ),
+      },
+      {
+        key: "active",
+        title: "Active",
+        width: "70px",
+        sortValue: (p) => (p.status === "ACTIVE" ? "yes" : "no"),
+        exportValue: (p) => (p.status === "ACTIVE" ? "yes" : "no"),
+        render: (p) => (p.status === "ACTIVE" ? "yes" : "no"),
+      },
+      {
+        key: "category",
+        title: "Category",
+        width: "12%",
+        sortValue: (p) => p.category?.name || "",
+        exportValue: (p) => p.category?.name || "",
+        render: (p) => p.category?.name || "—",
+      },
+      {
+        key: "brand",
+        title: "Brand",
+        width: "10%",
+        sortValue: (p) => p.brand?.name || "",
+        exportValue: (p) => p.brand?.name || "",
+        render: (p) => p.brand?.name || "—",
+      },
+      {
+        key: "skus",
+        title: "SKUs & Price",
+        width: "20%",
+        sortable: false,
+        exportValue: (p) =>
+          (variantsByProductMap[p.id] || [])
+            .map((v) => `${v.sku} (${v.stock})`)
+            .join("; "),
+        render: (p) => {
+          const list = variantsByProductMap[p.id] || [];
+          if (list.length === 0) {
+            return (
+              <button
+                type="button"
+                className="text-link"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  handleOpenEditTab(p);
+                }}
+              >
+                + Thêm SKU
+              </button>
+            );
+          }
+          return (
+            <div className="sku-inline-list">
+              {list.slice(0, 2).map((v) => (
+                <span key={v.id} className="sku-chip">
+                  <strong className="mono">{v.sku}</strong> ({formatCurrency(v.price)})
+                  <span className="sku-chip__stepper">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleQuickAdjustStock(v, -1);
+                      }}
+                    >
+                      −
+                    </button>
+                    <b>{v.stock}</b>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleQuickAdjustStock(v, 1);
+                      }}
+                    >
+                      +
+                    </button>
+                  </span>
+                </span>
+              ))}
+              {list.length > 2 && (
+                <span className="text-muted">+{list.length - 2} SKU</span>
+              )}
+            </div>
+          );
+        },
+      },
+      {
+        key: "totalStock",
+        title: "Total Stock",
+        width: "90px",
+        sortValue: (p) =>
+          (variantsByProductMap[p.id] || []).reduce(
+            (s, v) => s + (Number(v.stock) || 0),
+            0
+          ),
+        exportValue: (p) =>
+          (variantsByProductMap[p.id] || []).reduce(
+            (s, v) => s + (Number(v.stock) || 0),
+            0
+          ),
+        render: (p) => {
+          const total = (variantsByProductMap[p.id] || []).reduce(
+            (s, v) => s + (Number(v.stock) || 0),
+            0
+          );
+          return (
+            <span
+              className={`status-tag ${
+                total <= 0
+                  ? "tone-danger"
+                  : total <= 5
+                  ? "tone-warning"
+                  : "tone-success"
+              }`}
+            >
+              {total}
+            </span>
+          );
+        },
+      },
+    ],
+    [handleOpenEditTab, handleQuickAdjustStock, variantsByProductMap]
+  );
+
   const selectedBrandName = useMemo(() => {
     const b = brands.find((item) => item.id === prodValues.brandId);
     return b ? b.name : "PTECH";
@@ -651,7 +892,7 @@ function Products() {
           if (conflictState.type === "product") {
             const latest = await getProductById(conflictState.id);
             dispatch(upsertProduct(latest));
-            handleSelectProductToEdit(latest);
+            handleOpenEditTab(latest);
           } else if (conflictState.type === "variant") {
             const latest = await getProductVariantById(conflictState.id);
             dispatch(upsertVariant(latest));
@@ -667,39 +908,125 @@ function Products() {
         }}
       />
 
-      {/* Page Header */}
-      <div className="products-page__header">
-        <div>
-          <h1>Quản lý Sản phẩm, Biến thể SKU & Thông số</h1>
-          <p>
-            Quy trình 1 bước tinh gọn — tự điền danh mục/thương hiệu, kiểm tra trùng SKU tức thì và lưu nháp tự động.
-          </p>
-        </div>
-        {editingProductId && (
-          <Button variant="primary" onClick={handleResetProductForm}>
-            <IconPlus size={16} /> Tạo sản phẩm mới
-          </Button>
-        )}
-      </div>
+      {/* CHẾ ĐỘ 1: TAB DANH SÁCH CHÍNH (#Sản phẩm(Main)) */}
+      {!isFormTabActive && (
+        <>
+          <FilterBar
+            searchLabel="Search in Name, SKU, Brand columns"
+            searchPlaceholder="Search"
+            searchValue={searchQuery}
+            onSearchChange={setSearchQuery}
+            statusLabel="Status"
+            statusOptions={[
+              { value: "ACTIVE", label: "Active (yes)" },
+              { value: "INACTIVE", label: "Inactive (no)" },
+            ]}
+            statusValue={statusFilter}
+            onStatusChange={setStatusFilter}
+            chipLabel="Category"
+            chipOptions={categories.map((c) => ({
+              value: c.id,
+              label: c.name,
+            }))}
+            selectedChips={selectedCategoryChips}
+            onChipsChange={setSelectedCategoryChips}
+            toggleLabel="Low Stock (≤ 5)"
+            toggleChecked={onlyLowStock}
+            onToggleChange={setOnlyLowStock}
+            advancedFields={advancedFilterFields}
+            conditions={advConditions}
+            onConditionChange={(key, nextVal) =>
+              setAdvConditions((prev) => ({ ...prev, [key]: nextVal }))
+            }
+            onClearConditions={() => setAdvConditions({})}
+            onClearAll={() => {
+              setSearchQuery("");
+              setStatusFilter("");
+              setSelectedCategoryChips([]);
+              setOnlyLowStock(false);
+              setAdvConditions({});
+            }}
+          />
 
-      <div className="products-workspace">
-        {/* Left / Main Form Column */}
-        <section className="product-editor-card">
-          <div className="product-editor-card__head">
-            <h2>
-              {editingProductId
-                ? `Đang chỉnh sửa: ${prodValues.name}`
-                : "Tạo Sản phẩm & SKU mới (1 Bước)"}
-            </h2>
-            {editingProductId && (
-              <span className="editing-pill">Chế độ chỉnh sửa</span>
-            )}
+          <DataTable
+            columns={tableColumns}
+            rows={filteredProducts}
+            selectedIds={selectedProductIds}
+            onSelectionChange={setSelectedProductIds}
+            activeRowId={editingProductId}
+            onAdd={() => handleOpenCreateTab()}
+            onEditSelected={() => {
+              const target = products.find(
+                (p) => p.id === selectedProductIds[0]
+              );
+              if (target) handleOpenEditTab(target);
+            }}
+            onDeleteSelected={handleDeleteSelectedProducts}
+            onDuplicateSelected={() => {
+              const target = products.find(
+                (p) => p.id === selectedProductIds[0]
+              );
+              if (target) {
+                handleOpenCreateTab({
+                  name: `${target.name} (Copy)`,
+                  description: target.description || "",
+                  status: target.status || "ACTIVE",
+                  categoryId: target.category?.id || "",
+                  brandId: target.brand?.id || "",
+                });
+              }
+            }}
+            onViewSelected={() => {
+              const target = products.find(
+                (p) => p.id === selectedProductIds[0]
+              );
+              if (target) handleOpenEditTab(target);
+            }}
+            onExportCsv={() =>
+              exportRowsToCsv("ptech_products", tableColumns, filteredProducts)
+            }
+            emptyText="Không tìm thấy sản phẩm nào khớp điều kiện lọc."
+          />
+        </>
+      )}
+
+      {/* CHẾ ĐỘ 2: TAB MỚI KHI BẤM THÊM / SỬA */}
+      {isFormTabActive && (
+        <div className="form-tab-sheet">
+          <div className="form-tab-head">
+            <div>
+              <h2>
+                {editingProductId
+                  ? `Edit Product: ${prodValues.name}`
+                  : "Create New Product & Initial SKU (1-Step)"}
+              </h2>
+              <p>
+                Tự điền Danh mục/Hãng, kiểm tra trùng mã SKU tức thì và tự động lưu nháp.
+              </p>
+            </div>
+            <div className="form-tab-head__actions">
+              {editingProductId && (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => handleOpenCreateTab()}
+                >
+                  + Chuyển sang Tạo mới
+                </Button>
+              )}
+              <Button size="sm" variant="ghost" onClick={closeFormTab}>
+                ← Quay lại #Sản phẩm(Main)
+              </Button>
+            </div>
           </div>
 
           <DraftBanner
             hasDraft={hasProdDraft}
             draftSavedAt={prodDraftSavedAt}
-            onClearDraft={handleResetProductForm}
+            onClearDraft={() => {
+              clearProdDraft(INITIAL_PRODUCT_DRAFT);
+              setProductErrors({});
+            }}
           />
 
           <form
@@ -707,26 +1034,44 @@ function Products() {
               e.preventDefault();
               submitProductForm(false);
             }}
-            className="product-form"
+            className="form-grid"
             noValidate
           >
-            <TextField
-              name="name"
-              label="Tên sản phẩm"
-              placeholder="VD: Laptop ASUS ROG Strix G16 2025..."
-              value={prodValues.name}
-              onChange={(e) => {
-                setProdValues((prev) => ({ ...prev, name: e.target.value }));
-                setProductErrors((prev) => ({ ...prev, name: "" }));
-              }}
-              error={productErrors.name}
-              required
-            />
+            <div className="form-row-2">
+              <TextField
+                name="name"
+                label="Product Name"
+                value={prodValues.name}
+                onChange={(e) => {
+                  setProdValues((prev) => ({ ...prev, name: e.target.value }));
+                  setProductErrors((prev) => ({ ...prev, name: "" }));
+                }}
+                error={productErrors.name}
+                required
+              />
+
+              <div className="ptech-field">
+                <label className="ptech-field__label">Active Status</label>
+                <select
+                  className="ptech-field__input"
+                  value={prodValues.status}
+                  onChange={(e) =>
+                    setProdValues((prev) => ({
+                      ...prev,
+                      status: e.target.value,
+                    }))
+                  }
+                >
+                  <option value="ACTIVE">ACTIVE (yes)</option>
+                  <option value="INACTIVE">INACTIVE (no)</option>
+                </select>
+              </div>
+            </div>
 
             {similarProducts.length > 0 && (
               <div className="duplicate-guard-box">
                 <strong>
-                  Phát hiện {similarProducts.length} sản phẩm tương tự đã có (tránh nhập trùng):
+                  Cảnh báo tránh nhập trùng ({similarProducts.length} sản phẩm tương tự đã có):
                 </strong>
                 <ul>
                   {similarProducts.map((p) => (
@@ -734,7 +1079,8 @@ function Products() {
                       <span>{p.name}</span>
                       <button
                         type="button"
-                        onClick={() => handleSelectProductToEdit(p)}
+                        className="text-link"
+                        onClick={() => handleOpenEditTab(p)}
                       >
                         Mở sản phẩm này
                       </button>
@@ -744,10 +1090,10 @@ function Products() {
               </div>
             )}
 
-            <div className="product-form__row-2">
+            <div className="form-row-2">
               <AutocompleteField
-                label="Danh mục (Có thể tạo nhanh)"
-                placeholder="Gõ tìm hoặc tạo danh mục..."
+                label="Category (Gõ tìm hoặc + Tạo nhanh)"
+                placeholder="Chọn hoặc tạo danh mục..."
                 options={categoryOptions}
                 value={prodValues.categoryId}
                 onChange={(val) => {
@@ -761,8 +1107,8 @@ function Products() {
               />
 
               <AutocompleteField
-                label="Thương hiệu / Hãng (Có thể tạo nhanh)"
-                placeholder="Gõ tìm hoặc tạo hãng..."
+                label="Brand (Gõ tìm hoặc + Tạo nhanh)"
+                placeholder="Chọn hoặc tạo thương hiệu..."
                 options={brandOptions}
                 value={prodValues.brandId}
                 onChange={(val) => {
@@ -776,51 +1122,34 @@ function Products() {
               />
             </div>
 
-            <div className="product-form__row-2">
-              <div className="ptech-field">
-                <label className="ptech-field__label">Trạng thái mở bán</label>
-                <select
-                  className="ptech-field__input"
-                  value={prodValues.status}
-                  onChange={(e) =>
-                    setProdValues((prev) => ({
-                      ...prev,
-                      status: e.target.value,
-                    }))
-                  }
-                >
-                  <option value="ACTIVE">Đang kinh doanh (ACTIVE)</option>
-                  <option value="INACTIVE">Tạm ngừng bán (INACTIVE)</option>
-                </select>
-              </div>
+            <TextField
+              name="description"
+              label="Description"
+              placeholder="Mô tả chi tiết sản phẩm..."
+              value={prodValues.description}
+              onChange={(e) =>
+                setProdValues((prev) => ({
+                  ...prev,
+                  description: e.target.value,
+                }))
+              }
+              multiline
+              rows={2}
+            />
 
-              <TextField
-                name="description"
-                label="Mô tả ngắn gọn"
-                placeholder="Mô tả nổi bật của sản phẩm..."
-                value={prodValues.description}
-                onChange={(e) =>
-                  setProdValues((prev) => ({
-                    ...prev,
-                    description: e.target.value,
-                  }))
-                }
-              />
-            </div>
-
-            {/* 1-Step Initial SKU Creator when creating a brand new product */}
+            {/* Khởi tạo luôn SKU đầu tiên khi tạo mới sản phẩm */}
             {!editingProductId && (
-              <div className="initial-sku-box">
-                <div className="initial-sku-box__head">
+              <div className="sub-panel">
+                <div className="sub-panel__head">
                   <div>
-                    <h3>Khởi tạo luôn Mã SKU đầu tiên (Tùy chọn 1 bước)</h3>
+                    <h3>Initial SKU Variant (Tạo luôn SKU trong 1 bước)</h3>
                     <p>
-                      Giúp tạo xong sản phẩm là có sẵn biến thể SKU và tồn kho để bán ngay.
+                      Có thể nhập luôn mã SKU đầu tiên ngay tại đây hoặc để trống và thêm sau.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    className="sku-suggest-btn"
+                  <Button
+                    size="sm"
+                    variant="outline"
                     onClick={() => {
                       const suggested = suggestSku(
                         selectedBrandName,
@@ -833,14 +1162,14 @@ function Products() {
                       }));
                     }}
                   >
-                    ⚡ Gợi ý mã SKU tự động
-                  </button>
+                    ⚡ Gợi ý mã SKU
+                  </Button>
                 </div>
 
-                <div className="product-form__row-3">
+                <div className="form-row-3">
                   <TextField
                     name="initialSku"
-                    label="Mã SKU"
+                    label="SKU Code"
                     placeholder="VD: ASUS-ROG-G16-16GB"
                     value={prodValues.initialSku}
                     onChange={(e) =>
@@ -859,8 +1188,8 @@ function Products() {
                   <TextField
                     name="initialPrice"
                     type="number"
-                    label="Giá bán (VNĐ)"
-                    placeholder="VD: 32990000"
+                    label="Unit Price (VNĐ)"
+                    placeholder="32990000"
                     value={prodValues.initialPrice}
                     onChange={(e) =>
                       setProdValues((prev) => ({
@@ -874,7 +1203,7 @@ function Products() {
                   <TextField
                     name="initialStock"
                     type="number"
-                    label="Tồn kho ban đầu"
+                    label="Initial Stock"
                     value={prodValues.initialStock}
                     onChange={(e) =>
                       setProdValues((prev) => ({
@@ -886,11 +1215,11 @@ function Products() {
                   />
                 </div>
 
-                <div className="product-form__row-2">
+                <div className="form-row-2">
                   <TextField
                     name="initialAttrText"
-                    label="Thuộc tính biến thể (Cách nhau dấu phẩy)"
-                    placeholder="VD: RAM: 16GB, SSD: 512GB, Màu: Xám"
+                    label="Attributes (Cách nhau dấu phẩy)"
+                    placeholder="RAM: 16GB, SSD: 512GB, Màu: Đen"
                     value={prodValues.initialAttrText}
                     onChange={(e) =>
                       setProdValues((prev) => ({
@@ -901,7 +1230,7 @@ function Products() {
                   />
                   <TextField
                     name="initialImageUrl"
-                    label="URL Ảnh đại diện SKU"
+                    label="SKU Image URL"
                     placeholder="https://..."
                     value={prodValues.initialImageUrl}
                     onChange={(e) =>
@@ -915,52 +1244,49 @@ function Products() {
               </div>
             )}
 
-            <div className="product-form__actions">
-              {editingProductId && (
-                <Button variant="outline" onClick={handleResetProductForm}>
-                  Đóng chỉnh sửa
-                </Button>
-              )}
+            <div className="form-actions">
               <Button
                 type="submit"
                 variant="primary"
                 loading={submittingProduct}
               >
-                {editingProductId
-                  ? "Lưu thông tin sản phẩm"
-                  : "Tạo sản phẩm ngay"}
+                {editingProductId ? "SAVE PRODUCT" : "CREATE PRODUCT"}
+              </Button>
+              <Button variant="outline" onClick={closeFormTab}>
+                CANCEL
               </Button>
             </div>
           </form>
 
-          {/* When Editing a Product: Inline SKU Manager, Specs & Images */}
+          {/* Quản lý SKU, Thông số, Hình ảnh khi đang ở Tab Sửa Sản phẩm */}
           {editingProductId && (
-            <div className="product-sub-sections">
-              {/* 1. SKU Variants Section */}
-              <div className="sub-section-box">
-                <div className="sub-section-box__head">
+            <div className="edit-extras">
+              {/* 1. Biến thể SKU */}
+              <div className="sub-panel">
+                <div className="sub-panel__head">
                   <div>
                     <h3>
-                      Danh sách Biến thể SKU ({currentProductVariants.length})
+                      Product Variants / SKUs ({currentProductVariants.length})
                     </h3>
                     <p>
-                      Kiểm tra trùng mã SKU tức thì — chỉnh nhanh tồn kho chỉ với 1 chạm.
+                      Kiểm tra trùng mã SKU tức thì — chỉnh nhanh tồn kho trực tiếp trên bảng.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    className="sku-suggest-btn"
+                  <Button
+                    size="sm"
+                    variant="outline"
                     onClick={() => {
                       const suggested = suggestSku(
                         selectedBrandName,
                         prodValues.name,
-                        varValues.attrText || `V${currentProductVariants.length + 1}`
+                        varValues.attrText ||
+                          `V${currentProductVariants.length + 1}`
                       );
                       setVarValues((prev) => ({ ...prev, sku: suggested }));
                     }}
                   >
                     ⚡ Gợi ý SKU
-                  </button>
+                  </Button>
                 </div>
 
                 <DraftBanner
@@ -974,14 +1300,14 @@ function Products() {
                     e.preventDefault();
                     submitVariantForm(false);
                   }}
-                  className="variant-mini-form"
+                  className="form-grid"
                   noValidate
                 >
-                  <div className="product-form__row-3">
+                  <div className="form-row-3">
                     <TextField
                       name="sku"
-                      label={editingVariantId ? "Sửa Mã SKU" : "Mã SKU mới"}
-                      placeholder="VD: ASUS-G16-32GB"
+                      label={editingVariantId ? "Edit SKU Code" : "New SKU Code"}
+                      placeholder="ASUS-G16-32GB"
                       value={varValues.sku}
                       onChange={(e) => {
                         setVarValues((prev) => ({
@@ -1000,7 +1326,7 @@ function Products() {
                     <TextField
                       name="price"
                       type="number"
-                      label="Giá bán (VNĐ)"
+                      label="Price (VNĐ)"
                       placeholder="35990000"
                       value={varValues.price}
                       onChange={(e) =>
@@ -1015,7 +1341,7 @@ function Products() {
                     <TextField
                       name="stock"
                       type="number"
-                      label="Tồn kho"
+                      label="Stock"
                       value={varValues.stock}
                       onChange={(e) =>
                         setVarValues((prev) => ({
@@ -1028,10 +1354,10 @@ function Products() {
                     />
                   </div>
 
-                  <div className="product-form__row-2">
+                  <div className="form-row-2">
                     <TextField
                       name="attrText"
-                      label="Thuộc tính (VD: RAM: 32GB, Màu: Đen)"
+                      label="Attributes (RAM: 32GB, Màu: Đen)"
                       placeholder="RAM: 32GB, SSD: 1TB"
                       value={varValues.attrText}
                       onChange={(e) =>
@@ -1043,7 +1369,7 @@ function Products() {
                     />
                     <TextField
                       name="imageUrl"
-                      label="URL Ảnh biến thể"
+                      label="Image URL"
                       placeholder="https://..."
                       value={varValues.imageUrl}
                       onChange={(e) =>
@@ -1055,88 +1381,99 @@ function Products() {
                     />
                   </div>
 
-                  <div className="variant-mini-form__actions">
+                  <div className="form-actions">
+                    <Button
+                      type="submit"
+                      size="sm"
+                      variant="primary"
+                      loading={submittingVariant}
+                    >
+                      <IconPlus size={12} />
+                      {editingVariantId ? "UPDATE SKU" : "ADD SKU"}
+                    </Button>
                     {editingVariantId && (
                       <Button
                         size="sm"
                         variant="outline"
                         onClick={handleResetVariantForm}
                       >
-                        Hủy sửa SKU
+                        CANCEL SKU EDIT
                       </Button>
                     )}
-                    <Button
-                      type="submit"
-                      size="sm"
-                      variant="dark"
-                      loading={submittingVariant}
-                    >
-                      <IconPlus size={14} />
-                      {editingVariantId ? "Cập nhật SKU" : "Thêm biến thể SKU"}
-                    </Button>
                   </div>
                 </form>
 
                 {currentProductVariants.length > 0 && (
-                  <div className="variants-list-grid">
-                    {currentProductVariants.map((v) => (
-                      <div key={v.id} className="variant-item-card">
-                        <div className="variant-item-card__main">
-                          <span className="sku-code-pill">{v.sku}</span>
-                          <strong>{formatCurrency(v.price)}</strong>
-                          {v.attributes?.length > 0 && (
-                            <span className="variant-attrs-line">
-                              {formatAttributesToText(v.attributes)}
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="variant-item-card__controls">
-                          <div className="quick-stock-stepper">
-                            <button
-                              type="button"
-                              onClick={() => handleQuickAdjustStock(v, -1)}
-                              title="Giảm 1 tồn kho"
-                            >
-                              −
-                            </button>
-                            <span>Tồn: {v.stock}</span>
-                            <button
-                              type="button"
-                              onClick={() => handleQuickAdjustStock(v, 1)}
-                              title="Tăng 1 tồn kho"
-                            >
-                              +
-                            </button>
-                          </div>
-
-                          <button
-                            type="button"
-                            className="row-action-btn"
-                            onClick={() => handleStartEditVariant(v)}
-                          >
-                            <IconEdit size={14} /> Sửa
-                          </button>
-                          <button
-                            type="button"
-                            className="row-action-btn is-danger"
-                            onClick={() => handleDeleteVariant(v)}
-                          >
-                            <IconTrash size={14} />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
+                  <div className="dt-scroll">
+                    <table className="dt-table">
+                      <thead>
+                        <tr>
+                          <th>SKU</th>
+                          <th>Price</th>
+                          <th>Attributes</th>
+                          <th>Stock</th>
+                          <th style={{ width: 110 }}>Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {currentProductVariants.map((v) => (
+                          <tr key={v.id}>
+                            <td className="mono">
+                              <strong>{v.sku}</strong>
+                            </td>
+                            <td>{formatCurrency(v.price)}</td>
+                            <td>{formatAttributesToText(v.attributes) || "—"}</td>
+                            <td>
+                              <span className="sku-chip__stepper">
+                                <button
+                                  type="button"
+                                  onClick={() => handleQuickAdjustStock(v, -1)}
+                                >
+                                  −
+                                </button>
+                                <b>{v.stock}</b>
+                                <button
+                                  type="button"
+                                  onClick={() => handleQuickAdjustStock(v, 1)}
+                                >
+                                  +
+                                </button>
+                              </span>
+                            </td>
+                            <td>
+                              <div className="dt-tools">
+                                <button
+                                  type="button"
+                                  className="dt-tool-btn"
+                                  onClick={() => handleStartEditVariant(v)}
+                                  data-tooltip="Edit SKU"
+                                >
+                                  <IconEdit size={12} />
+                                </button>
+                                <button
+                                  type="button"
+                                  className="dt-tool-btn"
+                                  onClick={() => handleDeleteVariant(v)}
+                                  data-tooltip="Delete SKU"
+                                >
+                                  <IconTrash size={12} />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
                   </div>
                 )}
               </div>
 
-              {/* 2. Specifications Section with Quick Hardware Suggestions */}
-              <div className="sub-section-box">
-                <div className="sub-section-box__head">
+              {/* 2. Thông số kỹ thuật */}
+              <div className="sub-panel">
+                <div className="sub-panel__head">
                   <div>
-                    <h3>Thông số kỹ thuật (Có gợi ý tự điền)</h3>
-                    <p>Bấm vào thẻ gợi ý bên dưới để chèn nhanh thông số chuẩn</p>
+                    <h3>Specifications (Thông số kỹ thuật)</h3>
+                    <p>Bấm chọn nhãn gợi ý để thêm dòng thông số nhanh</p>
                   </div>
                   <Button
                     size="sm"
@@ -1144,18 +1481,19 @@ function Products() {
                     loading={savingSpecs}
                     onClick={handleSaveSpecifications}
                   >
-                    Lưu thông số
+                    SAVE SPECIFICATIONS
                   </Button>
                 </div>
 
-                <div className="spec-template-chips">
+                <div className="spec-chips">
                   {COMMON_SPEC_TEMPLATES.map((tpl) => (
                     <button
                       key={tpl.name}
                       type="button"
                       className="spec-chip"
                       onClick={() => {
-                        if (productSpecs.some((s) => s.name === tpl.name)) return;
+                        if (productSpecs.some((s) => s.name === tpl.name))
+                          return;
                         setProductSpecs((prev) => [
                           ...prev,
                           {
@@ -1171,12 +1509,12 @@ function Products() {
                   ))}
                 </div>
 
-                <div className="specs-rows">
+                <div className="spec-list">
                   {productSpecs.map((spec, idx) => (
                     <div key={idx} className="spec-row">
                       <input
                         type="text"
-                        placeholder="Nhóm (VD: Cấu hình)"
+                        placeholder="Group (VD: Cấu hình)"
                         value={spec.groupName || ""}
                         onChange={(e) => {
                           const val = e.target.value;
@@ -1189,7 +1527,7 @@ function Products() {
                       />
                       <input
                         type="text"
-                        placeholder="Tên thông số (VD: CPU)"
+                        placeholder="Name (VD: CPU)"
                         value={spec.name || ""}
                         onChange={(e) => {
                           const val = e.target.value;
@@ -1202,7 +1540,7 @@ function Products() {
                       />
                       <input
                         type="text"
-                        placeholder="Giá trị (VD: Intel Core i7-14650HX)"
+                        placeholder="Value (VD: Intel Core i7-14650HX)"
                         value={spec.value || ""}
                         onChange={(e) => {
                           const val = e.target.value;
@@ -1215,7 +1553,7 @@ function Products() {
                       />
                       <button
                         type="button"
-                        className="row-action-btn is-danger"
+                        className="dt-tool-btn"
                         onClick={() =>
                           setProductSpecs((prev) =>
                             prev.filter((_, i) => i !== idx)
@@ -1229,13 +1567,13 @@ function Products() {
                 </div>
               </div>
 
-              {/* 3. Product Gallery Images */}
-              <div className="sub-section-box">
-                <h3>Hình ảnh bộ sưu tập ({productImages.length})</h3>
-                <div className="image-add-bar">
+              {/* 3. Hình ảnh bộ sưu tập */}
+              <div className="sub-panel">
+                <h3>Gallery Images ({productImages.length})</h3>
+                <div className="img-add">
                   <input
                     type="text"
-                    placeholder="Dán URL hình ảnh sản phẩm (https://...)"
+                    placeholder="https://..."
                     value={newImageUrl}
                     onChange={(e) => setNewImageUrl(e.target.value)}
                   />
@@ -1244,13 +1582,13 @@ function Products() {
                     variant="outline"
                     onClick={handleAddProductImage}
                   >
-                    + Thêm ảnh
+                    + ADD IMAGE
                   </Button>
                 </div>
                 {productImages.length > 0 && (
-                  <div className="product-images-strip">
+                  <div className="img-strip">
                     {productImages.map((img) => (
-                      <div key={img.id} className="product-image-thumb">
+                      <div key={img.id} className="img-thumb">
                         <img src={img.url} alt="Product" />
                         <button
                           type="button"
@@ -1265,153 +1603,8 @@ function Products() {
               </div>
             </div>
           )}
-        </section>
-
-        {/* Right Column: Instant Search & Filter Product Catalog */}
-        <section className="product-catalog-card">
-          <div className="product-catalog-filters">
-            <div className="cat-brand-search">
-              <IconSearch size={17} />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm theo tên SP, mã SKU, hãng, danh mục..."
-              />
-            </div>
-
-            <div className="catalog-filter-pills">
-              <select
-                value={filterCategoryId}
-                onChange={(e) => setFilterCategoryId(e.target.value)}
-              >
-                <option value="">Tất cả danh mục</option>
-                {categories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={filterBrandId}
-                onChange={(e) => setFilterBrandId(e.target.value)}
-              >
-                <option value="">Tất cả thương hiệu</option>
-                {brands.map((b) => (
-                  <option key={b.id} value={b.id}>
-                    {b.name}
-                  </option>
-                ))}
-              </select>
-
-              <select
-                value={filterStock}
-                onChange={(e) => setFilterStock(e.target.value)}
-              >
-                <option value="all">Mọi mức tồn kho</option>
-                <option value="low">Sắp hết hàng (≤ 5)</option>
-                <option value="out">Hết hàng (= 0)</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="catalog-summary-bar">
-            <span>
-              Hiển thị <strong>{filteredProducts.length}</strong> /{" "}
-              {products.length} sản phẩm
-            </span>
-          </div>
-
-          {filteredProducts.length === 0 ? (
-            <div className="cat-brand-empty">
-              Không tìm thấy sản phẩm nào khớp bộ lọc hiện tại.
-            </div>
-          ) : (
-            <div className="catalog-product-list">
-              {filteredProducts.map((p) => {
-                const pVariants = variantsByProductMap[p.id] || [];
-                const totalStock = pVariants.reduce(
-                  (sum, v) => sum + (Number(v.stock) || 0),
-                  0
-                );
-                const isSelected = editingProductId === p.id;
-
-                return (
-                  <div
-                    key={p.id}
-                    className={`catalog-product-item ${
-                      isSelected ? "is-selected" : ""
-                    }`}
-                  >
-                    <div className="catalog-product-item__top">
-                      <div>
-                        <div className="catalog-product-badges">
-                          <span className="pill-tag">
-                            {p.category?.name || "Chưa phân loại"}
-                          </span>
-                          <span className="pill-tag is-brand">
-                            {p.brand?.name || "Ptech"}
-                          </span>
-                          <span
-                            className={`pill-tag ${
-                              p.status === "ACTIVE" ? "is-active" : "is-muted"
-                            }`}
-                          >
-                            {p.status}
-                          </span>
-                        </div>
-                        <h3>{p.name}</h3>
-                      </div>
-
-                      <div className="row-actions" style={{ width: "auto" }}>
-                        <button
-                          type="button"
-                          className="row-action-btn"
-                          onClick={() => handleSelectProductToEdit(p)}
-                        >
-                          <IconEdit size={14} />
-                          <span>Quản lý / SKU ({pVariants.length})</span>
-                        </button>
-                        <button
-                          type="button"
-                          className="row-action-btn is-danger"
-                          onClick={() => handleDeleteProduct(p)}
-                        >
-                          <IconTrash size={14} />
-                        </button>
-                      </div>
-                    </div>
-
-                    <div className="catalog-product-skus">
-                      {pVariants.length === 0 ? (
-                        <span className="no-sku-hint">
-                          Chưa có mã SKU — bấm Quản lý để thêm SKU
-                        </span>
-                      ) : (
-                        pVariants.map((v) => (
-                          <span
-                            key={v.id}
-                            className={`mini-sku-tag ${
-                              Number(v.stock) <= 5 ? "is-low" : ""
-                            }`}
-                          >
-                            <strong>{v.sku}</strong> • {formatCurrency(v.price)}{" "}
-                            • Tồn: {v.stock}
-                          </span>
-                        ))
-                      )}
-                      <span className="total-stock-pill">
-                        Tổng tồn: <strong>{totalStock}</strong>
-                      </span>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

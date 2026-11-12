@@ -1,18 +1,17 @@
-import React, { useMemo } from "react";
-import { Link } from "react-router-dom";
+import React, { useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { useAppSelector } from "../../redux/hooks";
-import { formatCurrency, formatNumber, formatDateTime } from "../../utils/formatters";
-import Button from "../../components/common/Button/Button";
 import {
-  IconBox,
-  IconTruck,
-  IconShoppingBag,
-  IconAlert,
-  IconPlus,
-} from "../../components/common/Icons/Icons";
+  formatCurrency,
+  formatNumber,
+  formatDateTime,
+  getOrderStatusMeta,
+} from "../../utils/formatters";
+import DataTable from "../../components/common/DataTable/DataTable";
 import "./Dashboard.css";
 
 function Dashboard() {
+  const navigate = useNavigate();
   const {
     products,
     variants,
@@ -22,6 +21,16 @@ function Dashboard() {
     stockEntries,
     orders,
   } = useAppSelector((state) => state.adminData);
+
+  const [selectedSkuIds, setSelectedSkuIds] = useState([]);
+
+  const productMap = useMemo(() => {
+    const map = {};
+    products.forEach((p) => {
+      map[p.id] = p;
+    });
+    return map;
+  }, [products]);
 
   const stats = useMemo(() => {
     const validOrders = orders.filter((o) => o.status !== "CANCELLED");
@@ -34,24 +43,12 @@ function Dashboard() {
       0
     );
     const pendingOrders = orders.filter((o) => o.status === "PENDING");
-    const lowStockVariants = variants.filter(
-      (v) => Number(v.stock) <= 5
-    );
-    const outOfStockVariants = variants.filter(
-      (v) => Number(v.stock) <= 0
-    );
+    const lowStockVariants = variants.filter((v) => Number(v.stock) <= 5);
+    const outOfStockVariants = variants.filter((v) => Number(v.stock) <= 0);
     const totalInventoryUnits = variants.reduce(
       (sum, v) => sum + (Number(v.stock) || 0),
       0
     );
-
-    const statusBreakdown = {
-      PENDING: orders.filter((o) => o.status === "PENDING").length,
-      CONFIRMED: orders.filter((o) => o.status === "CONFIRMED").length,
-      SHIPPING: orders.filter((o) => o.status === "SHIPPING").length,
-      DELIVERED: orders.filter((o) => o.status === "DELIVERED").length,
-      CANCELLED: orders.filter((o) => o.status === "CANCELLED").length,
-    };
 
     return {
       totalRevenue,
@@ -60,216 +57,275 @@ function Dashboard() {
       lowStockVariants,
       outOfStockVariants,
       totalInventoryUnits,
-      statusBreakdown,
     };
   }, [orders, stockEntries, variants]);
 
-  const productMap = useMemo(() => {
-    const map = {};
-    products.forEach((p) => {
-      map[p.id] = p;
-    });
-    return map;
-  }, [products]);
+  const lowStockColumns = useMemo(
+    () => [
+      {
+        key: "sku",
+        title: "SKU Code",
+        sortValue: (r) => r.sku,
+        render: (r) => (
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => navigate(`/products?editId=${r.productId}`)}
+          >
+            {r.sku}
+          </button>
+        ),
+      },
+      {
+        key: "productName",
+        title: "Product Name",
+        sortValue: (r) => productMap[r.productId]?.name || "",
+        render: (r) => productMap[r.productId]?.name || "—",
+      },
+      {
+        key: "category",
+        title: "Category",
+        sortValue: (r) => productMap[r.productId]?.category?.name || "",
+        render: (r) => productMap[r.productId]?.category?.name || "—",
+      },
+      {
+        key: "price",
+        title: "Unit Price",
+        sortValue: (r) => Number(r.price) || 0,
+        render: (r) => formatCurrency(r.price),
+      },
+      {
+        key: "stock",
+        title: "In Stock",
+        sortValue: (r) => Number(r.stock) || 0,
+        render: (r) => (
+          <span
+            className={`status-tag ${
+              Number(r.stock) <= 0 ? "tone-danger" : "tone-warning"
+            }`}
+          >
+            {r.stock}
+          </span>
+        ),
+      },
+      {
+        key: "action",
+        title: "Quick Action",
+        sortable: false,
+        render: (r) => (
+          <button
+            type="button"
+            className="text-link"
+            onClick={() => navigate(`/stock-entries?skuId=${r.id}`)}
+          >
+            + Lập phiếu nhập
+          </button>
+        ),
+      },
+    ],
+    [navigate, productMap]
+  );
 
   return (
-    <div className="admin-dashboard">
-      {/* Hero Banner + Quick 1-Click Actions */}
-      <div className="dashboard-hero">
-        <div>
-          <span className="dashboard-hero__eyebrow">BẢNG ĐIỀU KHIỂN PTECH</span>
-          <h1 className="dashboard-hero__title">
-            Thống kê vận hành & kho hàng thời gian thực
-          </h1>
-          <p className="dashboard-hero__desc">
-            Thao tác nhanh trên máy tính, máy tính bảng và điện thoại — tự động lưu nháp & chống trùng lặp SKU.
-          </p>
-        </div>
-        <div className="dashboard-hero__actions">
-          <Link to="/products?mode=create">
-            <Button variant="primary">
-              <IconPlus size={16} /> Thêm sản phẩm / SKU
-            </Button>
-          </Link>
-          <Link to="/stock-entries?mode=create">
-            <Button variant="dark">
-              <IconTruck size={16} /> Tạo phiếu nhập kho
-            </Button>
-          </Link>
-        </div>
-      </div>
-
-      {/* KPI Cards */}
-      <div className="dashboard-kpi-grid">
-        <div className="dashboard-kpi-card">
-          <div className="dashboard-kpi-card__top">
-            <span>Doanh thu đơn hàng</span>
-            <span className="dashboard-kpi-icon is-blue">
-              <IconShoppingBag size={18} />
-            </span>
-          </div>
-          <strong className="dashboard-kpi-card__val">
+    <div className="dashboard-page">
+      {/* Dải KPI tổng quan */}
+      <div className="kpi-strip">
+        <div className="kpi-cell">
+          <span className="kpi-cell__label">DOANH THU ĐƠN HÀNG</span>
+          <strong className="kpi-cell__value">
             {formatCurrency(stats.totalRevenue)}
           </strong>
-          <span className="dashboard-kpi-card__sub">
-            {orders.length} đơn hàng ({stats.pendingOrders.length} chờ xử lý)
+          <span className="kpi-cell__sub">
+            {orders.length} đơn ({stats.pendingOrders.length} chờ duyệt)
           </span>
         </div>
 
-        <div className="dashboard-kpi-card">
-          <div className="dashboard-kpi-card__top">
-            <span>Tổng chi phí nhập kho</span>
-            <span className="dashboard-kpi-icon is-dark">
-              <IconTruck size={18} />
-            </span>
-          </div>
-          <strong className="dashboard-kpi-card__val">
+        <div className="kpi-cell">
+          <span className="kpi-cell__label">TỔNG VỐN NHẬP KHO</span>
+          <strong className="kpi-cell__value">
             {formatCurrency(stats.totalStockCost)}
           </strong>
-          <span className="dashboard-kpi-card__sub">
+          <span className="kpi-cell__sub">
             {stockEntries.length} phiếu nhập • {suppliers.length} nhà cung cấp
           </span>
         </div>
 
-        <div className="dashboard-kpi-card">
-          <div className="dashboard-kpi-card__top">
-            <span>Danh mục & Sản phẩm</span>
-            <span className="dashboard-kpi-icon is-green">
-              <IconBox size={18} />
-            </span>
-          </div>
-          <strong className="dashboard-kpi-card__val">
-            {formatNumber(products.length)} SP / {formatNumber(variants.length)} SKU
+        <div className="kpi-cell">
+          <span className="kpi-cell__label">DANH MỤC & TỒN KHO</span>
+          <strong className="kpi-cell__value">
+            {formatNumber(products.length)} SP / {formatNumber(variants.length)}{" "}
+            SKU
           </strong>
-          <span className="dashboard-kpi-card__sub">
-            {categories.length} danh mục • {brands.length} thương hiệu • Tổng tồn:{" "}
+          <span className="kpi-cell__sub">
+            {categories.length} danh mục • {brands.length} hãng • Tồn:{" "}
             {formatNumber(stats.totalInventoryUnits)}
           </span>
         </div>
 
-        <div className="dashboard-kpi-card">
-          <div className="dashboard-kpi-card__top">
-            <span>Cảnh báo sắp hết hàng</span>
-            <span className="dashboard-kpi-icon is-amber">
-              <IconAlert size={18} />
-            </span>
-          </div>
-          <strong className="dashboard-kpi-card__val">
-            {stats.lowStockVariants.length} SKU
+        <div className="kpi-cell kpi-cell--alert">
+          <span className="kpi-cell__label">CẢNH BÁO TỒN KHO THẤP</span>
+          <strong className="kpi-cell__value">
+            {stats.lowStockVariants.length} SKU (≤ 5)
           </strong>
-          <span className="dashboard-kpi-card__sub">
-            Trong đó {stats.outOfStockVariants.length} SKU đã hết hàng (Tồn = 0)
+          <span className="kpi-cell__sub">
+            Trong đó {stats.outOfStockVariants.length} SKU đã hết hàng (= 0)
           </span>
         </div>
       </div>
 
-      {/* Two Column Panels: Low Stock Alerts & Recent Stock Entries */}
-      <div className="dashboard-panels">
-        <section className="dashboard-panel">
-          <div className="dashboard-panel__header">
-            <div>
-              <h2>SKU cần nhập thêm hàng (Tồn ≤ 5)</h2>
-              <p>Bấm Nhập ngay để tạo phiếu nhập nhanh cho SKU tương ứng</p>
-            </div>
-            <Link to="/products?stock=low" className="dashboard-panel__link">
-              Xem tất cả SKU →
-            </Link>
+      {/* Bảng cảnh báo SKU sắp hết hàng */}
+      <div className="dash-section">
+        <div className="dash-section__head">
+          <h2>Low Stock SKUs (Tồn kho ≤ 5 cần nhập hàng)</h2>
+          <div className="dash-section__links">
+            <button
+              type="button"
+              className="fp-btn fp-btn--search"
+              onClick={() => navigate("/products?mode=create")}
+            >
+              + NEW PRODUCT / SKU
+            </button>
+            <button
+              type="button"
+              className="fp-btn fp-btn--cancel"
+              onClick={() => navigate("/stock-entries?mode=create")}
+            >
+              + NEW STOCK ENTRY
+            </button>
           </div>
+        </div>
 
-          {stats.lowStockVariants.length === 0 ? (
-            <div className="dashboard-empty">
-              Tất cả biến thể SKU đều có tồn kho an toàn (&gt; 5 sản phẩm).
-            </div>
-          ) : (
-            <div className="dashboard-table-wrap">
-              <table className="dashboard-table">
-                <thead>
-                  <tr>
-                    <th>Mã SKU</th>
-                    <th>Sản phẩm</th>
-                    <th>Giá bán</th>
-                    <th>Tồn kho</th>
-                    <th>Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {stats.lowStockVariants.slice(0, 8).map((v) => {
-                    const parent = productMap[v.productId];
-                    return (
-                      <tr key={v.id}>
-                        <td>
-                          <span className="sku-code-pill">{v.sku}</span>
-                        </td>
-                        <td>{parent?.name || "Sản phẩm Ptech"}</td>
-                        <td>{formatCurrency(v.price)}</td>
-                        <td>
-                          <span
-                            className={`stock-badge ${
-                              Number(v.stock) <= 0 ? "is-danger" : "is-warning"
-                            }`}
-                          >
-                            {v.stock}
-                          </span>
-                        </td>
-                        <td>
-                          <Link
-                            to={`/stock-entries?skuId=${v.id}`}
-                            className="table-action-link"
-                          >
-                            + Nhập kho
-                          </Link>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+        <DataTable
+          columns={lowStockColumns}
+          rows={stats.lowStockVariants}
+          selectedIds={selectedSkuIds}
+          onSelectionChange={setSelectedSkuIds}
+          onAdd={() => navigate("/products?mode=create")}
+          onEditSelected={() => {
+            const first = stats.lowStockVariants.find(
+              (v) => v.id === selectedSkuIds[0]
+            );
+            if (first) navigate(`/products?editId=${first.productId}`);
+          }}
+          emptyText="Tất cả mã SKU đều có tồn kho an toàn (> 5)."
+          defaultPageSize={10}
+        />
+      </div>
 
-        <section className="dashboard-panel">
-          <div className="dashboard-panel__header">
-            <div>
-              <h2>Phiếu nhập kho gần đây</h2>
-              <p>Lịch sử nhập hàng và cập nhật tồn kho tự động</p>
-            </div>
-            <Link to="/stock-entries" className="dashboard-panel__link">
-              Quản lý phiếu nhập →
-            </Link>
+      {/* Bảng 2 cột: Đơn hàng mới nhất & Phiếu nhập kho gần đây */}
+      <div className="dash-two-col">
+        <div className="dash-section">
+          <div className="dash-section__head">
+            <h2>Recent Orders (Đơn hàng mới nhất)</h2>
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => navigate("/orders")}
+            >
+              View All Orders →
+            </button>
           </div>
-
-          {stockEntries.length === 0 ? (
-            <div className="dashboard-empty">Chưa có phiếu nhập kho nào.</div>
-          ) : (
-            <div className="dashboard-table-wrap">
-              <table className="dashboard-table">
-                <thead>
-                  <tr>
-                    <th>Nhà cung cấp</th>
-                    <th>Ngày nhập</th>
-                    <th>Số dòng SKU</th>
-                    <th>Tổng tiền</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {stockEntries.slice(0, 7).map((entry) => (
-                    <tr key={entry.id}>
+          <div className="dt-scroll">
+            <table className="dt-table">
+              <thead>
+                <tr>
+                  <th>Order Code</th>
+                  <th>Customer</th>
+                  <th>Total</th>
+                  <th>Status</th>
+                  <th>Created On</th>
+                </tr>
+              </thead>
+              <tbody>
+                {orders.slice(0, 6).map((o) => {
+                  const st = getOrderStatusMeta(o.status);
+                  return (
+                    <tr key={o.id}>
                       <td>
-                        <strong>{entry.supplierName || "Nhà cung cấp"}</strong>
+                        <button
+                          type="button"
+                          className="text-link"
+                          onClick={() => navigate("/orders")}
+                        >
+                          #{o.orderCode}
+                        </button>
                       </td>
-                      <td>{formatDateTime(entry.entryDate)}</td>
-                      <td>{entry.items?.length || 0} mã SKU</td>
+                      <td>{o.recipientName}</td>
+                      <td>{formatCurrency(o.totalAmount)}</td>
                       <td>
-                        <strong>{formatCurrency(entry.totalCost)}</strong>
+                        <span className={`status-tag tone-${st.tone}`}>
+                          {st.label}
+                        </span>
                       </td>
+                      <td>{formatDateTime(o.createdAt || o.orderDate)}</td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+                  );
+                })}
+                {orders.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="dt-empty">
+                      Chưa có đơn hàng nào.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="dash-section">
+          <div className="dash-section__head">
+            <h2>Recent Stock Entries (Phiếu nhập gần đây)</h2>
+            <button
+              type="button"
+              className="text-link"
+              onClick={() => navigate("/stock-entries")}
+            >
+              View All Stock Entries →
+            </button>
+          </div>
+          <div className="dt-scroll">
+            <table className="dt-table">
+              <thead>
+                <tr>
+                  <th>Supplier</th>
+                  <th>Entry Date</th>
+                  <th>SKUs</th>
+                  <th>Total Cost</th>
+                  <th>Created By</th>
+                </tr>
+              </thead>
+              <tbody>
+                {stockEntries.slice(0, 6).map((entry) => (
+                  <tr key={entry.id}>
+                    <td>
+                      <button
+                        type="button"
+                        className="text-link"
+                        onClick={() => navigate("/stock-entries")}
+                      >
+                        {entry.supplier?.name ||
+                          entry.supplierName ||
+                          "Nhà cung cấp"}
+                      </button>
+                    </td>
+                    <td>{formatDateTime(entry.entryDate)}</td>
+                    <td>{entry.items?.length || 0}</td>
+                    <td>{formatCurrency(entry.totalCost)}</td>
+                    <td>{entry.adminFullName || entry.adminName || "Admin"}</td>
+                  </tr>
+                ))}
+                {stockEntries.length === 0 && (
+                  <tr>
+                    <td colSpan={5} className="dt-empty">
+                      Chưa có phiếu nhập kho nào.
+                    </td>
+                  </tr>
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </div>
   );

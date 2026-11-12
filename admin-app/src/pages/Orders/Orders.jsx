@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
+import { useOutletContext, useSearchParams } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import {
   upsertOrder,
@@ -25,30 +26,33 @@ import { normalizeSearchText } from "../../utils/slugify";
 import {
   formatCurrency,
   formatDateTime,
+  formatDate,
+  toDateInputValue,
   getOrderStatusMeta,
   getPaymentStatusMeta,
 } from "../../utils/formatters";
+import { applyConditions } from "../../utils/filterConditions";
+import { exportRowsToCsv } from "../../utils/exportCsv";
+import FilterBar from "../../components/common/FilterBar/FilterBar";
+import DataTable from "../../components/common/DataTable/DataTable";
 import TextField from "../../components/common/TextField/TextField";
 import AutocompleteField from "../../components/common/AutocompleteField/AutocompleteField";
 import Button from "../../components/common/Button/Button";
 import DraftBanner from "../../components/common/DraftBanner/DraftBanner";
 import ConflictModal from "../../components/common/ConflictModal/ConflictModal";
-import {
-  IconSearch,
-  IconPlus,
-  IconTrash,
-} from "../../components/common/Icons/Icons";
 import "./Orders.css";
 
 const ORDER_STATUSES = [
   "PENDING",
   "CONFIRMED",
-  "SHIPPING",
+  "PROCESSING",
+  "SHIPPED",
   "DELIVERED",
   "CANCELLED",
+  "RETURNED",
 ];
 
-const PAYMENT_STATUSES = ["UNPAID", "PAID", "FAILED", "REFUNDED"];
+const PAYMENT_STATUSES = ["PENDING", "PAID", "FAILED", "REFUNDED"];
 
 const INITIAL_VOUCHER_DRAFT = {
   code: "",
@@ -57,16 +61,16 @@ const INITIAL_VOUCHER_DRAFT = {
   minOrderValue: "1000000",
   maxDiscount: "200000",
   usageLimit: "50",
-  startDate: "2026-01-01T00:00:00",
-  endDate: "2026-12-31T23:59:59",
+  startDate: toDateInputValue(),
+  endDate: "2026-12-31",
   isActive: true,
 };
 
 const INITIAL_PROMO_DRAFT = {
   name: "",
   description: "",
-  startDate: "2026-01-01T00:00:00",
-  endDate: "2026-12-31T23:59:59",
+  startDate: toDateInputValue(),
+  endDate: "2026-12-31",
   variantId: "",
   discountType: "PERCENTAGE",
   discountValue: "10",
@@ -74,14 +78,35 @@ const INITIAL_PROMO_DRAFT = {
 
 function Orders() {
   const dispatch = useAppDispatch();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { isFormTabActive, openFormTab, closeFormTab } = useOutletContext();
   const { orders, vouchers, promotions, variants, products } = useAppSelector(
     (state) => state.adminData
   );
   const { showSuccess, showError } = useNotification();
 
-  const [activeTab, setActiveTab] = useState("orders"); // "orders" | "vouchers" | "promotions"
+  const sectionFromUrl = searchParams.get("section") || "orders";
+  const [activeTab, setActiveTab] = useState(sectionFromUrl);
+
+  useEffect(() => {
+    const sec = searchParams.get("section") || "orders";
+    setActiveTab(sec);
+    setSelectedIds([]);
+  }, [searchParams]);
+
+  const handleSwitchSection = (sec) => {
+    closeFormTab();
+    setSearchParams({ section: sec });
+  };
+
+  // Bộ lọc
   const [searchQuery, setSearchQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState("ALL");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [onlyPending, setOnlyPending] = useState(false);
+  const [advConditions, setAdvConditions] = useState({});
+  const [selectedIds, setSelectedIds] = useState([]);
+
+  const [selectedOrder, setSelectedOrder] = useState(null);
   const [conflictState, setConflictState] = useState(null);
 
   // Voucher Draft
@@ -126,60 +151,131 @@ function Orders() {
     [variants, productMap]
   );
 
-  const filteredOrders = useMemo(() => {
-    const q = normalizeSearchText(searchQuery);
-    return orders.filter((o) => {
-      if (statusFilter !== "ALL" && o.status !== statusFilter) return false;
-      if (!q) return true;
-      return (
-        normalizeSearchText(o.orderCode || "").includes(q) ||
-        normalizeSearchText(o.recipientName || "").includes(q) ||
-        normalizeSearchText(o.recipientPhone || "").includes(q)
-      );
-    });
-  }, [orders, statusFilter, searchQuery]);
+  const handleOpenOrderDetailTab = useCallback(
+    (order) => {
+      setSelectedOrder(order);
+      openFormTab(`#Đơn #${order.orderCode}`);
+    },
+    [openFormTab]
+  );
 
-  const handleUpdateOrderStatus = async (
-    order,
-    nextStatus,
-    nextPaymentStatus,
-    forceOverwrite = false
-  ) => {
-    const baseHash = computeSnapshotHash(order, ["status", "paymentStatus"]);
-    const payload = {
-      status: nextStatus || order.status,
-      paymentStatus: nextPaymentStatus || order.paymentStatus,
-    };
+  const handleUpdateOrderStatus = useCallback(
+    async (order, nextStatus, nextPaymentStatus, forceOverwrite = false) => {
+      const baseHash = computeSnapshotHash(order, ["status", "paymentStatus"]);
+      const payload = {
+        status: nextStatus || order.status,
+        paymentStatus: nextPaymentStatus || order.paymentStatus,
+      };
 
-    try {
-      const updated = await updateOrderStatus(order.id, payload, {
-        baseHash,
-        forceOverwrite,
-      });
-      dispatch(upsertOrder(updated));
-      if (payload.status === "CANCELLED") {
-        // Refresh variant stocks when an order is cancelled
-        dispatch(fetchAllAdminData({ silent: true }));
-      }
-      broadcastAdminMutation({
-        summary: `Đơn hàng #${order.orderCode} chuyển sang ${payload.status}`,
-      });
-      showSuccess(`Đã cập nhật trạng thái đơn #${order.orderCode}.`);
-      setConflictState(null);
-    } catch (err) {
-      if (err.isConflict) {
-        setConflictState({
-          orderId: order.id,
-          latestServerData: err.latestServerData,
-          localDraftData: payload,
+      try {
+        const updated = await updateOrderStatus(order.id, payload, {
+          baseHash,
+          forceOverwrite,
         });
-      } else {
-        showError(err.message);
+        dispatch(upsertOrder(updated));
+        if (selectedOrder?.id === updated.id) {
+          setSelectedOrder(updated);
+        }
+        if (payload.status === "CANCELLED") {
+          dispatch(fetchAllAdminData({ silent: true }));
+        }
+        broadcastAdminMutation({
+          summary: `Đơn hàng #${order.orderCode} chuyển sang ${payload.status}`,
+        });
+        showSuccess(`Đã cập nhật trạng thái đơn #${order.orderCode}.`);
+        setConflictState(null);
+      } catch (err) {
+        if (err.isConflict) {
+          setConflictState({
+            orderId: order.id,
+            latestServerData: err.latestServerData,
+            localDraftData: payload,
+          });
+        } else {
+          showError(err.message);
+        }
       }
-    }
-  };
+    },
+    [dispatch, selectedOrder?.id, showError, showSuccess]
+  );
 
-  // Duplicate voucher code check
+  const orderAdvancedFields = useMemo(
+    () => [
+      {
+        key: "orderCode",
+        label: "Order Code",
+        type: "text",
+        placeholder: "ORD-...",
+        getValue: (o) => o.orderCode || "",
+      },
+      {
+        key: "paymentStatus",
+        label: "Payment Status",
+        type: "select",
+        options: PAYMENT_STATUSES.map((ps) => ({
+          value: ps,
+          label: getPaymentStatusMeta(ps).label,
+        })),
+        getValue: (o) => o.paymentStatus || "",
+      },
+      {
+        key: "totalAmount",
+        label: "Total Amount",
+        type: "number",
+        placeholder: "5000000",
+        getValue: (o) => Number(o.totalAmount) || 0,
+      },
+      {
+        key: "createdAt",
+        label: "Order Date",
+        type: "date",
+        getValue: (o) => o.createdAt || o.orderDate,
+      },
+    ],
+    []
+  );
+
+  const filteredList = useMemo(() => {
+    const q = normalizeSearchText(searchQuery);
+    if (activeTab === "orders") {
+      const base = orders.filter((o) => {
+        if (statusFilter && o.status !== statusFilter) return false;
+        if (onlyPending && o.status !== "PENDING") return false;
+        if (!q) return true;
+        return (
+          normalizeSearchText(o.orderCode || "").includes(q) ||
+          normalizeSearchText(o.recipientName || "").includes(q) ||
+          normalizeSearchText(o.recipientPhone || "").includes(q) ||
+          normalizeSearchText(o.shippingAddress || "").includes(q)
+        );
+      });
+      return applyConditions(base, advConditions, orderAdvancedFields);
+    }
+
+    if (activeTab === "vouchers") {
+      return vouchers.filter(
+        (v) => !q || normalizeSearchText(v.code || "").includes(q)
+      );
+    }
+
+    return promotions.filter(
+      (pr) =>
+        !q ||
+        normalizeSearchText(pr.name || "").includes(q) ||
+        normalizeSearchText(pr.description || "").includes(q)
+    );
+  }, [
+    activeTab,
+    orders,
+    vouchers,
+    promotions,
+    statusFilter,
+    onlyPending,
+    searchQuery,
+    advConditions,
+    orderAdvancedFields,
+  ]);
+
   const duplicateVoucher = useMemo(() => {
     const c = normalizeSearchText(voucherValues.code);
     if (!c) return null;
@@ -215,6 +311,7 @@ function Orders() {
         summary: `Mã giảm giá "${created.code}" vừa được tạo`,
       });
       showSuccess(`Đã tạo mã giảm giá "${created.code}".`);
+      closeFormTab();
     } catch (err) {
       showError(err.message);
     }
@@ -244,10 +341,231 @@ function Orders() {
       dispatch(upsertPromotion(created));
       clearPromoDraft(INITIAL_PROMO_DRAFT);
       showSuccess(`Đã tạo chương trình khuyến mãi "${created.name}".`);
+      closeFormTab();
     } catch (err) {
       showError(err.message);
     }
   };
+
+  const handleDeleteSelected = async () => {
+    if (selectedIds.length === 0 || activeTab === "orders") return;
+    if (!window.confirm(`Xóa ${selectedIds.length} mục đã chọn?`)) return;
+
+    try {
+      for (const id of selectedIds) {
+        if (activeTab === "vouchers") {
+          await deleteVoucher(id);
+          dispatch(removeVoucherLocal(id));
+        } else if (activeTab === "promotions") {
+          await deletePromotion(id);
+          dispatch(removePromotionLocal(id));
+        }
+      }
+      setSelectedIds([]);
+      showSuccess(`Đã xóa ${selectedIds.length} bản ghi.`);
+    } catch (err) {
+      showError(err.message);
+    }
+  };
+
+  const columns = useMemo(() => {
+    if (activeTab === "orders") {
+      return [
+        {
+          key: "orderCode",
+          title: "Order Code",
+          width: "14%",
+          sortValue: (o) => o.orderCode || "",
+          exportValue: (o) => o.orderCode || "",
+          render: (o) => (
+            <button
+              type="button"
+              className="text-link"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleOpenOrderDetailTab(o);
+              }}
+            >
+              #{o.orderCode}
+            </button>
+          ),
+        },
+        {
+          key: "recipientName",
+          title: "Customer & Phone",
+          width: "24%",
+          sortValue: (o) => o.recipientName || "",
+          exportValue: (o) => `${o.recipientName} (${o.recipientPhone})`,
+          render: (o) => (
+            <div>
+              <strong>{o.recipientName}</strong>{" "}
+              <span className="text-muted">({o.recipientPhone})</span>
+            </div>
+          ),
+        },
+        {
+          key: "totalAmount",
+          title: "Total Amount",
+          width: "15%",
+          sortValue: (o) => Number(o.totalAmount) || 0,
+          exportValue: (o) => Number(o.totalAmount) || 0,
+          render: (o) => <strong>{formatCurrency(o.totalAmount)}</strong>,
+        },
+        {
+          key: "status",
+          title: "Order Status",
+          width: "18%",
+          sortValue: (o) => o.status || "",
+          exportValue: (o) => o.status || "",
+          render: (o) => {
+            const stMeta = getOrderStatusMeta(o.status);
+            return (
+              <select
+                className={`status-select tone-${stMeta.tone}`}
+                value={o.status}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) =>
+                  handleUpdateOrderStatus(o, e.target.value, o.paymentStatus)
+                }
+              >
+                {ORDER_STATUSES.map((st) => (
+                  <option key={st} value={st}>
+                    {getOrderStatusMeta(st).label}
+                  </option>
+                ))}
+              </select>
+            );
+          },
+        },
+        {
+          key: "paymentStatus",
+          title: "Payment Status",
+          width: "15%",
+          sortValue: (o) => o.paymentStatus || "",
+          exportValue: (o) => o.paymentStatus || "",
+          render: (o) => {
+            const payMeta = getPaymentStatusMeta(o.paymentStatus);
+            return (
+              <select
+                className={`status-select tone-${payMeta.tone}`}
+                value={o.paymentStatus}
+                onClick={(e) => e.stopPropagation()}
+                onChange={(e) =>
+                  handleUpdateOrderStatus(o, o.status, e.target.value)
+                }
+              >
+                {PAYMENT_STATUSES.map((ps) => (
+                  <option key={ps} value={ps}>
+                    {getPaymentStatusMeta(ps).label}
+                  </option>
+                ))}
+              </select>
+            );
+          },
+        },
+        {
+          key: "createdAt",
+          title: "Created On",
+          width: "14%",
+          sortValue: (o) => o.createdAt || o.orderDate || "",
+          exportValue: (o) => formatDateTime(o.createdAt || o.orderDate),
+          render: (o) => formatDateTime(o.createdAt || o.orderDate),
+        },
+      ];
+    }
+
+    if (activeTab === "vouchers") {
+      return [
+        {
+          key: "code",
+          title: "Voucher Code",
+          width: "22%",
+          sortValue: (v) => v.code || "",
+          exportValue: (v) => v.code || "",
+          render: (v) => <strong className="mono">{v.code}</strong>,
+        },
+        {
+          key: "value",
+          title: "Discount",
+          width: "20%",
+          sortValue: (v) => Number(v.value) || 0,
+          exportValue: (v) =>
+            v.type === "PERCENTAGE" ? `${v.value}%` : v.value,
+          render: (v) =>
+            v.type === "PERCENTAGE" ? `${v.value}%` : formatCurrency(v.value),
+        },
+        {
+          key: "minOrderValue",
+          title: "Min Order",
+          width: "20%",
+          sortValue: (v) => Number(v.minOrderValue) || 0,
+          exportValue: (v) => Number(v.minOrderValue) || 0,
+          render: (v) => formatCurrency(v.minOrderValue),
+        },
+        {
+          key: "usage",
+          title: "Used / Limit",
+          width: "16%",
+          sortValue: (v) => Number(v.usedCount) || 0,
+          exportValue: (v) => `${v.usedCount || 0}/${v.usageLimit}`,
+          render: (v) => `${v.usedCount || 0} / ${v.usageLimit}`,
+        },
+        {
+          key: "active",
+          title: "Active",
+          width: "10%",
+          sortable: false,
+          exportValue: (v) => (v.isActive !== false ? "yes" : "no"),
+          render: (v) => (v.isActive !== false ? "yes" : "no"),
+        },
+      ];
+    }
+
+    return [
+      {
+        key: "name",
+        title: "Promotion Name",
+        width: "32%",
+        sortValue: (p) => p.name || "",
+        exportValue: (p) => p.name || "",
+        render: (p) => <strong>{p.name}</strong>,
+      },
+      {
+        key: "description",
+        title: "Description",
+        width: "28%",
+        sortValue: (p) => p.description || "",
+        exportValue: (p) => p.description || "",
+        render: (p) => p.description || "—",
+      },
+      {
+        key: "items",
+        title: "SKUs Count",
+        width: "14%",
+        sortValue: (p) => p.items?.length || 0,
+        exportValue: (p) => p.items?.length || 0,
+        render: (p) => `${p.items?.length || 0} SKU`,
+      },
+      {
+        key: "dates",
+        title: "Period",
+        width: "18%",
+        sortable: false,
+        exportValue: (p) =>
+          `${formatDate(p.startDate)} - ${formatDate(p.endDate)}`,
+        render: (p) =>
+          `${formatDate(p.startDate)} → ${formatDate(p.endDate)}`,
+      },
+      {
+        key: "active",
+        title: "Active",
+        width: "8%",
+        sortable: false,
+        exportValue: (p) => (p.active !== false ? "yes" : "no"),
+        render: (p) => (p.active !== false ? "yes" : "no"),
+      },
+    ];
+  }, [activeTab, handleOpenOrderDetailTab, handleUpdateOrderStatus]);
 
   return (
     <div className="orders-page">
@@ -272,402 +590,444 @@ function Orders() {
         }}
       />
 
-      <div className="cat-brand-header">
-        <div>
-          <h1>Quản lý Đơn hàng, Voucher & Khuyến mãi</h1>
-          <p>
-            Cập nhật trạng thái đơn hàng 1 bước, kiểm tra xung đột nhiều người duyệt và tạo nhanh mã giảm giá.
-          </p>
-        </div>
-
-        <div className="cat-brand-tabs">
-          <button
-            type="button"
-            className={`cat-brand-tab ${
-              activeTab === "orders" ? "is-active" : ""
-            }`}
-            onClick={() => setActiveTab("orders")}
-          >
-            Đơn hàng ({orders.length})
-          </button>
-          <button
-            type="button"
-            className={`cat-brand-tab ${
-              activeTab === "vouchers" ? "is-active" : ""
-            }`}
-            onClick={() => setActiveTab("vouchers")}
-          >
-            Voucher ({vouchers.length})
-          </button>
-          <button
-            type="button"
-            className={`cat-brand-tab ${
-              activeTab === "promotions" ? "is-active" : ""
-            }`}
-            onClick={() => setActiveTab("promotions")}
-          >
-            Khuyến mãi ({promotions.length})
-          </button>
-        </div>
+      <div className="section-switch">
+        <button
+          type="button"
+          className={`sec-btn ${activeTab === "orders" ? "is-active" : ""}`}
+          onClick={() => handleSwitchSection("orders")}
+        >
+          Orders ({orders.length})
+        </button>
+        <button
+          type="button"
+          className={`sec-btn ${
+            activeTab === "vouchers" ? "is-active" : ""
+          }`}
+          onClick={() => handleSwitchSection("vouchers")}
+        >
+          Vouchers ({vouchers.length})
+        </button>
+        <button
+          type="button"
+          className={`sec-btn ${
+            activeTab === "promotions" ? "is-active" : ""
+          }`}
+          onClick={() => handleSwitchSection("promotions")}
+        >
+          Promotions ({promotions.length})
+        </button>
       </div>
 
-      {activeTab === "orders" && (
-        <section className="orders-panel-card">
-          <div className="orders-toolbar">
-            <div className="cat-brand-search">
-              <IconSearch size={17} />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm theo mã đơn hàng, tên người nhận, số điện thoại..."
-              />
-            </div>
+      {/* CHẾ ĐỘ 1: TAB DANH SÁCH CHÍNH */}
+      {!isFormTabActive && (
+        <>
+          <FilterBar
+            searchLabel="Search in Code, Customer, Phone columns"
+            searchPlaceholder="Search"
+            searchValue={searchQuery}
+            onSearchChange={setSearchQuery}
+            statusLabel={activeTab === "orders" ? "Order Status" : undefined}
+            statusOptions={
+              activeTab === "orders"
+                ? ORDER_STATUSES.map((st) => ({
+                    value: st,
+                    label: getOrderStatusMeta(st).label,
+                  }))
+                : []
+            }
+            statusValue={statusFilter}
+            onStatusChange={setStatusFilter}
+            toggleLabel={activeTab === "orders" ? "Only Pending Orders" : undefined}
+            toggleChecked={onlyPending}
+            onToggleChange={activeTab === "orders" ? setOnlyPending : undefined}
+            advancedFields={activeTab === "orders" ? orderAdvancedFields : []}
+            conditions={advConditions}
+            onConditionChange={(key, nextVal) =>
+              setAdvConditions((prev) => ({ ...prev, [key]: nextVal }))
+            }
+            onClearConditions={() => setAdvConditions({})}
+            onClearAll={() => {
+              setSearchQuery("");
+              setStatusFilter("");
+              setOnlyPending(false);
+              setAdvConditions({});
+            }}
+          />
 
-            <div className="order-status-pills">
-              {["ALL", ...ORDER_STATUSES].map((st) => (
-                <button
-                  key={st}
-                  type="button"
-                  className={`status-filter-btn ${
-                    statusFilter === st ? "is-active" : ""
-                  }`}
-                  onClick={() => setStatusFilter(st)}
-                >
-                  {st === "ALL" ? "Tất cả" : getOrderStatusMeta(st).label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {filteredOrders.length === 0 ? (
-            <div className="cat-brand-empty">
-              Không có đơn hàng nào khớp bộ lọc.
-            </div>
-          ) : (
-            <div className="orders-table-wrap">
-              <table className="cat-brand-table">
-                <thead>
-                  <tr>
-                    <th>Mã đơn / Ngày đặt</th>
-                    <th>Khách hàng</th>
-                    <th>Tổng thanh toán</th>
-                    <th>Trạng thái đơn</th>
-                    <th>Thanh toán</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredOrders.map((o) => {
-                    const stMeta = getOrderStatusMeta(o.status);
-                    const payMeta = getPaymentStatusMeta(o.paymentStatus);
-                    return (
-                      <tr key={o.id}>
-                        <td>
-                          <strong>#{o.orderCode}</strong>
-                          <div className="order-sub-date">
-                            {formatDateTime(o.orderDate)}
-                          </div>
-                        </td>
-                        <td>
-                          <strong>{o.recipientName}</strong>
-                          <div className="order-sub-date">
-                            {o.recipientPhone} • {o.shippingAddress}
-                          </div>
-                        </td>
-                        <td>
-                          <strong>{formatCurrency(o.totalAmount)}</strong>
-                          <div className="order-sub-date">
-                            {o.paymentMethod} • {o.items?.length || 0} SP
-                          </div>
-                        </td>
-                        <td>
-                          <select
-                            className={`order-inline-select tone-${stMeta.tone}`}
-                            value={o.status}
-                            onChange={(e) =>
-                              handleUpdateOrderStatus(
-                                o,
-                                e.target.value,
-                                o.paymentStatus
-                              )
-                            }
-                          >
-                            {ORDER_STATUSES.map((st) => (
-                              <option key={st} value={st}>
-                                {getOrderStatusMeta(st).label}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td>
-                          <select
-                            className={`order-inline-select tone-${payMeta.tone}`}
-                            value={o.paymentStatus}
-                            onChange={(e) =>
-                              handleUpdateOrderStatus(
-                                o,
-                                o.status,
-                                e.target.value
-                              )
-                            }
-                          >
-                            {PAYMENT_STATUSES.map((ps) => (
-                              <option key={ps} value={ps}>
-                                {getPaymentStatusMeta(ps).label}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
+          <DataTable
+            columns={columns}
+            rows={filteredList}
+            selectedIds={selectedIds}
+            onSelectionChange={setSelectedIds}
+            onAdd={
+              activeTab === "orders"
+                ? undefined
+                : () =>
+                    openFormTab(
+                      activeTab === "vouchers"
+                        ? "#Thêm Voucher"
+                        : "#Thêm Khuyến mãi"
+                    )
+            }
+            onViewSelected={() => {
+              if (activeTab === "orders") {
+                const found = filteredList.find((o) => o.id === selectedIds[0]);
+                if (found) handleOpenOrderDetailTab(found);
+              }
+            }}
+            onDeleteSelected={
+              activeTab === "orders" ? undefined : handleDeleteSelected
+            }
+            onExportCsv={() =>
+              exportRowsToCsv(`ptech_${activeTab}`, columns, filteredList)
+            }
+          />
+        </>
       )}
 
-      {activeTab === "vouchers" && (
-        <div className="cat-brand-grid">
-          <section className="cat-brand-form-card">
-            <h2>Tạo Mã giảm giá (Voucher)</h2>
-            <DraftBanner
-              hasDraft={hasVoucherDraft}
-              draftSavedAt={voucherDraftSavedAt}
-              onClearDraft={() => clearVoucherDraft(INITIAL_VOUCHER_DRAFT)}
-            />
-            <form onSubmit={handleCreateVoucher} className="cat-brand-form">
-              <TextField
-                label="Mã Voucher (In hoa)"
-                placeholder="VD: PTECH500K"
-                value={voucherValues.code}
-                onChange={(e) =>
-                  setVoucherValues((prev) => ({
-                    ...prev,
-                    code: e.target.value.toUpperCase(),
-                  }))
-                }
-                error={
-                  duplicateVoucher ? "Mã giảm giá (Voucher) đã tồn tại" : ""
-                }
-                required
-              />
+      {/* CHẾ ĐỘ 2: TAB CHI TIẾT ĐƠN HÀNG / TẠO VOUCHER / TẠO KHUYẾN MÃI */}
+      {isFormTabActive && (
+        <div className="form-tab-sheet">
+          {activeTab === "orders" && selectedOrder && (
+            <>
+              <div className="form-tab-head">
+                <div>
+                  <h2>Order Detail: #{selectedOrder.orderCode}</h2>
+                  <p>
+                    Người nhận: <strong>{selectedOrder.recipientName}</strong> • SĐT:{" "}
+                    <strong>{selectedOrder.recipientPhone}</strong> • Địa chỉ:{" "}
+                    {selectedOrder.shippingAddress}
+                  </p>
+                </div>
+                <Button size="sm" variant="ghost" onClick={closeFormTab}>
+                  ← Quay lại #Đơn hàng(Main)
+                </Button>
+              </div>
 
-              <div className="product-form__row-2">
+              <div className="form-row-2">
                 <div className="ptech-field">
-                  <label className="ptech-field__label">Loại giảm giá</label>
+                  <label className="ptech-field__label">Order Status</label>
                   <select
                     className="ptech-field__input"
-                    value={voucherValues.type}
+                    value={selectedOrder.status}
+                    onChange={(e) =>
+                      handleUpdateOrderStatus(
+                        selectedOrder,
+                        e.target.value,
+                        selectedOrder.paymentStatus
+                      )
+                    }
+                  >
+                    {ORDER_STATUSES.map((st) => (
+                      <option key={st} value={st}>
+                        {getOrderStatusMeta(st).label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="ptech-field">
+                  <label className="ptech-field__label">Payment Status</label>
+                  <select
+                    className="ptech-field__input"
+                    value={selectedOrder.paymentStatus}
+                    onChange={(e) =>
+                      handleUpdateOrderStatus(
+                        selectedOrder,
+                        selectedOrder.status,
+                        e.target.value
+                      )
+                    }
+                  >
+                    {PAYMENT_STATUSES.map((ps) => (
+                      <option key={ps} value={ps}>
+                        {getPaymentStatusMeta(ps).label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="dt-scroll">
+                <table className="dt-table">
+                  <thead>
+                    <tr>
+                      <th>SKU</th>
+                      <th>Item Name</th>
+                      <th>Unit Price</th>
+                      <th>Quantity</th>
+                      <th>Subtotal</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {(selectedOrder.items || []).map((it) => (
+                      <tr key={it.id || it.variantId}>
+                        <td className="mono">{it.sku || "—"}</td>
+                        <td>{it.itemName || "Sản phẩm"}</td>
+                        <td>{formatCurrency(it.unitPrice)}</td>
+                        <td>{it.quantity}</td>
+                        <td>
+                          <strong>{formatCurrency(it.subtotal)}</strong>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
+          )}
+
+          {activeTab === "vouchers" && (
+            <>
+              <div className="form-tab-head">
+                <div>
+                  <h2>Create New Voucher</h2>
+                  <p>Kiểm tra trùng mã giảm giá tự động và lưu nháp khi nhập.</p>
+                </div>
+                <Button size="sm" variant="ghost" onClick={closeFormTab}>
+                  ← Quay lại #Voucher(Main)
+                </Button>
+              </div>
+
+              <DraftBanner
+                hasDraft={hasVoucherDraft}
+                draftSavedAt={voucherDraftSavedAt}
+                onClearDraft={() => clearVoucherDraft(INITIAL_VOUCHER_DRAFT)}
+              />
+
+              <form onSubmit={handleCreateVoucher} className="form-grid">
+                <div className="form-row-2">
+                  <TextField
+                    label="Voucher Code (In hoa)"
+                    placeholder="PTECH500K"
+                    value={voucherValues.code}
                     onChange={(e) =>
                       setVoucherValues((prev) => ({
                         ...prev,
-                        type: e.target.value,
+                        code: e.target.value.toUpperCase(),
                       }))
                     }
-                  >
-                    <option value="FIXED">Giảm tiền cố định (FIXED)</option>
-                    <option value="PERCENTAGE">Giảm theo % (PERCENTAGE)</option>
-                  </select>
+                    error={
+                      duplicateVoucher
+                        ? "Mã giảm giá (Voucher) đã tồn tại"
+                        : ""
+                    }
+                    required
+                  />
+
+                  <div className="ptech-field">
+                    <label className="ptech-field__label">Discount Type</label>
+                    <select
+                      className="ptech-field__input"
+                      value={voucherValues.type}
+                      onChange={(e) =>
+                        setVoucherValues((prev) => ({
+                          ...prev,
+                          type: e.target.value,
+                        }))
+                      }
+                    >
+                      <option value="FIXED">FIXED (VNĐ)</option>
+                      <option value="PERCENTAGE">PERCENTAGE (%)</option>
+                    </select>
+                  </div>
                 </div>
 
-                <TextField
-                  type="number"
-                  label="Giá trị giảm"
-                  value={voucherValues.value}
-                  onChange={(e) =>
-                    setVoucherValues((prev) => ({
-                      ...prev,
-                      value: e.target.value,
-                    }))
-                  }
-                />
+                <div className="form-row-3">
+                  <TextField
+                    type="number"
+                    label="Discount Value"
+                    value={voucherValues.value}
+                    onChange={(e) =>
+                      setVoucherValues((prev) => ({
+                        ...prev,
+                        value: e.target.value,
+                      }))
+                    }
+                  />
+                  <TextField
+                    type="number"
+                    label="Min Order Value (VNĐ)"
+                    value={voucherValues.minOrderValue}
+                    onChange={(e) =>
+                      setVoucherValues((prev) => ({
+                        ...prev,
+                        minOrderValue: e.target.value,
+                      }))
+                    }
+                  />
+                  <TextField
+                    type="number"
+                    label="Usage Limit"
+                    value={voucherValues.usageLimit}
+                    onChange={(e) =>
+                      setVoucherValues((prev) => ({
+                        ...prev,
+                        usageLimit: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+
+                <div className="form-row-2">
+                  <TextField
+                    type="date"
+                    label="Start Date"
+                    value={voucherValues.startDate}
+                    onChange={(e) =>
+                      setVoucherValues((prev) => ({
+                        ...prev,
+                        startDate: e.target.value,
+                      }))
+                    }
+                  />
+                  <TextField
+                    type="date"
+                    label="End Date"
+                    value={voucherValues.endDate}
+                    onChange={(e) =>
+                      setVoucherValues((prev) => ({
+                        ...prev,
+                        endDate: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+
+                <div className="form-actions">
+                  <Button type="submit" variant="primary">
+                    CREATE VOUCHER
+                  </Button>
+                  <Button variant="outline" onClick={closeFormTab}>
+                    CANCEL
+                  </Button>
+                </div>
+              </form>
+            </>
+          )}
+
+          {activeTab === "promotions" && (
+            <>
+              <div className="form-tab-head">
+                <div>
+                  <h2>Create New Promotion</h2>
+                  <p>Tạo chương trình giảm giá trực tiếp theo biến thể SKU.</p>
+                </div>
+                <Button size="sm" variant="ghost" onClick={closeFormTab}>
+                  ← Quay lại #Khuyến mãi(Main)
+                </Button>
               </div>
 
-              <div className="product-form__row-2">
-                <TextField
-                  type="number"
-                  label="Đơn tối thiểu (VNĐ)"
-                  value={voucherValues.minOrderValue}
-                  onChange={(e) =>
-                    setVoucherValues((prev) => ({
-                      ...prev,
-                      minOrderValue: e.target.value,
-                    }))
-                  }
-                />
-                <TextField
-                  type="number"
-                  label="Số lượt dùng tối đa"
-                  value={voucherValues.usageLimit}
-                  onChange={(e) =>
-                    setVoucherValues((prev) => ({
-                      ...prev,
-                      usageLimit: e.target.value,
-                    }))
-                  }
-                />
-              </div>
-
-              <Button type="submit" variant="primary" fullWidth>
-                <IconPlus size={16} /> Tạo mã Voucher
-              </Button>
-            </form>
-          </section>
-
-          <section className="cat-brand-list-card">
-            <h3>Danh sách Voucher ({vouchers.length})</h3>
-            <div className="cat-brand-table-wrap">
-              <table className="cat-brand-table">
-                <thead>
-                  <tr>
-                    <th>Mã</th>
-                    <th>Mức giảm</th>
-                    <th>Đã dùng</th>
-                    <th style={{ textAlign: "right" }}>Xóa</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {vouchers.map((v) => (
-                    <tr key={v.id}>
-                      <td>
-                        <span className="sku-code-pill">{v.code}</span>
-                      </td>
-                      <td>
-                        {v.type === "PERCENTAGE"
-                          ? `${v.value}%`
-                          : formatCurrency(v.value)}
-                      </td>
-                      <td>
-                        {v.usedCount || 0} / {v.usageLimit}
-                      </td>
-                      <td style={{ textAlign: "right" }}>
-                        <button
-                          type="button"
-                          className="row-action-btn is-danger"
-                          onClick={async () => {
-                            await deleteVoucher(v.id);
-                            dispatch(removeVoucherLocal(v.id));
-                            showSuccess("Đã xóa Voucher.");
-                          }}
-                        >
-                          <IconTrash size={14} />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        </div>
-      )}
-
-      {activeTab === "promotions" && (
-        <div className="cat-brand-grid">
-          <section className="cat-brand-form-card">
-            <h2>Tạo Chương trình Khuyến mãi SKU</h2>
-            <DraftBanner
-              hasDraft={hasPromoDraft}
-              draftSavedAt={promoDraftSavedAt}
-              onClearDraft={() => clearPromoDraft(INITIAL_PROMO_DRAFT)}
-            />
-            <form onSubmit={handleCreatePromotion} className="cat-brand-form">
-              <TextField
-                label="Tên chương trình"
-                placeholder="VD: Đại tiệc Laptop Back to School"
-                value={promoValues.name}
-                onChange={(e) =>
-                  setPromoValues((prev) => ({ ...prev, name: e.target.value }))
-                }
-                required
+              <DraftBanner
+                hasDraft={hasPromoDraft}
+                draftSavedAt={promoDraftSavedAt}
+                onClearDraft={() => clearPromoDraft(INITIAL_PROMO_DRAFT)}
               />
 
-              <AutocompleteField
-                label="Chọn biến thể SKU áp dụng"
-                options={variantOptions}
-                value={promoValues.variantId}
-                onChange={(val) =>
-                  setPromoValues((prev) => ({ ...prev, variantId: val }))
-                }
-                required
-              />
-
-              <div className="product-form__row-2">
-                <div className="ptech-field">
-                  <label className="ptech-field__label">Hình thức</label>
-                  <select
-                    className="ptech-field__input"
-                    value={promoValues.discountType}
+              <form onSubmit={handleCreatePromotion} className="form-grid">
+                <div className="form-row-2">
+                  <TextField
+                    label="Promotion Name"
+                    placeholder="VD: Đại tiệc Laptop Gaming"
+                    value={promoValues.name}
                     onChange={(e) =>
                       setPromoValues((prev) => ({
                         ...prev,
-                        discountType: e.target.value,
+                        name: e.target.value,
                       }))
                     }
-                  >
-                    <option value="PERCENTAGE">Giảm %</option>
-                    <option value="FIXED">Giảm số tiền (VNĐ)</option>
-                  </select>
+                    required
+                  />
+                  <TextField
+                    label="Description"
+                    placeholder="Mô tả chương trình..."
+                    value={promoValues.description}
+                    onChange={(e) =>
+                      setPromoValues((prev) => ({
+                        ...prev,
+                        description: e.target.value,
+                      }))
+                    }
+                  />
                 </div>
 
-                <TextField
-                  type="number"
-                  label="Giá trị giảm"
-                  value={promoValues.discountValue}
-                  onChange={(e) =>
-                    setPromoValues((prev) => ({
-                      ...prev,
-                      discountValue: e.target.value,
-                    }))
+                <AutocompleteField
+                  label="Select SKU Variant"
+                  options={variantOptions}
+                  value={promoValues.variantId}
+                  onChange={(val) =>
+                    setPromoValues((prev) => ({ ...prev, variantId: val }))
                   }
+                  required
                 />
-              </div>
 
-              <Button type="submit" variant="primary" fullWidth>
-                <IconPlus size={16} /> Tạo khuyến mãi
-              </Button>
-            </form>
-          </section>
+                <div className="form-row-2">
+                  <div className="ptech-field">
+                    <label className="ptech-field__label">Discount Type</label>
+                    <select
+                      className="ptech-field__input"
+                      value={promoValues.discountType}
+                      onChange={(e) =>
+                        setPromoValues((prev) => ({
+                          ...prev,
+                          discountType: e.target.value,
+                        }))
+                      }
+                    >
+                      <option value="PERCENTAGE">PERCENTAGE (%)</option>
+                      <option value="FIXED">FIXED (VNĐ)</option>
+                    </select>
+                  </div>
 
-          <section className="cat-brand-list-card">
-            <h3>Chương trình Khuyến mãi ({promotions.length})</h3>
-            <div className="cat-brand-table-wrap">
-              <table className="cat-brand-table">
-                <thead>
-                  <tr>
-                    <th>Tên chương trình</th>
-                    <th>Số SKU</th>
-                    <th style={{ textAlign: "right" }}>Xóa</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {promotions.map((pr) => (
-                    <tr key={pr.id}>
-                      <td>
-                        <strong>{pr.name}</strong>
-                      </td>
-                      <td>{pr.items?.length || 0} SKU</td>
-                      <td style={{ textAlign: "right" }}>
-                        <button
-                          type="button"
-                          className="row-action-btn is-danger"
-                          onClick={async () => {
-                            await deletePromotion(pr.id);
-                            dispatch(removePromotionLocal(pr.id));
-                            showSuccess("Đã xóa khuyến mãi.");
-                          }}
-                        >
-                          <IconTrash size={14} />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
+                  <TextField
+                    type="number"
+                    label="Discount Value"
+                    value={promoValues.discountValue}
+                    onChange={(e) =>
+                      setPromoValues((prev) => ({
+                        ...prev,
+                        discountValue: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+
+                <div className="form-row-2">
+                  <TextField
+                    type="date"
+                    label="Start Date"
+                    value={promoValues.startDate}
+                    onChange={(e) =>
+                      setPromoValues((prev) => ({
+                        ...prev,
+                        startDate: e.target.value,
+                      }))
+                    }
+                  />
+                  <TextField
+                    type="date"
+                    label="End Date"
+                    value={promoValues.endDate}
+                    onChange={(e) =>
+                      setPromoValues((prev) => ({
+                        ...prev,
+                        endDate: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+
+                <div className="form-actions">
+                  <Button type="submit" variant="primary">
+                    CREATE PROMOTION
+                  </Button>
+                  <Button variant="outline" onClick={closeFormTab}>
+                    CANCEL
+                  </Button>
+                </div>
+              </form>
+            </>
+          )}
         </div>
       )}
     </div>

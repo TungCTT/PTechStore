@@ -1,99 +1,45 @@
 .orders-page {
   display: flex;
   flex-direction: column;
-  gap: 20px;
-}
-
-.orders-panel-card {
-  background: #ffffff;
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  padding: 20px;
-  box-shadow: var(--shadow);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.orders-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
   gap: 12px;
 }
 
-.order-status-pills {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.status-filter-btn {
-  border: 1px solid var(--line);
-  background: #ffffff;
-  color: var(--text-sub);
-  font-family: var(--font-body);
-  font-size: 12.5px;
-  font-weight: 700;
-  padding: 7px 12px;
-  border-radius: 999px;
-  cursor: pointer;
-}
-
-.status-filter-btn.is-active {
-  background: var(--accent);
-  color: #ffffff;
-  border-color: var(--accent);
-}
-
-.orders-table-wrap {
-  overflow-x: auto;
-}
-
-.order-sub-date {
-  font-size: 12px;
-  color: var(--text-muted);
-  margin-top: 2px;
-}
-
-.order-inline-select {
-  height: 34px;
+.status-select {
+  height: 28px;
   padding: 0 10px;
-  border-radius: 999px;
-  font-family: var(--font-body);
-  font-size: 12px;
-  font-weight: 700;
-  border: 1px solid transparent;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: var(--radius);
+  border: 1px solid var(--c-border);
   cursor: pointer;
 }
 
-.order-inline-select.tone-warning {
-  background: #fffbeb;
-  color: #b45309;
-  border-color: #fde68a;
+.status-select.tone-warning {
+  background: #fff4e0;
+  color: var(--c-warning);
+  border-color: #ffe0b2;
 }
 
-.order-inline-select.tone-info {
-  background: #eff6ff;
-  color: #1d4ed8;
-  border-color: #bfdbfe;
+.status-select.tone-info {
+  background: var(--c-navy-soft);
+  color: var(--c-navy);
+  border-color: #cfd4e6;
 }
 
-.order-inline-select.tone-primary {
-  background: #eef2ff;
-  color: #4338ca;
-  border-color: #c7d2fe;
+.status-select.tone-success {
+  background: #e8f5e9;
+  color: var(--c-success);
+  border-color: #c8e6c9;
 }
 
-.order-inline-select.tone-success {
-  background: #ecfdf5;
-  color: #047857;
-  border-color: #a7f3d0;
+.status-select.tone-danger {
+  background: #fdecea;
+  color: var(--c-danger);
+  border-color: #f5c6cb;
 }
 
-.order-inline-select.tone-danger {
-  background: #fef2f2;
-  color: #b91c1c;
-  border-color: #fecaca;
+.status-select.tone-muted {
+  background: #f1f1f1;
+  color: var(--c-text-sub);
+  border-color: #e0e0e0;
 }

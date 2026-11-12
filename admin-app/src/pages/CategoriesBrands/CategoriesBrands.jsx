@@ -1,4 +1,5 @@
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect, useCallback } from "react";
+import { useOutletContext, useSearchParams } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import {
   upsertCategory,
@@ -30,21 +31,19 @@ import useAutoDraft from "../../hooks/useAutoDraft";
 import useNotification from "../../hooks/useNotification";
 import { STORAGE_KEYS } from "../../constants/storageKeys";
 import { slugify, normalizeSearchText } from "../../utils/slugify";
+import { applyConditions } from "../../utils/filterConditions";
+import { exportRowsToCsv } from "../../utils/exportCsv";
 import {
   validateCategoryForm,
   validateBrandForm,
   validateSupplierForm,
 } from "../../utils/validators";
+import FilterBar from "../../components/common/FilterBar/FilterBar";
+import DataTable from "../../components/common/DataTable/DataTable";
 import TextField from "../../components/common/TextField/TextField";
 import Button from "../../components/common/Button/Button";
 import DraftBanner from "../../components/common/DraftBanner/DraftBanner";
 import ConflictModal from "../../components/common/ConflictModal/ConflictModal";
-import {
-  IconSearch,
-  IconEdit,
-  IconTrash,
-  IconPlus,
-} from "../../components/common/Icons/Icons";
 import "./CategoriesBrands.css";
 
 const INITIAL_CATEGORY = { name: "", slug: "" };
@@ -53,13 +52,33 @@ const INITIAL_SUPPLIER = { name: "", contactInfo: "", address: "" };
 
 function CategoriesBrands() {
   const dispatch = useAppDispatch();
-  const { categories, brands, suppliers } = useAppSelector(
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { isFormTabActive, openFormTab, closeFormTab } = useOutletContext();
+  const { categories, brands, suppliers, products } = useAppSelector(
     (state) => state.adminData
   );
   const { showSuccess, showError } = useNotification();
 
-  const [activeTab, setActiveTab] = useState("categories"); // "categories" | "brands" | "suppliers"
+  const sectionFromUrl = searchParams.get("section") || "categories";
+  const [activeTab, setActiveTab] = useState(sectionFromUrl);
+
+  useEffect(() => {
+    const sec = searchParams.get("section") || "categories";
+    setActiveTab(sec);
+    setSelectedIds([]);
+  }, [searchParams]);
+
+  const handleSwitchSection = (sec) => {
+    closeFormTab();
+    setSearchParams({ section: sec });
+  };
+
+  // Bộ lọc
   const [searchQuery, setSearchQuery] = useState("");
+  const [onlyWithProducts, setOnlyWithProducts] = useState(false);
+  const [advConditions, setAdvConditions] = useState({});
+  const [selectedIds, setSelectedIds] = useState([]);
+
   const [submitting, setSubmitting] = useState(false);
   const [conflictState, setConflictState] = useState(null);
 
@@ -114,7 +133,83 @@ function CategoriesBrands() {
     INITIAL_SUPPLIER
   );
 
-  // Live similar items warning to prevent duplicate entry
+  // Đếm số sản phẩm theo Danh mục & Thương hiệu
+  const productCountByCat = useMemo(() => {
+    const map = {};
+    products.forEach((p) => {
+      const cId = p.category?.id;
+      if (cId) map[cId] = (map[cId] || 0) + 1;
+    });
+    return map;
+  }, [products]);
+
+  const productCountByBrand = useMemo(() => {
+    const map = {};
+    products.forEach((p) => {
+      const bId = p.brand?.id;
+      if (bId) map[bId] = (map[bId] || 0) + 1;
+    });
+    return map;
+  }, [products]);
+
+  // Mở Tab Tạo mới / Chỉnh sửa
+  const handleOpenCreate = useCallback(() => {
+    if (activeTab === "categories") {
+      setEditingCatId(null);
+      setCatBaseHash(null);
+      setCatErrors({});
+      openFormTab("#Thêm Danh mục");
+    } else if (activeTab === "brands") {
+      setEditingBrandId(null);
+      setBrandBaseHash(null);
+      setBrandErrors({});
+      openFormTab("#Thêm Thương hiệu");
+    } else {
+      setEditingSupId(null);
+      setSupBaseHash(null);
+      setSupErrors({});
+      openFormTab("#Thêm Nhà cung cấp");
+    }
+  }, [activeTab, openFormTab]);
+
+  const handleOpenEdit = useCallback(
+    (item) => {
+      if (activeTab === "categories") {
+        setEditingCatId(item.id);
+        setCatBaseHash(computeSnapshotHash(item, ["name", "slug"]));
+        setCatValues({ name: item.name || "", slug: item.slug || "" });
+        setCatErrors({});
+        openFormTab(`#${item.name.slice(0, 20)}`);
+      } else if (activeTab === "brands") {
+        setEditingBrandId(item.id);
+        setBrandBaseHash(
+          computeSnapshotHash(item, ["name", "slug", "logoUrl"])
+        );
+        setBrandValues({
+          name: item.name || "",
+          slug: item.slug || "",
+          logoUrl: item.logoUrl || "",
+        });
+        setBrandErrors({});
+        openFormTab(`#${item.name.slice(0, 20)}`);
+      } else {
+        setEditingSupId(item.id);
+        setSupBaseHash(
+          computeSnapshotHash(item, ["name", "contactInfo", "address"])
+        );
+        setSupValues({
+          name: item.name || "",
+          contactInfo: item.contactInfo || "",
+          address: item.address || "",
+        });
+        setSupErrors({});
+        openFormTab(`#${item.name.slice(0, 20)}`);
+      }
+    },
+    [activeTab, openFormTab, setBrandValues, setCatValues, setSupValues]
+  );
+
+  // Cảnh báo bản ghi tương tự khi gõ
   const similarExistingItems = useMemo(() => {
     if (activeTab === "categories") {
       const q = normalizeSearchText(catValues.name);
@@ -161,7 +256,43 @@ function CategoriesBrands() {
     editingSupId,
   ]);
 
-  // Filtered list
+  const advancedFields = useMemo(() => {
+    if (activeTab === "suppliers") {
+      return [
+        {
+          key: "name",
+          label: "Supplier Name",
+          type: "text",
+          placeholder: "FPT, Digiworld...",
+          getValue: (r) => r.name || "",
+        },
+        {
+          key: "address",
+          label: "Address",
+          type: "text",
+          placeholder: "TP. Hồ Chí Minh, Hà Nội...",
+          getValue: (r) => r.address || "",
+        },
+      ];
+    }
+    return [
+      {
+        key: "name",
+        label: "Name",
+        type: "text",
+        placeholder: "Laptop, ASUS...",
+        getValue: (r) => r.name || "",
+      },
+      {
+        key: "slug",
+        label: "Slug",
+        type: "text",
+        placeholder: "laptop-gaming...",
+        getValue: (r) => r.slug || "",
+      },
+    ];
+  }, [activeTab]);
+
   const filteredList = useMemo(() => {
     const q = normalizeSearchText(searchQuery);
     const source =
@@ -170,43 +301,45 @@ function CategoriesBrands() {
         : activeTab === "brands"
         ? brands
         : suppliers;
-    if (!q) return source;
-    return source.filter(
-      (item) =>
+
+    const base = source.filter((item) => {
+      if (onlyWithProducts && activeTab !== "suppliers") {
+        const cnt =
+          activeTab === "categories"
+            ? productCountByCat[item.id] || 0
+            : productCountByBrand[item.id] || 0;
+        if (cnt <= 0) return false;
+      }
+      if (!q) return true;
+      return (
         normalizeSearchText(item.name).includes(q) ||
         normalizeSearchText(item.slug || "").includes(q) ||
         normalizeSearchText(item.contactInfo || "").includes(q) ||
         normalizeSearchText(item.address || "").includes(q)
-    );
-  }, [activeTab, categories, brands, suppliers, searchQuery]);
+      );
+    });
 
-  // Category Handlers
-  const handleStartEditCategory = (cat) => {
-    setEditingCatId(cat.id);
-    setCatBaseHash(
-      computeSnapshotHash(cat, ["name", "slug"])
-    );
-    setCatValues({ name: cat.name || "", slug: cat.slug || "" });
-    setCatErrors({});
-  };
+    return applyConditions(base, advConditions, advancedFields);
+  }, [
+    activeTab,
+    categories,
+    brands,
+    suppliers,
+    onlyWithProducts,
+    productCountByCat,
+    productCountByBrand,
+    searchQuery,
+    advConditions,
+    advancedFields,
+  ]);
 
-  const handleResetCategory = () => {
-    clearCatDraft(INITIAL_CATEGORY);
-    setEditingCatId(null);
-    setCatBaseHash(null);
-    setCatErrors({});
-  };
-
+  // Submit Handlers
   const submitCategory = async (forceOverwrite = false) => {
     const payload = {
       name: catValues.name.trim(),
       slug: (catValues.slug || slugify(catValues.name)).trim(),
     };
-    const errors = validateCategoryForm(
-      payload,
-      categories,
-      editingCatId
-    );
+    const errors = validateCategoryForm(payload, categories, editingCatId);
     if (Object.keys(errors).length > 0) {
       setCatErrors(errors);
       return;
@@ -232,8 +365,11 @@ function CategoriesBrands() {
         });
         showSuccess(`Đã thêm danh mục "${created.name}".`);
       }
-      handleResetCategory();
+      clearCatDraft(INITIAL_CATEGORY);
+      setEditingCatId(null);
+      setCatBaseHash(null);
       setConflictState(null);
+      closeFormTab();
     } catch (err) {
       if (err.isConflict) {
         setConflictState({
@@ -248,27 +384,6 @@ function CategoriesBrands() {
     } finally {
       setSubmitting(false);
     }
-  };
-
-  // Brand Handlers
-  const handleStartEditBrand = (brand) => {
-    setEditingBrandId(brand.id);
-    setBrandBaseHash(
-      computeSnapshotHash(brand, ["name", "slug", "logoUrl"])
-    );
-    setBrandValues({
-      name: brand.name || "",
-      slug: brand.slug || "",
-      logoUrl: brand.logoUrl || "",
-    });
-    setBrandErrors({});
-  };
-
-  const handleResetBrand = () => {
-    clearBrandDraft(INITIAL_BRAND);
-    setEditingBrandId(null);
-    setBrandBaseHash(null);
-    setBrandErrors({});
   };
 
   const submitBrand = async (forceOverwrite = false) => {
@@ -303,8 +418,11 @@ function CategoriesBrands() {
         });
         showSuccess(`Đã thêm thương hiệu "${created.name}".`);
       }
-      handleResetBrand();
+      clearBrandDraft(INITIAL_BRAND);
+      setEditingBrandId(null);
+      setBrandBaseHash(null);
       setConflictState(null);
+      closeFormTab();
     } catch (err) {
       if (err.isConflict) {
         setConflictState({
@@ -319,27 +437,6 @@ function CategoriesBrands() {
     } finally {
       setSubmitting(false);
     }
-  };
-
-  // Supplier Handlers
-  const handleStartEditSupplier = (sup) => {
-    setEditingSupId(sup.id);
-    setSupBaseHash(
-      computeSnapshotHash(sup, ["name", "contactInfo", "address"])
-    );
-    setSupValues({
-      name: sup.name || "",
-      contactInfo: sup.contactInfo || "",
-      address: sup.address || "",
-    });
-    setSupErrors({});
-  };
-
-  const handleResetSupplier = () => {
-    clearSupDraft(INITIAL_SUPPLIER);
-    setEditingSupId(null);
-    setSupBaseHash(null);
-    setSupErrors({});
   };
 
   const submitSupplier = async (forceOverwrite = false) => {
@@ -374,8 +471,11 @@ function CategoriesBrands() {
         });
         showSuccess(`Đã thêm nhà cung cấp "${created.name}".`);
       }
-      handleResetSupplier();
+      clearSupDraft(INITIAL_SUPPLIER);
+      setEditingSupId(null);
+      setSupBaseHash(null);
       setConflictState(null);
+      closeFormTab();
     } catch (err) {
       if (err.isConflict) {
         setConflictState({
@@ -392,139 +492,283 @@ function CategoriesBrands() {
     }
   };
 
-  const handleDeleteItem = async (item) => {
+  const handleDeleteSelected = async () => {
+    if (selectedIds.length === 0) return;
     const label =
       activeTab === "categories"
         ? "danh mục"
         : activeTab === "brands"
         ? "thương hiệu"
         : "nhà cung cấp";
-    if (!window.confirm(`Bạn có chắc muốn xóa ${label} "${item.name}"?`)) {
+    if (
+      !window.confirm(
+        `Bạn có chắc muốn xóa ${selectedIds.length} ${label} đã chọn?`
+      )
+    ) {
       return;
     }
 
     try {
-      if (activeTab === "categories") {
-        await deleteCategory(item.id);
-        dispatch(removeCategoryLocal(item.id));
-      } else if (activeTab === "brands") {
-        await deleteBrand(item.id);
-        dispatch(removeBrandLocal(item.id));
-      } else {
-        await deleteSupplier(item.id);
-        dispatch(removeSupplierLocal(item.id));
+      for (const id of selectedIds) {
+        if (activeTab === "categories") {
+          await deleteCategory(id);
+          dispatch(removeCategoryLocal(id));
+        } else if (activeTab === "brands") {
+          await deleteBrand(id);
+          dispatch(removeBrandLocal(id));
+        } else {
+          await deleteSupplier(id);
+          dispatch(removeSupplierLocal(id));
+        }
       }
+      setSelectedIds([]);
       broadcastAdminMutation({
-        summary: `Đã xóa ${label} "${item.name}"`,
+        summary: `Đã xóa ${selectedIds.length} ${label}`,
       });
-      showSuccess(`Đã xóa ${label} "${item.name}".`);
+      showSuccess(`Đã xóa ${selectedIds.length} ${label}.`);
     } catch (err) {
       showError(err.message);
     }
   };
 
-  const handleReloadConflict = async () => {
-    if (!conflictState) return;
-    try {
-      if (conflictState.type === "category") {
-        const latest = await getCategoryById(conflictState.id);
-        dispatch(upsertCategory(latest));
-        handleStartEditCategory(latest);
-      } else if (conflictState.type === "brand") {
-        const latest = await getBrandById(conflictState.id);
-        dispatch(upsertBrand(latest));
-        handleStartEditBrand(latest);
-      } else if (conflictState.type === "supplier") {
-        const latest = await getSupplierById(conflictState.id);
-        dispatch(upsertSupplier(latest));
-        handleStartEditSupplier(latest);
-      }
-      setConflictState(null);
-      showSuccess("Đã nạp dữ liệu mới nhất từ máy chủ.");
-    } catch (err) {
-      showError(err.message);
+  const columns = useMemo(() => {
+    if (activeTab === "suppliers") {
+      return [
+        {
+          key: "name",
+          title: "Name",
+          width: "26%",
+          sortValue: (r) => r.name,
+          exportValue: (r) => r.name,
+          render: (r) => (
+            <button
+              type="button"
+              className="text-link"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleOpenEdit(r);
+              }}
+            >
+              {r.name}
+            </button>
+          ),
+        },
+        {
+          key: "contactInfo",
+          title: "Contact Info",
+          width: "28%",
+          sortValue: (r) => r.contactInfo || "",
+          exportValue: (r) => r.contactInfo || "",
+          render: (r) => r.contactInfo || "—",
+        },
+        {
+          key: "address",
+          title: "Address",
+          width: "34%",
+          sortValue: (r) => r.address || "",
+          exportValue: (r) => r.address || "",
+          render: (r) => r.address || "—",
+        },
+        {
+          key: "active",
+          title: "Active",
+          width: "80px",
+          sortable: false,
+          exportValue: () => "yes",
+          render: () => "yes",
+        },
+      ];
     }
-  };
 
-  const handleForceOverwriteConflict = () => {
-    if (!conflictState) return;
-    if (conflictState.type === "category") submitCategory(true);
-    else if (conflictState.type === "brand") submitBrand(true);
-    else if (conflictState.type === "supplier") submitSupplier(true);
-  };
+    return [
+      {
+        key: "name",
+        title: "Name",
+        width: "30%",
+        sortValue: (r) => r.name,
+        exportValue: (r) => r.name,
+        render: (r) => (
+          <button
+            type="button"
+            className="text-link"
+            onClick={(e) => {
+              e.stopPropagation();
+              handleOpenEdit(r);
+            }}
+          >
+            {r.name}
+          </button>
+        ),
+      },
+      {
+        key: "slug",
+        title: "Slug (SEO URL)",
+        width: "28%",
+        sortValue: (r) => r.slug || "",
+        exportValue: (r) => r.slug || "",
+        render: (r) => <span className="mono">{r.slug}</span>,
+      },
+      {
+        key: "productsCount",
+        title: "Products Count",
+        width: "18%",
+        sortValue: (r) =>
+          activeTab === "categories"
+            ? productCountByCat[r.id] || 0
+            : productCountByBrand[r.id] || 0,
+        exportValue: (r) =>
+          activeTab === "categories"
+            ? productCountByCat[r.id] || 0
+            : productCountByBrand[r.id] || 0,
+        render: (r) =>
+          activeTab === "categories"
+            ? productCountByCat[r.id] || 0
+            : productCountByBrand[r.id] || 0,
+      },
+      {
+        key: "active",
+        title: "Active",
+        width: "80px",
+        sortable: false,
+        exportValue: () => "yes",
+        render: () => "yes",
+      },
+    ];
+  }, [activeTab, handleOpenEdit, productCountByBrand, productCountByCat]);
 
   return (
     <div className="cat-brand-page">
       <ConflictModal
         conflict={conflictState}
         onCancel={() => setConflictState(null)}
-        onReloadLatest={handleReloadConflict}
-        onForceOverwrite={handleForceOverwriteConflict}
+        onReloadLatest={async () => {
+          if (!conflictState) return;
+          if (conflictState.type === "category") {
+            const latest = await getCategoryById(conflictState.id);
+            dispatch(upsertCategory(latest));
+            handleOpenEdit(latest);
+          } else if (conflictState.type === "brand") {
+            const latest = await getBrandById(conflictState.id);
+            dispatch(upsertBrand(latest));
+            handleOpenEdit(latest);
+          } else if (conflictState.type === "supplier") {
+            const latest = await getSupplierById(conflictState.id);
+            dispatch(upsertSupplier(latest));
+            handleOpenEdit(latest);
+          }
+          setConflictState(null);
+          showSuccess("Đã nạp dữ liệu mới nhất từ máy chủ.");
+        }}
+        onForceOverwrite={() => {
+          if (!conflictState) return;
+          if (conflictState.type === "category") submitCategory(true);
+          else if (conflictState.type === "brand") submitBrand(true);
+          else if (conflictState.type === "supplier") submitSupplier(true);
+        }}
       />
 
-      <div className="cat-brand-header">
-        <div>
-          <h1>Danh mục, Thương hiệu & Nhà cung cấp</h1>
-          <p>
-            Tự động tạo đường dẫn (slug), gợi ý chống nhập trùng theo thời gian thực và lưu nháp tự động.
-          </p>
-        </div>
-
-        <div className="cat-brand-tabs" role="tablist">
-          <button
-            type="button"
-            className={`cat-brand-tab ${
-              activeTab === "categories" ? "is-active" : ""
-            }`}
-            onClick={() => setActiveTab("categories")}
-          >
-            Danh mục ({categories.length})
-          </button>
-          <button
-            type="button"
-            className={`cat-brand-tab ${
-              activeTab === "brands" ? "is-active" : ""
-            }`}
-            onClick={() => setActiveTab("brands")}
-          >
-            Thương hiệu ({brands.length})
-          </button>
-          <button
-            type="button"
-            className={`cat-brand-tab ${
-              activeTab === "suppliers" ? "is-active" : ""
-            }`}
-            onClick={() => setActiveTab("suppliers")}
-          >
-            Nhà cung cấp ({suppliers.length})
-          </button>
-        </div>
+      {/* Thanh chuyển nhanh giữa Danh mục / Thương hiệu / Nhà cung cấp */}
+      <div className="section-switch">
+        <button
+          type="button"
+          className={`sec-btn ${
+            activeTab === "categories" ? "is-active" : ""
+          }`}
+          onClick={() => handleSwitchSection("categories")}
+        >
+          Categories ({categories.length})
+        </button>
+        <button
+          type="button"
+          className={`sec-btn ${activeTab === "brands" ? "is-active" : ""}`}
+          onClick={() => handleSwitchSection("brands")}
+        >
+          Brands ({brands.length})
+        </button>
+        <button
+          type="button"
+          className={`sec-btn ${
+            activeTab === "suppliers" ? "is-active" : ""
+          }`}
+          onClick={() => handleSwitchSection("suppliers")}
+        >
+          Suppliers ({suppliers.length})
+        </button>
       </div>
 
-      <div className="cat-brand-grid">
-        {/* Left Column: 1-Step Form */}
-        <section className="cat-brand-form-card">
+      {/* CHẾ ĐỘ 1: TAB DANH SÁCH CHÍNH */}
+      {!isFormTabActive && (
+        <>
+          <FilterBar
+            searchLabel="Search in Name, Slug, Contact columns"
+            searchPlaceholder="Search"
+            searchValue={searchQuery}
+            onSearchChange={setSearchQuery}
+            toggleLabel={
+              activeTab === "suppliers" ? undefined : "Only With Products (> 0)"
+            }
+            toggleChecked={onlyWithProducts}
+            onToggleChange={
+              activeTab === "suppliers" ? undefined : setOnlyWithProducts
+            }
+            advancedFields={advancedFields}
+            conditions={advConditions}
+            onConditionChange={(key, nextVal) =>
+              setAdvConditions((prev) => ({ ...prev, [key]: nextVal }))
+            }
+            onClearConditions={() => setAdvConditions({})}
+            onClearAll={() => {
+              setSearchQuery("");
+              setOnlyWithProducts(false);
+              setAdvConditions({});
+            }}
+          />
+
+          <DataTable
+            columns={columns}
+            rows={filteredList}
+            selectedIds={selectedIds}
+            onSelectionChange={setSelectedIds}
+            onAdd={handleOpenCreate}
+            onEditSelected={() => {
+              const found = filteredList.find((x) => x.id === selectedIds[0]);
+              if (found) handleOpenEdit(found);
+            }}
+            onDeleteSelected={handleDeleteSelected}
+            onViewSelected={() => {
+              const found = filteredList.find((x) => x.id === selectedIds[0]);
+              if (found) handleOpenEdit(found);
+            }}
+            onExportCsv={() =>
+              exportRowsToCsv(`ptech_${activeTab}`, columns, filteredList)
+            }
+          />
+        </>
+      )}
+
+      {/* CHẾ ĐỘ 2: TAB MỚI KHI THÊM / SỬA */}
+      {isFormTabActive && (
+        <div className="form-tab-sheet">
           {activeTab === "categories" && (
             <>
-              <div className="cat-brand-form-card__head">
-                <h2>
-                  {editingCatId ? "Cập nhật Danh mục" : "Thêm Danh mục mới"}
-                </h2>
-                {editingCatId && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={handleResetCategory}
-                  >
-                    + Chuyển sang tạo mới
-                  </Button>
-                )}
+              <div className="form-tab-head">
+                <div>
+                  <h2>
+                    {editingCatId
+                      ? `Edit Category: ${catValues.name}`
+                      : "Create New Category"}
+                  </h2>
+                  <p>Tự động chuyển tên tiếng Việt thành đường dẫn Slug chuẩn SEO.</p>
+                </div>
+                <Button size="sm" variant="ghost" onClick={closeFormTab}>
+                  ← Quay lại danh sách
+                </Button>
               </div>
 
               <DraftBanner
                 hasDraft={hasCatDraft}
                 draftSavedAt={catDraftSavedAt}
-                onClearDraft={handleResetCategory}
+                onClearDraft={() => clearCatDraft(INITIAL_CATEGORY)}
               />
 
               <form
@@ -532,49 +776,49 @@ function CategoriesBrands() {
                   e.preventDefault();
                   submitCategory(false);
                 }}
-                className="cat-brand-form"
+                className="form-grid"
                 noValidate
               >
-                <TextField
-                  name="name"
-                  label="Tên danh mục"
-                  placeholder="VD: Laptop Gaming, Linh kiện PC..."
-                  value={catValues.name}
-                  onChange={(e) => {
-                    const name = e.target.value;
-                    setCatValues((prev) => ({
-                      ...prev,
-                      name,
-                      slug: slugify(name),
-                    }));
-                    setCatErrors({});
-                  }}
-                  error={catErrors.name}
-                  required
-                />
+                <div className="form-row-2">
+                  <TextField
+                    name="name"
+                    label="Category Name"
+                    placeholder="VD: Laptop Gaming, Linh kiện PC..."
+                    value={catValues.name}
+                    onChange={(e) => {
+                      const name = e.target.value;
+                      setCatValues((prev) => ({
+                        ...prev,
+                        name,
+                        slug: slugify(name),
+                      }));
+                      setCatErrors({});
+                    }}
+                    error={catErrors.name}
+                    required
+                  />
 
-                <TextField
-                  name="slug"
-                  label="Đường dẫn tĩnh (Slug tự điền)"
-                  placeholder="vd: laptop-gaming"
-                  value={catValues.slug}
-                  onChange={(e) => {
-                    setCatValues((prev) => ({
-                      ...prev,
-                      slug: slugify(e.target.value),
-                    }));
-                    setCatErrors({});
-                  }}
-                  error={catErrors.slug}
-                  hint="Tự động chuyển tiếng Việt có dấu thành slug chuẩn SEO."
-                  required
-                />
+                  <TextField
+                    name="slug"
+                    label="Slug (Auto-generated)"
+                    placeholder="laptop-gaming"
+                    value={catValues.slug}
+                    onChange={(e) => {
+                      setCatValues((prev) => ({
+                        ...prev,
+                        slug: slugify(e.target.value),
+                      }));
+                      setCatErrors({});
+                    }}
+                    error={catErrors.slug}
+                    required
+                  />
+                </div>
 
                 {similarExistingItems.length > 0 && (
                   <div className="duplicate-guard-box">
                     <strong>
-                      Cảnh báo tránh nhập trùng ({similarExistingItems.length}{" "}
-                      danh mục tương tự đã có):
+                      Cảnh báo tránh nhập trùng ({similarExistingItems.length} danh mục tương tự):
                     </strong>
                     <ul>
                       {similarExistingItems.map((c) => (
@@ -584,7 +828,8 @@ function CategoriesBrands() {
                           </span>
                           <button
                             type="button"
-                            onClick={() => handleStartEditCategory(c)}
+                            className="text-link"
+                            onClick={() => handleOpenEdit(c)}
                           >
                             Sửa mục này
                           </button>
@@ -594,20 +839,12 @@ function CategoriesBrands() {
                   </div>
                 )}
 
-                <div className="cat-brand-form__actions">
-                  {editingCatId && (
-                    <Button variant="outline" onClick={handleResetCategory}>
-                      Hủy sửa
-                    </Button>
-                  )}
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    loading={submitting}
-                    fullWidth={!editingCatId}
-                  >
-                    <IconPlus size={16} />
-                    {editingCatId ? "Lưu thay đổi" : "Tạo danh mục"}
+                <div className="form-actions">
+                  <Button type="submit" variant="primary" loading={submitting}>
+                    {editingCatId ? "SAVE CATEGORY" : "CREATE CATEGORY"}
+                  </Button>
+                  <Button variant="outline" onClick={closeFormTab}>
+                    CANCEL
                   </Button>
                 </div>
               </form>
@@ -616,23 +853,24 @@ function CategoriesBrands() {
 
           {activeTab === "brands" && (
             <>
-              <div className="cat-brand-form-card__head">
-                <h2>
-                  {editingBrandId
-                    ? "Cập nhật Thương hiệu"
-                    : "Thêm Thương hiệu mới"}
-                </h2>
-                {editingBrandId && (
-                  <Button size="sm" variant="ghost" onClick={handleResetBrand}>
-                    + Chuyển sang tạo mới
-                  </Button>
-                )}
+              <div className="form-tab-head">
+                <div>
+                  <h2>
+                    {editingBrandId
+                      ? `Edit Brand: ${brandValues.name}`
+                      : "Create New Brand"}
+                  </h2>
+                  <p>Tự động điền Slug và kiểm tra trùng tên hãng tức thì.</p>
+                </div>
+                <Button size="sm" variant="ghost" onClick={closeFormTab}>
+                  ← Quay lại danh sách
+                </Button>
               </div>
 
               <DraftBanner
                 hasDraft={hasBrandDraft}
                 draftSavedAt={brandDraftSavedAt}
-                onClearDraft={handleResetBrand}
+                onClearDraft={() => clearBrandDraft(INITIAL_BRAND)}
               />
 
               <form
@@ -640,46 +878,48 @@ function CategoriesBrands() {
                   e.preventDefault();
                   submitBrand(false);
                 }}
-                className="cat-brand-form"
+                className="form-grid"
                 noValidate
               >
-                <TextField
-                  name="name"
-                  label="Tên thương hiệu (Hãng)"
-                  placeholder="VD: ASUS, Apple, MSI, Kingston..."
-                  value={brandValues.name}
-                  onChange={(e) => {
-                    const name = e.target.value;
-                    setBrandValues((prev) => ({
-                      ...prev,
-                      name,
-                      slug: slugify(name),
-                    }));
-                    setBrandErrors({});
-                  }}
-                  error={brandErrors.name}
-                  required
-                />
+                <div className="form-row-2">
+                  <TextField
+                    name="name"
+                    label="Brand Name"
+                    placeholder="VD: ASUS, Apple, MSI..."
+                    value={brandValues.name}
+                    onChange={(e) => {
+                      const name = e.target.value;
+                      setBrandValues((prev) => ({
+                        ...prev,
+                        name,
+                        slug: slugify(name),
+                      }));
+                      setBrandErrors({});
+                    }}
+                    error={brandErrors.name}
+                    required
+                  />
 
-                <TextField
-                  name="slug"
-                  label="Slug thương hiệu (Tự điền)"
-                  placeholder="vd: asus"
-                  value={brandValues.slug}
-                  onChange={(e) => {
-                    setBrandValues((prev) => ({
-                      ...prev,
-                      slug: slugify(e.target.value),
-                    }));
-                    setBrandErrors({});
-                  }}
-                  error={brandErrors.slug}
-                  required
-                />
+                  <TextField
+                    name="slug"
+                    label="Slug (Auto-generated)"
+                    placeholder="asus"
+                    value={brandValues.slug}
+                    onChange={(e) => {
+                      setBrandValues((prev) => ({
+                        ...prev,
+                        slug: slugify(e.target.value),
+                      }));
+                      setBrandErrors({});
+                    }}
+                    error={brandErrors.slug}
+                    required
+                  />
+                </div>
 
                 <TextField
                   name="logoUrl"
-                  label="URL Logo thương hiệu (Tùy chọn)"
+                  label="Logo URL (Optional)"
                   placeholder="https://..."
                   value={brandValues.logoUrl}
                   onChange={(e) =>
@@ -692,9 +932,7 @@ function CategoriesBrands() {
 
                 {similarExistingItems.length > 0 && (
                   <div className="duplicate-guard-box">
-                    <strong>
-                      Thương hiệu tương tự đã tồn tại (tránh nhập trùng):
-                    </strong>
+                    <strong>Thương hiệu tương tự đã tồn tại:</strong>
                     <ul>
                       {similarExistingItems.map((b) => (
                         <li key={b.id}>
@@ -703,7 +941,8 @@ function CategoriesBrands() {
                           </span>
                           <button
                             type="button"
-                            onClick={() => handleStartEditBrand(b)}
+                            className="text-link"
+                            onClick={() => handleOpenEdit(b)}
                           >
                             Sửa hãng này
                           </button>
@@ -713,20 +952,12 @@ function CategoriesBrands() {
                   </div>
                 )}
 
-                <div className="cat-brand-form__actions">
-                  {editingBrandId && (
-                    <Button variant="outline" onClick={handleResetBrand}>
-                      Hủy sửa
-                    </Button>
-                  )}
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    loading={submitting}
-                    fullWidth={!editingBrandId}
-                  >
-                    <IconPlus size={16} />
-                    {editingBrandId ? "Lưu thay đổi" : "Tạo thương hiệu"}
+                <div className="form-actions">
+                  <Button type="submit" variant="primary" loading={submitting}>
+                    {editingBrandId ? "SAVE BRAND" : "CREATE BRAND"}
+                  </Button>
+                  <Button variant="outline" onClick={closeFormTab}>
+                    CANCEL
                   </Button>
                 </div>
               </form>
@@ -735,27 +966,24 @@ function CategoriesBrands() {
 
           {activeTab === "suppliers" && (
             <>
-              <div className="cat-brand-form-card__head">
-                <h2>
-                  {editingSupId
-                    ? "Cập nhật Nhà cung cấp"
-                    : "Thêm Nhà cung cấp mới"}
-                </h2>
-                {editingSupId && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    onClick={handleResetSupplier}
-                  >
-                    + Chuyển sang tạo mới
-                  </Button>
-                )}
+              <div className="form-tab-head">
+                <div>
+                  <h2>
+                    {editingSupId
+                      ? `Edit Supplier: ${supValues.name}`
+                      : "Create New Supplier"}
+                  </h2>
+                  <p>Quản lý thông tin nhà phân phối và liên hệ nhập kho.</p>
+                </div>
+                <Button size="sm" variant="ghost" onClick={closeFormTab}>
+                  ← Quay lại danh sách
+                </Button>
               </div>
 
               <DraftBanner
                 hasDraft={hasSupDraft}
                 draftSavedAt={supDraftSavedAt}
-                onClearDraft={handleResetSupplier}
+                onClearDraft={() => clearSupDraft(INITIAL_SUPPLIER)}
               />
 
               <form
@@ -763,39 +991,44 @@ function CategoriesBrands() {
                   e.preventDefault();
                   submitSupplier(false);
                 }}
-                className="cat-brand-form"
+                className="form-grid"
                 noValidate
               >
-                <TextField
-                  name="name"
-                  label="Tên nhà cung cấp / Nhà phân phối"
-                  placeholder="VD: Digiworld, Synnex FPT, Viễn Sơn..."
-                  value={supValues.name}
-                  onChange={(e) => {
-                    setSupValues((prev) => ({ ...prev, name: e.target.value }));
-                    setSupErrors({});
-                  }}
-                  error={supErrors.name}
-                  required
-                />
+                <div className="form-row-2">
+                  <TextField
+                    name="name"
+                    label="Supplier Name"
+                    placeholder="VD: Synnex FPT, Digiworld..."
+                    value={supValues.name}
+                    onChange={(e) => {
+                      setSupValues((prev) => ({
+                        ...prev,
+                        name: e.target.value,
+                      }));
+                      setSupErrors({});
+                    }}
+                    error={supErrors.name}
+                    required
+                  />
 
-                <TextField
-                  name="contactInfo"
-                  label="Thông tin liên hệ (SĐT / Email)"
-                  placeholder="VD: 0909 123 456 - sales@fpt.com.vn"
-                  value={supValues.contactInfo}
-                  onChange={(e) =>
-                    setSupValues((prev) => ({
-                      ...prev,
-                      contactInfo: e.target.value,
-                    }))
-                  }
-                />
+                  <TextField
+                    name="contactInfo"
+                    label="Contact Info (Phone / Email)"
+                    placeholder="0909 123 456 - sales@fpt.com.vn"
+                    value={supValues.contactInfo}
+                    onChange={(e) =>
+                      setSupValues((prev) => ({
+                        ...prev,
+                        contactInfo: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
 
                 <TextField
                   name="address"
-                  label="Địa chỉ kho / Văn phòng"
-                  placeholder="VD: Quận 7, TP. Hồ Chí Minh"
+                  label="Warehouse / Office Address"
+                  placeholder="Quận 7, TP. Hồ Chí Minh"
                   value={supValues.address}
                   onChange={(e) =>
                     setSupValues((prev) => ({
@@ -803,22 +1036,19 @@ function CategoriesBrands() {
                       address: e.target.value,
                     }))
                   }
-                  multiline
-                  rows={2}
                 />
 
                 {similarExistingItems.length > 0 && (
                   <div className="duplicate-guard-box">
-                    <strong>
-                      Nhà cung cấp tương tự đã tồn tại (tránh nhập trùng):
-                    </strong>
+                    <strong>Nhà cung cấp tương tự đã tồn tại:</strong>
                     <ul>
                       {similarExistingItems.map((s) => (
                         <li key={s.id}>
                           <span>{s.name}</span>
                           <button
                             type="button"
-                            onClick={() => handleStartEditSupplier(s)}
+                            className="text-link"
+                            onClick={() => handleOpenEdit(s)}
                           >
                             Sửa NCC này
                           </button>
@@ -828,125 +1058,19 @@ function CategoriesBrands() {
                   </div>
                 )}
 
-                <div className="cat-brand-form__actions">
-                  {editingSupId && (
-                    <Button variant="outline" onClick={handleResetSupplier}>
-                      Hủy sửa
-                    </Button>
-                  )}
-                  <Button
-                    type="submit"
-                    variant="primary"
-                    loading={submitting}
-                    fullWidth={!editingSupId}
-                  >
-                    <IconPlus size={16} />
-                    {editingSupId ? "Lưu thay đổi" : "Tạo nhà cung cấp"}
+                <div className="form-actions">
+                  <Button type="submit" variant="primary" loading={submitting}>
+                    {editingSupId ? "SAVE SUPPLIER" : "CREATE SUPPLIER"}
+                  </Button>
+                  <Button variant="outline" onClick={closeFormTab}>
+                    CANCEL
                   </Button>
                 </div>
               </form>
             </>
           )}
-        </section>
-
-        {/* Right Column: Instant Filterable List */}
-        <section className="cat-brand-list-card">
-          <div className="cat-brand-list-card__top">
-            <div className="cat-brand-search">
-              <IconSearch size={17} />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm nhanh theo tên, slug, SĐT (hỗ trợ gõ không dấu)..."
-              />
-            </div>
-            <span className="cat-brand-count">
-              Hiển thị <strong>{filteredList.length}</strong> bản ghi
-            </span>
-          </div>
-
-          {filteredList.length === 0 ? (
-            <div className="cat-brand-empty">
-              Không tìm thấy dữ liệu phù hợp với từ khóa "{searchQuery}".
-            </div>
-          ) : (
-            <div className="cat-brand-table-wrap">
-              <table className="cat-brand-table">
-                <thead>
-                  <tr>
-                    <th>Tên</th>
-                    <th>
-                      {activeTab === "suppliers"
-                        ? "Liên hệ / Địa chỉ"
-                        : "Đường dẫn (Slug)"}
-                    </th>
-                    <th style={{ width: 120, textAlign: "right" }}>Thao tác</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filteredList.map((item) => (
-                    <tr key={item.id}>
-                      <td>
-                        <div className="cat-brand-name-cell">
-                          {activeTab === "brands" && item.logoUrl && (
-                            <img
-                              src={item.logoUrl}
-                              alt={item.name}
-                              className="brand-mini-logo"
-                              onError={(e) => {
-                                e.currentTarget.style.display = "none";
-                              }}
-                            />
-                          )}
-                          <strong>{item.name}</strong>
-                        </div>
-                      </td>
-                      <td>
-                        {activeTab === "suppliers" ? (
-                          <div className="supplier-sub-info">
-                            <span>{item.contactInfo || "Chưa có SĐT"}</span>
-                            {item.address && <small>{item.address}</small>}
-                          </div>
-                        ) : (
-                          <code className="slug-pill">{item.slug}</code>
-                        )}
-                      </td>
-                      <td>
-                        <div className="row-actions">
-                          <button
-                            type="button"
-                            className="row-action-btn"
-                            title="Chỉnh sửa"
-                            onClick={() => {
-                              if (activeTab === "categories")
-                                handleStartEditCategory(item);
-                              else if (activeTab === "brands")
-                                handleStartEditBrand(item);
-                              else handleStartEditSupplier(item);
-                            }}
-                          >
-                            <IconEdit size={15} />
-                            <span>Sửa</span>
-                          </button>
-                          <button
-                            type="button"
-                            className="row-action-btn is-danger"
-                            title="Xóa"
-                            onClick={() => handleDeleteItem(item)}
-                          >
-                            <IconTrash size={15} />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </section>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

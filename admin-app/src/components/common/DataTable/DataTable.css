@@ -1,0 +1,245 @@
+.dt-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dt-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 0 4px;
+}
+
+.dt-tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.dt-tool-btn {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--c-border);
+  background: #ffffff;
+  color: var(--c-navy);
+  border-radius: var(--radius);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+.dt-tool-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.dt-tool-btn:hover:not(:disabled),
+.dt-tool-btn.is-active:not(:disabled) {
+  background: var(--c-navy);
+  border-color: var(--c-navy);
+  color: #ffffff;
+}
+
+/* Tooltip nền tối phía trên nút công cụ */
+.dt-tool-btn[data-tooltip]:hover::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #555555;
+  color: #ffffff;
+  font-size: 12px;
+  padding: 3px 8px;
+  border-radius: 2px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 60;
+}
+
+.dt-tool-btn[data-tooltip]:hover::before {
+  content: "";
+  position: absolute;
+  bottom: calc(100% + 2px);
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 4px solid transparent;
+  border-right: 4px solid transparent;
+  border-top: 4px solid #555555;
+  pointer-events: none;
+  z-index: 60;
+}
+
+.dt-pager {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--c-text-sub);
+}
+
+.dt-pager__arrows {
+  display: inline-flex;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.dt-pager__arrows button {
+  width: 26px;
+  height: 26px;
+  border: none;
+  background: #ffffff;
+  color: var(--c-text-sub);
+  cursor: pointer;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.dt-pager__arrows button + button {
+  border-left: 1px solid var(--c-border);
+}
+
+.dt-pager__arrows button:hover:not(:disabled) {
+  background: #f0f0f0;
+  color: var(--c-text);
+}
+
+.dt-pager__arrows button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.dt-pager__size {
+  height: 28px;
+  border: 1px solid var(--c-border);
+  background: #ffffff;
+  font-size: 13px;
+  color: var(--c-text-sub);
+  padding: 0 6px;
+}
+
+/* Bảng dữ liệu */
+.dt-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--c-border);
+  background: #ffffff;
+}
+
+.dt-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+
+.dt-table thead tr {
+  background: var(--c-th);
+  border-bottom: 1px solid var(--c-border);
+}
+
+.dt-table th {
+  text-align: left;
+  font-weight: 500;
+  font-size: 13.5px;
+  color: var(--c-text);
+  padding: 8px 12px;
+  user-select: none;
+  position: relative;
+}
+
+.dt-table th + th::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 22%;
+  bottom: 22%;
+  width: 1px;
+  background: #cccccc;
+}
+
+.dt-table th.is-sortable {
+  cursor: pointer;
+}
+
+.dt-th-check,
+.dt-td-check {
+  width: 38px;
+  text-align: center !important;
+  padding: 7px 6px !important;
+}
+
+.dt-th-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.dt-sort-icons {
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 0.75;
+  font-size: 8px;
+  color: #b5b5b5;
+}
+
+.dt-sort-icons i {
+  font-style: normal;
+}
+
+.dt-sort-icons.is-asc i:first-child,
+.dt-sort-icons.is-desc i:last-child {
+  color: var(--c-crimson);
+}
+
+.dt-table tbody tr {
+  border-bottom: 1px solid var(--c-border-light);
+  transition: background 0.08s ease;
+}
+
+.dt-table tbody td {
+  padding: 8px 12px;
+  font-size: 13.5px;
+  color: var(--c-text);
+  vertical-align: middle;
+}
+
+.dt-table tbody tr td:first-child {
+  border-left: 3px solid transparent;
+}
+
+.dt-table tbody tr:hover {
+  background: var(--c-row-hover);
+}
+
+.dt-table tbody tr:hover td:first-child,
+.dt-table tbody tr.is-focused td:first-child {
+  border-left-color: var(--c-crimson);
+}
+
+.dt-table tbody tr.is-selected {
+  background: var(--c-row-selected);
+}
+
+.dt-empty {
+  text-align: center;
+  padding: 28px 12px !important;
+  color: var(--c-text-muted) !important;
+  font-size: 13.5px;
+}
+
+.dt-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 4px;
+}
+
+.dt-footer .dt-pager {
+  width: 100%;
+  justify-content: space-between;
+}
