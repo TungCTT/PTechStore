@@ -11,6 +11,7 @@ import com.ptechstore.backend_service.exception.AppException;
 import com.ptechstore.backend_service.exception.ErrorCode;
 import com.ptechstore.backend_service.model.Role;
 import com.ptechstore.backend_service.model.User;
+import com.ptechstore.backend_service.producer.EmailProducer;
 import com.ptechstore.backend_service.repository.RoleRepository;
 import com.ptechstore.backend_service.repository.UserRepository;
 import com.ptechstore.backend_service.repository.UserTierRepository;
@@ -36,6 +37,7 @@ public class UserService implements IUserService {
     RoleRepository roleRepository;
     UserTierRepository userTierRepository;
     PasswordEncoder passwordEncoder;
+    EmailProducer emailProducer;
 
     @Override
     public UserResponse createUser(UserCreationRequest request) {
@@ -56,7 +58,10 @@ public class UserService implements IUserService {
         roleRepository.findByName(PredefinedRole.USER_ROLE).ifPresent(roles::add);
         user.setRoles(roles);
 
-        return toResponse(userRepository.save(user));
+        User savedUser = userRepository.save(user);
+        emailProducer.sendWelcomeEmailEvent(savedUser.getEmail(), savedUser.getFullName());
+
+        return toResponse(savedUser);
     }
 
     @Override
