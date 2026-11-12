@@ -15,6 +15,7 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @RestController
@@ -47,6 +48,22 @@ public class ProductController {
             @PageableDefault(size = 20) Pageable pageable) {
         return ApiResponse.<Page<ProductResponse>>builder()
                 .result(productService.search(keyword, categoryId, brandId, pageable))
+                .build();
+    }
+
+    @GetMapping("/filter-price")
+    ApiResponse<Page<ProductResponse>> filterByPrice(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String categoryId,
+            @RequestParam(required = false) String brandId,
+            @RequestParam(required = false) BigDecimal minPrice,
+            @RequestParam(required = false) BigDecimal maxPrice,
+            @RequestParam(defaultValue = "asc") String sortDir,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ApiResponse.<Page<ProductResponse>>builder()
+                .result(productService.filterByPrice(
+                        keyword, categoryId, brandId, minPrice, maxPrice, sortDir, page, size))
                 .build();
     }
 
