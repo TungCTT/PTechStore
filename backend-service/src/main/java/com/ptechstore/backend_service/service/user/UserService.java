@@ -104,6 +104,33 @@ public class UserService implements IUserService {
     }
 
     @Override
+    public UserResponse updateMyInfo(UserUpdateRequest request) {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+
+        if (StringUtils.hasText(request.getFullName()))
+            user.setFullName(request.getFullName());
+
+        if (StringUtils.hasText(request.getPhone())) {
+            if (userRepository.existsByPhoneAndIdNot(request.getPhone(), user.getId()))
+                throw new AppException(ErrorCode.PHONE_EXISTED);
+            user.setPhone(request.getPhone());
+        }
+
+        if (StringUtils.hasText(request.getAvatarUrl()))
+            user.setAvatarUrl(request.getAvatarUrl());
+
+        if (StringUtils.hasText(request.getPassword()))
+            user.setPassword(passwordEncoder.encode(request.getPassword()));
+
+        var userResponse = toResponse(userRepository.save(user));
+        userResponse.setNoPassword(!StringUtils.hasText(user.getPassword()));
+        return userResponse;
+    }
+
+    @Override
     public UserResponse updateUser(String id, UserUpdateRequest request) {
         User user = findUser(id);
 

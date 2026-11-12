@@ -31,6 +31,18 @@ public class SecurityConfig {
             "/auth/outbound/authentication"
     };
 
+    private final String[] PUBLIC_GET_ENDPOINTS = {
+            "/payments/vn-pay-callback",
+            "/products/**",
+            "/categories/**",
+            "/brands/**",
+            "/product-variants/**",
+            "/product-images/**",
+            "/product-specifications/**",
+            "/variant-attributes/**",
+            "/promotions/active"
+    };
+
     @Autowired
     private CustomJwtDecoder customJwtDecoder;
 
@@ -41,7 +53,7 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(request -> request
                         .requestMatchers(HttpMethod.POST, PUBLIC_ENDPOINTS).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/payments/vn-pay-callback").permitAll()
+                        .requestMatchers(HttpMethod.GET, PUBLIC_GET_ENDPOINTS).permitAll()
                         .anyRequest().authenticated()
                 )
                 .oauth2ResourceServer(oauth2 -> oauth2
@@ -61,7 +73,7 @@ public class SecurityConfig {
         config.setAllowCredentials(true);
         config.setAllowedOrigins(List.of("http://localhost:3000"));
         config.setAllowedHeaders(List.of("*"));
-        config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+        config.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);
