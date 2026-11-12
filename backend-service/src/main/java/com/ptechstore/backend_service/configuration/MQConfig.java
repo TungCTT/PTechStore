@@ -3,7 +3,9 @@ package com.ptechstore.backend_service.configuration;
 import org.springframework.amqp.core.AmqpTemplate;
 import org.springframework.amqp.core.Binding;
 import org.springframework.amqp.core.BindingBuilder;
+import org.springframework.amqp.core.Declarables;
 import org.springframework.amqp.core.Queue;
+import org.springframework.amqp.core.QueueBuilder;
 import org.springframework.amqp.core.TopicExchange;
 import org.springframework.amqp.rabbit.connection.ConnectionFactory;
 import org.springframework.amqp.rabbit.core.RabbitTemplate;
@@ -15,26 +17,36 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class MQConfig {
 
-    public static final String QUEUE = "message_queue";
-    public static final String EXCHANGE = "message_exchange";
-    public static final String ROUTING_KEY = "message_routingKey";
+    public static final String EXCHANGE = "ptech.exchange";
+
+    public static final String EMAIL_QUEUE = "email.send.queue";
+    public static final String EMAIL_ROUTING_KEY = "email.send";
 
     @Bean
-    public Queue queue() {
-        return new Queue(QUEUE);
+    public TopicExchange appExchange() {
+        return new TopicExchange(EXCHANGE, true, false);
     }
 
     @Bean
-    public TopicExchange exchange() {
-        return new TopicExchange(EXCHANGE);
+    public Queue emailSendQueue() {
+        return QueueBuilder.durable(EMAIL_QUEUE).build();
     }
 
     @Bean
-    public Binding binding(Queue queue, TopicExchange exchange) {
+    public Binding bindEmailSend() {
         return BindingBuilder
-                .bind(queue)
-                .to(exchange)
-                .with(ROUTING_KEY);
+                .bind(emailSendQueue())
+                .to(appExchange())
+                .with(EMAIL_ROUTING_KEY);
+    }
+
+    @Bean
+    public Declarables declarables() {
+        return new Declarables(
+                appExchange(),
+                emailSendQueue(),
+                bindEmailSend()
+        );
     }
 
     @Bean
