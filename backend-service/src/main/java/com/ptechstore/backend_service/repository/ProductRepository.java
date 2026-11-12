@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.util.Optional;
 import java.util.List;
 
@@ -27,7 +28,7 @@ public interface ProductRepository extends JpaRepository<Product, String> {
     @Query("""
             select p from Product p
             where p.status = :status
-              and (:keyword is null or lower(p.name) like lower(concat('%', :keyword, '%')))
+              and lower(p.name) like :keyword
               and (:categoryId is null or p.category.id = :categoryId)
               and (:brandId is null or p.brand.id = :brandId)
             """)
@@ -36,4 +37,52 @@ public interface ProductRepository extends JpaRepository<Product, String> {
                          @Param("categoryId") String categoryId,
                          @Param("brandId") String brandId,
                          Pageable pageable);
+
+    @Query("""
+            select p from Product p
+            where p.status = :status
+              and lower(p.name) like :keyword
+              and (:categoryId is null or p.category.id = :categoryId)
+              and (:brandId is null or p.brand.id = :brandId)
+              and (:minPrice is null or exists (
+                    select 1 from ProductVariant pvMin
+                    where pvMin.product = p and pvMin.price >= :minPrice
+              ))
+              and (:maxPrice is null or exists (
+                    select 1 from ProductVariant pvMax
+                    where pvMax.product = p and pvMax.price <= :maxPrice
+              ))
+            order by (select coalesce(min(pv.price), 0) from ProductVariant pv where pv.product = p) asc
+            """)
+    Page<Product> filterByPriceAsc(@Param("status") ProductStatus status,
+                                   @Param("keyword") String keyword,
+                                   @Param("categoryId") String categoryId,
+                                   @Param("brandId") String brandId,
+                                   @Param("minPrice") BigDecimal minPrice,
+                                   @Param("maxPrice") BigDecimal maxPrice,
+                                   Pageable pageable);
+
+    @Query("""
+            select p from Product p
+            where p.status = :status
+              and lower(p.name) like :keyword
+              and (:categoryId is null or p.category.id = :categoryId)
+              and (:brandId is null or p.brand.id = :brandId)
+              and (:minPrice is null or exists (
+                    select 1 from ProductVariant pvMin
+                    where pvMin.product = p and pvMin.price >= :minPrice
+              ))
+              and (:maxPrice is null or exists (
+                    select 1 from ProductVariant pvMax
+                    where pvMax.product = p and pvMax.price <= :maxPrice
+              ))
+            order by (select coalesce(min(pv.price), 0) from ProductVariant pv where pv.product = p) desc
+            """)
+    Page<Product> filterByPriceDesc(@Param("status") ProductStatus status,
+                                    @Param("keyword") String keyword,
+                                    @Param("categoryId") String categoryId,
+                                    @Param("brandId") String brandId,
+                                    @Param("minPrice") BigDecimal minPrice,
+                                    @Param("maxPrice") BigDecimal maxPrice,
+                                    Pageable pageable);
 }
