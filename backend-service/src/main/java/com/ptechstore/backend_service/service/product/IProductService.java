@@ -6,6 +6,7 @@ import com.ptechstore.backend_service.dto.response.ProductResponse;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 public interface IProductService {
@@ -17,6 +18,16 @@ public interface IProductService {
             String categoryId,
             String brandId,
             Pageable pageable
+    );
+    Page<ProductResponse> filterByPrice(
+            String keyword,
+            String categoryId,
+            String brandId,
+            BigDecimal minPrice,
+            BigDecimal maxPrice,
+            String sortDir,
+            int page,
+            int size
     );
     ProductResponse update(String id, ProductUpdateRequest request);
     void delete(String id);

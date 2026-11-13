@@ -52,6 +52,13 @@ public class UserController {
                 .build();
     }
 
+    @PutMapping("/update/my-info")
+    ApiResponse<UserResponse> updateMyInfo(@RequestBody @Valid UserUpdateRequest request) {
+        return ApiResponse.<UserResponse>builder()
+                .result(userService.updateMyInfo(request))
+                .build();
+    }
+
     @GetMapping("/{userId}")
     @PreAuthorize("hasRole('ADMIN')")
     ApiResponse<UserResponse> getUser(@PathVariable String userId) {

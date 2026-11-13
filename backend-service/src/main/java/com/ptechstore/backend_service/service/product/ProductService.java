@@ -1,6 +1,7 @@
 package com.ptechstore.backend_service.service.product;
 
 import com.ptechstore.backend_service.common.type.ProductStatus;
+import com.ptechstore.backend_service.configuration.CacheConfig;
 import com.ptechstore.backend_service.dto.request.ProductCreationRequest;
 import com.ptechstore.backend_service.dto.request.ProductUpdateRequest;
 import com.ptechstore.backend_service.dto.response.BrandResponse;
@@ -25,11 +26,15 @@ import com.ptechstore.backend_service.service.promotion.IPromotionService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -47,6 +52,7 @@ public class ProductService implements IProductService {
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
     public ProductResponse create(ProductCreationRequest request) {
         if (productRepository.existsByName(request.getName()))
             throw new AppException(ErrorCode.PRODUCT_EXISTED);
@@ -61,27 +67,65 @@ public class ProductService implements IProductService {
     }
 
     @Override
+    @Cacheable(cacheNames = CacheConfig.PRODUCTS, key = "#id")
     public ProductResponse getById(String id) {
         return toResponse(findActiveProduct(id));
     }
 
     @Override
+    @Cacheable(cacheNames = CacheConfig.PRODUCTS, key = "'all'")
     public List<ProductResponse> getAll() {
         return productRepository.findAllByStatus(ProductStatus.ACTIVE)
                 .stream().map(this::toResponse).toList();
     }
 
     @Override
+    @Transactional(readOnly = true)
     public Page<ProductResponse> search(String keyword, String categoryId,
                                         String brandId, Pageable pageable) {
-        String normalizedKeyword = keyword == null || keyword.isBlank() ? null : keyword.trim();
-        return productRepository.search(ProductStatus.ACTIVE, normalizedKeyword,
-                        categoryId, brandId, pageable)
+        String keywordPattern = toKeywordPattern(keyword);
+        String normalizedCategory = normalizeParam(categoryId);
+        String normalizedBrand = normalizeParam(brandId);
+        return productRepository.search(ProductStatus.ACTIVE, keywordPattern,
+                        normalizedCategory, normalizedBrand, pageable)
                 .map(this::toResponse);
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public Page<ProductResponse> filterByPrice(String keyword, String categoryId,
+                                               String brandId, BigDecimal minPrice,
+                                               BigDecimal maxPrice, String sortDir,
+                                               int page, int size) {
+        String keywordPattern = toKeywordPattern(keyword);
+        String normalizedCategory = normalizeParam(categoryId);
+        String normalizedBrand = normalizeParam(brandId);
+        Pageable pageable = PageRequest.of(Math.max(page, 0), Math.max(size, 1));
+
+        Page<Product> productPage = "desc".equalsIgnoreCase(normalizeParam(sortDir))
+                ? productRepository.filterByPriceDesc(
+                        ProductStatus.ACTIVE, keywordPattern, normalizedCategory,
+                        normalizedBrand, minPrice, maxPrice, pageable)
+                : productRepository.filterByPriceAsc(
+                        ProductStatus.ACTIVE, keywordPattern, normalizedCategory,
+                        normalizedBrand, minPrice, maxPrice, pageable);
+
+        return productPage.map(this::toResponse);
+    }
+
+    private String normalizeParam(String value) {
+        return value == null || value.isBlank() ? null : value.trim();
+    }
+
+    private String toKeywordPattern(String keyword) {
+        return keyword == null || keyword.isBlank()
+                ? "%"
+                : "%" + keyword.trim().toLowerCase() + "%";
+    }
+
+    @Override
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
     public ProductResponse update(String id, ProductUpdateRequest request) {
         Product product = findProduct(id);
         if (productRepository.existsByNameAndIdNot(request.getName(), id))
@@ -97,6 +141,7 @@ public class ProductService implements IProductService {
     }
 
     @Override
+    @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
     public void delete(String id) {
         Product product = findProduct(id);
         product.setStatus(ProductStatus.INACTIVE);

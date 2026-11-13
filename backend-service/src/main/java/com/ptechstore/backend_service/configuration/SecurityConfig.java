@@ -29,11 +29,15 @@ public class SecurityConfig {
     };
 
     private final String[] PUBLIC_GET_ENDPOINTS = {
-            "/products/**", "/categories/**", "/brands/**",
-            "/product-variants/**", "/product-specifications/**",
-            "/product-images/**", "/variant-attributes/**",
-            "/promotions/active", "/vouchers/available",
-            "/payments/vn-pay-callback"
+            "/payments/vn-pay-callback",
+            "/products/**",
+            "/categories/**",
+            "/brands/**",
+            "/product-variants/**",
+            "/product-images/**",
+            "/product-specifications/**",
+            "/variant-attributes/**",
+            "/promotions/active"
     };
 
     @Autowired
