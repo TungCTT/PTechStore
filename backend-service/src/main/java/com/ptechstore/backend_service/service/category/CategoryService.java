@@ -1,5 +1,6 @@
 package com.ptechstore.backend_service.service.category;
 
+import com.ptechstore.backend_service.configuration.CacheConfig;
 import com.ptechstore.backend_service.dto.request.CategoryRequest;
 import com.ptechstore.backend_service.dto.response.CategoryResponse;
 import com.ptechstore.backend_service.exception.AppException;
@@ -10,6 +11,8 @@ import com.ptechstore.backend_service.repository.ProductRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -22,6 +25,7 @@ public class CategoryService implements ICategoryService {
     ProductRepository productRepository;
 
     @Override
+    @CacheEvict(cacheNames = CacheConfig.CATEGORIES, allEntries = true)
     public CategoryResponse create(CategoryRequest request) {
         validateUnique(request.getName(), request.getSlug(), null);
 
@@ -31,16 +35,19 @@ public class CategoryService implements ICategoryService {
     }
 
     @Override
+    @Cacheable(cacheNames = CacheConfig.CATEGORIES, key = "'all'")
     public List<CategoryResponse> getAll() {
         return categoryRepository.findAll().stream().map(this::toResponse).toList();
     }
 
     @Override
+    @Cacheable(cacheNames = CacheConfig.CATEGORIES, key = "#id")
     public CategoryResponse getById(String id) {
         return toResponse(findCategory(id));
     }
 
     @Override
+    @CacheEvict(cacheNames = CacheConfig.CATEGORIES, allEntries = true)
     public CategoryResponse update(String id, CategoryRequest request) {
         Category category = findCategory(id);
         validateUnique(request.getName(), request.getSlug(), id);
@@ -49,6 +56,7 @@ public class CategoryService implements ICategoryService {
     }
 
     @Override
+    @CacheEvict(cacheNames = CacheConfig.CATEGORIES, allEntries = true)
     public void delete(String id) {
         findCategory(id);
         if (productRepository.existsByCategory_Id(id))
