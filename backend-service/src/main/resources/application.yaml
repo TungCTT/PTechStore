@@ -5,7 +5,9 @@ server:
 
 spring:
   config:
-    import: optional:file:.env[.properties]
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:backend-service/.env[.properties]
 
   datasource:
     url: jdbc:postgresql://localhost:5432/ptech
