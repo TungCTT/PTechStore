@@ -1,5 +1,6 @@
 package com.ptechstore.backend_service.service.brand;
 
+import com.ptechstore.backend_service.configuration.CacheConfig;
 import com.ptechstore.backend_service.dto.request.BrandRequest;
 import com.ptechstore.backend_service.dto.response.BrandResponse;
 import com.ptechstore.backend_service.exception.AppException;
@@ -10,6 +11,8 @@ import com.ptechstore.backend_service.repository.ProductRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -22,6 +25,7 @@ public class BrandService implements IBrandService {
     ProductRepository productRepository;
 
     @Override
+    @CacheEvict(cacheNames = CacheConfig.BRANDS, allEntries = true)
     public BrandResponse create(BrandRequest request) {
         validateUnique(request.getName(), request.getSlug(), null);
 
@@ -31,16 +35,19 @@ public class BrandService implements IBrandService {
     }
 
     @Override
+    @Cacheable(cacheNames = CacheConfig.BRANDS, key = "'all'")
     public List<BrandResponse> getAll() {
         return brandRepository.findAll().stream().map(this::toResponse).toList();
     }
 
     @Override
+    @Cacheable(cacheNames = CacheConfig.BRANDS, key = "#id")
     public BrandResponse getById(String id) {
         return toResponse(findBrand(id));
     }
 
     @Override
+    @CacheEvict(cacheNames = CacheConfig.BRANDS, allEntries = true)
     public BrandResponse update(String id, BrandRequest request) {
         Brand brand = findBrand(id);
         validateUnique(request.getName(), request.getSlug(), id);
@@ -49,6 +56,7 @@ public class BrandService implements IBrandService {
     }
 
     @Override
+    @CacheEvict(cacheNames = CacheConfig.BRANDS, allEntries = true)
     public void delete(String id) {
         findBrand(id);
         if (productRepository.existsByBrand_Id(id))

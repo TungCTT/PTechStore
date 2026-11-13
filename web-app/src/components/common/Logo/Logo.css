@@ -1,0 +1,42 @@
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.logo__mark {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  filter: drop-shadow(0 6px 12px rgba(59, 91, 253, 0.35));
+}
+
+.logo__text {
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1;
+  color: var(--color-text);
+}
+
+.logo__text span {
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.logo--light .logo__text {
+  color: #fff;
+}
+
+.logo--light .logo__text span {
+  color: var(--color-accent);
+}
+
+.logo--lg .logo__mark {
+  width: 44px;
+  height: 44px;
+}
+
+.logo--lg .logo__text {
+  font-size: 26px;
+}

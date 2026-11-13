@@ -1,4 +1,4 @@
-export const KEY_TOKEN = "accessToken";
+import { KEY_TOKEN } from "../constants/storageKeys";
 
 export const setToken = (token) => {
   localStorage.setItem(KEY_TOKEN, token);
@@ -9,5 +9,5 @@ export const getToken = () => {
 };
 
 export const removeToken = () => {
-  return localStorage.removeItem(KEY_TOKEN);
+  localStorage.removeItem(KEY_TOKEN);
 };

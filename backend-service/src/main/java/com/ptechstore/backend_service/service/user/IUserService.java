@@ -13,6 +13,7 @@ public interface IUserService {
     List<UserResponse> getUsers();
     UserResponse getUser(String id);
     UserResponse getMyInfo();
+    UserResponse updateMyInfo(UserUpdateRequest request);
     UserResponse updateUser(String id, UserUpdateRequest request);
     void deleteUser(String id);
 }

@@ -1,0 +1,35 @@
+.auth-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  min-height: 100vh;
+  background: #fff;
+}
+
+.auth-layout__main {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 24px;
+  background: #fff;
+}
+
+.auth-layout__mobile-logo {
+  display: none;
+  margin-bottom: 28px;
+}
+
+@media (max-width: 960px) {
+  .auth-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .auth-layout__main {
+    justify-content: flex-start;
+    padding-top: 48px;
+  }
+
+  .auth-layout__mobile-logo {
+    display: inline-flex;
+  }
+}

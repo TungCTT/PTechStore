@@ -11,6 +11,7 @@ import com.ptechstore.backend_service.exception.AppException;
 import com.ptechstore.backend_service.exception.ErrorCode;
 import com.ptechstore.backend_service.model.Role;
 import com.ptechstore.backend_service.model.User;
+import com.ptechstore.backend_service.producer.EmailProducer;
 import com.ptechstore.backend_service.repository.RoleRepository;
 import com.ptechstore.backend_service.repository.UserRepository;
 import com.ptechstore.backend_service.repository.UserTierRepository;
@@ -36,6 +37,7 @@ public class UserService implements IUserService {
     RoleRepository roleRepository;
     UserTierRepository userTierRepository;
     PasswordEncoder passwordEncoder;
+    EmailProducer emailProducer;
 
     @Override
     public UserResponse createUser(UserCreationRequest request) {
@@ -56,7 +58,10 @@ public class UserService implements IUserService {
         roleRepository.findByName(PredefinedRole.USER_ROLE).ifPresent(roles::add);
         user.setRoles(roles);
 
-        return toResponse(userRepository.save(user));
+        User savedUser = userRepository.save(user);
+        emailProducer.sendWelcomeEmailEvent(savedUser.getEmail(), savedUser.getFullName());
+
+        return toResponse(savedUser);
     }
 
     @Override
@@ -95,6 +100,33 @@ public class UserService implements IUserService {
         var userResponse = toResponse(user);
         userResponse.setNoPassword(!StringUtils.hasText(user.getPassword()));
 
+        return userResponse;
+    }
+
+    @Override
+    public UserResponse updateMyInfo(UserUpdateRequest request) {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+
+        if (StringUtils.hasText(request.getFullName()))
+            user.setFullName(request.getFullName());
+
+        if (StringUtils.hasText(request.getPhone())) {
+            if (userRepository.existsByPhoneAndIdNot(request.getPhone(), user.getId()))
+                throw new AppException(ErrorCode.PHONE_EXISTED);
+            user.setPhone(request.getPhone());
+        }
+
+        if (StringUtils.hasText(request.getAvatarUrl()))
+            user.setAvatarUrl(request.getAvatarUrl());
+
+        if (StringUtils.hasText(request.getPassword()))
+            user.setPassword(passwordEncoder.encode(request.getPassword()));
+
+        var userResponse = toResponse(userRepository.save(user));
+        userResponse.setNoPassword(!StringUtils.hasText(user.getPassword()));
         return userResponse;
     }
 
