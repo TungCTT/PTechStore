@@ -329,7 +329,6 @@ function StockEntry() {
         key: "sku",
         label: "SKU in Entry",
         type: "text",
-        placeholder: "ASUS-ROG...",
         getValue: (entry) =>
           (entry.items || [])
             .map((it) => it.sku || variantMap[it.variantId]?.sku || "")
@@ -339,7 +338,6 @@ function StockEntry() {
         key: "totalCost",
         label: "Total Cost (VNĐ)",
         type: "number",
-        placeholder: "50000000",
         getValue: (entry) => Number(entry.totalCost) || 0,
       },
       {
@@ -352,7 +350,6 @@ function StockEntry() {
         key: "skuCount",
         label: "SKU Lines Count",
         type: "number",
-        placeholder: "2",
         getValue: (entry) => entry.items?.length || 0,
       },
     ],
@@ -493,7 +490,6 @@ function StockEntry() {
         <>
           <FilterBar
             searchLabel="Search in Supplier, SKU, Created By columns"
-            searchPlaceholder="Search"
             searchValue={searchQuery}
             onSearchChange={setSearchQuery}
             chipLabel="Supplier"
@@ -581,7 +577,6 @@ function StockEntry() {
           >
             <AutocompleteField
               label="Supplier (Gõ tìm hoặc + Tạo nhanh nhà cung cấp)"
-              placeholder="Chọn hoặc tạo nhanh nhà cung cấp..."
               options={supplierOptions}
               value={formValues.supplierId}
               onChange={(val) => {
@@ -619,7 +614,6 @@ function StockEntry() {
                     <div key={idx} className="stock-line">
                       <AutocompleteField
                         label={`SKU Item #${idx + 1}`}
-                        placeholder="Gõ mã SKU hoặc tên sản phẩm..."
                         options={variantOptions}
                         value={row.variantId}
                         onChange={(val) =>
@@ -648,7 +642,6 @@ function StockEntry() {
                         <input
                           type="number"
                           min="0"
-                          placeholder="25000000"
                           className="ptech-field__input"
                           value={row.unitCost}
                           onChange={(e) =>

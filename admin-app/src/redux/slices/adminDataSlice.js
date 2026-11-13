@@ -14,8 +14,8 @@ export const fetchAllAdminData = createAsyncThunk(
       const results = await Promise.allSettled([
         catalogService.getCategories(),
         catalogService.getBrands(),
-        catalogService.getProducts(),
-        catalogService.getProductVariants(),
+        catalogService.getProductsAdmin(),
+        Promise.resolve([]),
         inventoryService.getSuppliers(),
         inventoryService.getStockEntries(),
         orderService.getOrders(),

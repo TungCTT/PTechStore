@@ -205,7 +205,6 @@ function Orders() {
         key: "orderCode",
         label: "Order Code",
         type: "text",
-        placeholder: "ORD-...",
         getValue: (o) => o.orderCode || "",
       },
       {
@@ -222,7 +221,6 @@ function Orders() {
         key: "totalAmount",
         label: "Total Amount",
         type: "number",
-        placeholder: "5000000",
         getValue: (o) => Number(o.totalAmount) || 0,
       },
       {
@@ -623,7 +621,6 @@ function Orders() {
         <>
           <FilterBar
             searchLabel="Search in Code, Customer, Phone columns"
-            searchPlaceholder="Search"
             searchValue={searchQuery}
             onSearchChange={setSearchQuery}
             statusLabel={activeTab === "orders" ? "Order Status" : undefined}
@@ -799,7 +796,6 @@ function Orders() {
                 <div className="form-row-2">
                   <TextField
                     label="Voucher Code (In hoa)"
-                    placeholder="PTECH500K"
                     value={voucherValues.code}
                     onChange={(e) =>
                       setVoucherValues((prev) => ({
@@ -928,7 +924,6 @@ function Orders() {
                 <div className="form-row-2">
                   <TextField
                     label="Promotion Name"
-                    placeholder="VD: Đại tiệc Laptop Gaming"
                     value={promoValues.name}
                     onChange={(e) =>
                       setPromoValues((prev) => ({
@@ -940,7 +935,6 @@ function Orders() {
                   />
                   <TextField
                     label="Description"
-                    placeholder="Mô tả chương trình..."
                     value={promoValues.description}
                     onChange={(e) =>
                       setPromoValues((prev) => ({

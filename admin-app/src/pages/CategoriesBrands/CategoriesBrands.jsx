@@ -263,14 +263,12 @@ function CategoriesBrands() {
           key: "name",
           label: "Supplier Name",
           type: "text",
-          placeholder: "FPT, Digiworld...",
           getValue: (r) => r.name || "",
         },
         {
           key: "address",
           label: "Address",
           type: "text",
-          placeholder: "TP. Hồ Chí Minh, Hà Nội...",
           getValue: (r) => r.address || "",
         },
       ];
@@ -280,14 +278,12 @@ function CategoriesBrands() {
         key: "name",
         label: "Name",
         type: "text",
-        placeholder: "Laptop, ASUS...",
         getValue: (r) => r.name || "",
       },
       {
         key: "slug",
         label: "Slug",
         type: "text",
-        placeholder: "laptop-gaming...",
         getValue: (r) => r.slug || "",
       },
     ];
@@ -701,7 +697,6 @@ function CategoriesBrands() {
         <>
           <FilterBar
             searchLabel="Search in Name, Slug, Contact columns"
-            searchPlaceholder="Search"
             searchValue={searchQuery}
             onSearchChange={setSearchQuery}
             toggleLabel={
@@ -783,7 +778,6 @@ function CategoriesBrands() {
                   <TextField
                     name="name"
                     label="Category Name"
-                    placeholder="VD: Laptop Gaming, Linh kiện PC..."
                     value={catValues.name}
                     onChange={(e) => {
                       const name = e.target.value;
@@ -801,7 +795,6 @@ function CategoriesBrands() {
                   <TextField
                     name="slug"
                     label="Slug (Auto-generated)"
-                    placeholder="laptop-gaming"
                     value={catValues.slug}
                     onChange={(e) => {
                       setCatValues((prev) => ({
@@ -885,7 +878,6 @@ function CategoriesBrands() {
                   <TextField
                     name="name"
                     label="Brand Name"
-                    placeholder="VD: ASUS, Apple, MSI..."
                     value={brandValues.name}
                     onChange={(e) => {
                       const name = e.target.value;
@@ -903,7 +895,6 @@ function CategoriesBrands() {
                   <TextField
                     name="slug"
                     label="Slug (Auto-generated)"
-                    placeholder="asus"
                     value={brandValues.slug}
                     onChange={(e) => {
                       setBrandValues((prev) => ({
@@ -920,7 +911,6 @@ function CategoriesBrands() {
                 <TextField
                   name="logoUrl"
                   label="Logo URL (Optional)"
-                  placeholder="https://..."
                   value={brandValues.logoUrl}
                   onChange={(e) =>
                     setBrandValues((prev) => ({
@@ -998,7 +988,6 @@ function CategoriesBrands() {
                   <TextField
                     name="name"
                     label="Supplier Name"
-                    placeholder="VD: Synnex FPT, Digiworld..."
                     value={supValues.name}
                     onChange={(e) => {
                       setSupValues((prev) => ({
@@ -1014,7 +1003,6 @@ function CategoriesBrands() {
                   <TextField
                     name="contactInfo"
                     label="Contact Info (Phone / Email)"
-                    placeholder="0909 123 456 - sales@fpt.com.vn"
                     value={supValues.contactInfo}
                     onChange={(e) =>
                       setSupValues((prev) => ({
@@ -1028,7 +1016,6 @@ function CategoriesBrands() {
                 <TextField
                   name="address"
                   label="Warehouse / Office Address"
-                  placeholder="Quận 7, TP. Hồ Chí Minh"
                   value={supValues.address}
                   onChange={(e) =>
                     setSupValues((prev) => ({

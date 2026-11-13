@@ -13,7 +13,7 @@ import "./FilterBar.css";
  */
 function FilterBar({
   searchLabel = "Tìm kiếm nhanh theo các cột chính",
-  searchPlaceholder = "Search",
+  searchPlaceholder = "",
   searchValue = "",
   onSearchChange,
   statusLabel = "Trạng thái",
