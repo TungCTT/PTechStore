@@ -120,6 +120,15 @@ export const getProducts = async () => {
   }
 };
 
+export const getProductsAdmin = async () => {
+  try {
+    const response = await axiosClient.get("/products/admin");
+    return response.data.result || [];
+  } catch (error) {
+    throw parseApiError(error);
+  }
+};
+
 export const getProductById = async (id) => {
   try {
     const response = await axiosClient.get(`/products/${id}`);
@@ -129,10 +138,35 @@ export const getProductById = async (id) => {
   }
 };
 
+export const getProductByIdAdmin = async (id) => {
+  try {
+    const response = await axiosClient.get(`/products/admin/${id}`);
+    return response.data.result;
+  } catch (error) {
+    throw parseApiError(error);
+  }
+};
+
 export const createProduct = async (payload) => {
   try {
     const response = await axiosClient.post("/products", payload);
-    broadcastResourceChange("products", "create");
+    broadcastResourceChange("products", "create", response.data.result?.id);
+    return response.data.result;
+  } catch (error) {
+    throw parseApiError(error);
+  }
+};
+
+export const uploadProductFile = async (file, customName) => {
+  try {
+    const formData = new FormData();
+    formData.append("file", file);
+    if (customName) {
+      formData.append("name", customName);
+    }
+    const response = await axiosClient.post("/files", formData, {
+      headers: { "Content-Type": "multipart/form-data" },
+    });
     return response.data.result;
   } catch (error) {
     throw parseApiError(error);
@@ -142,7 +176,7 @@ export const createProduct = async (payload) => {
 export const updateProduct = async (id, payload, options = {}) => {
   try {
     await verifyNoConflict({
-      fetchLatestFn: () => getProductById(id),
+      fetchLatestFn: () => getProductByIdAdmin(id),
       baselineHash: options.baselineHash || options.baseHash,
       compareFields: ["name", "description", "status", "category", "brand"],
       forceOverwrite: options.forceOverwrite,
@@ -205,7 +239,7 @@ export const updateProductVariant = async (variantId, payload, options = {}) => 
     await verifyNoConflict({
       fetchLatestFn: () => getProductVariantById(variantId),
       baselineHash: options.baselineHash || options.baseHash,
-      compareFields: ["sku", "price", "stock", "imageUrl"],
+      compareFields: ["sku", "price", "stock", "imageUrl", "attributes"],
       forceOverwrite: options.forceOverwrite,
     });
     const response = await axiosClient.put(
@@ -250,6 +284,19 @@ export const deleteProductVariant = async (variantId) => {
 export const deleteVariant = deleteProductVariant;
 
 // ---------------- VARIANT ATTRIBUTES ----------------
+export const createVariantAttributes = async (variantId, attributes) => {
+  try {
+    const response = await axiosClient.post(
+      `/variant-attributes/variant/${variantId}`,
+      { attributes }
+    );
+    broadcastResourceChange("products", "attributes-create", variantId);
+    return response.data.result;
+  } catch (error) {
+    throw parseApiError(error);
+  }
+};
+
 export const replaceVariantAttributes = async (variantId, attributes) => {
   try {
     const response = await axiosClient.put(
@@ -312,6 +359,19 @@ export const getProductSpecificationsByProduct = async (productId) => {
   }
 };
 
+export const createProductSpecifications = async (productId, specifications) => {
+  try {
+    const response = await axiosClient.post(
+      `/product-specifications/product/${productId}`,
+      { specifications }
+    );
+    broadcastResourceChange("products", "specs-create", productId);
+    return response.data.result;
+  } catch (error) {
+    throw parseApiError(error);
+  }
+};
+
 export const replaceProductSpecifications = async (productId, specifications) => {
   try {
     const response = await axiosClient.put(
@@ -337,8 +397,11 @@ const catalogService = {
   updateBrand,
   deleteBrand,
   getProducts,
+  getProductsAdmin,
   getProductById,
+  getProductByIdAdmin,
   createProduct,
+  uploadProductFile,
   updateProduct,
   deleteProduct,
   getProductVariants,
@@ -351,12 +414,14 @@ const catalogService = {
   updateVariantStock,
   deleteProductVariant,
   deleteVariant,
+  createVariantAttributes,
   replaceVariantAttributes,
   getProductImagesByProduct,
   createProductImage,
   addProductImage,
   deleteProductImage,
   getProductSpecificationsByProduct,
+  createProductSpecifications,
   replaceProductSpecifications,
 };
 

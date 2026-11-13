@@ -95,8 +95,11 @@ export const validateSupplierForm = (values, existingSuppliers = [], editingId =
 
 export const validateProductForm = (values) => {
   const errors = {};
-  if (!values.name || !values.name.trim()) {
+  const name = (values.name || "").trim();
+  if (!name) {
     errors.name = "Vui lòng nhập tên sản phẩm";
+  } else if (name.length > 100) {
+    errors.name = "Tên sản phẩm tối đa 100 ký tự";
   }
   if (!values.categoryId) {
     errors.categoryId = "Vui lòng chọn hoặc tạo nhanh danh mục";
@@ -107,12 +110,32 @@ export const validateProductForm = (values) => {
   return errors;
 };
 
+export const validateSpecificationsList = (specifications = []) => {
+  const errors = {};
+  specifications.forEach((spec, idx) => {
+    const groupName = (spec.groupName || "").trim();
+    const name = (spec.name || "").trim();
+    const value = (spec.value || "").trim();
+    const hasAny = Boolean(groupName || name || value);
+    if (!hasAny) return;
+    if (!groupName) {
+      errors[`spec.${idx}.groupName`] = "Nhập nhóm thông số";
+    }
+    if (!name) {
+      errors[`spec.${idx}.name`] = "Nhập tên thông số";
+    }
+  });
+  return errors;
+};
+
 export const validateVariantForm = (values, existingVariants = [], editingVariantId = null) => {
   const errors = {};
   const sku = (values.sku || "").trim();
 
   if (!sku) {
     errors.sku = "Vui lòng nhập mã SKU";
+  } else if (sku.length > 100) {
+    errors.sku = "Mã SKU tối đa 100 ký tự";
   } else {
     const dupSku = existingVariants.find(
       (v) =>
@@ -124,13 +147,53 @@ export const validateVariantForm = (values, existingVariants = [], editingVarian
     }
   }
 
-  if (values.price === "" || values.price === null || Number(values.price) < 0) {
+  if (values.price === "" || values.price === null || Number.isNaN(Number(values.price)) || Number(values.price) < 0) {
     errors.price = "Giá bán phải lớn hơn hoặc bằng 0";
   }
 
-  if (values.stock === "" || values.stock === null || Number(values.stock) < 0) {
+  if (values.stock === "" || values.stock === null || Number.isNaN(Number(values.stock)) || Number(values.stock) < 0) {
     errors.stock = "Tồn kho không được âm";
   }
+
+  if (values.imageUrl && String(values.imageUrl).trim().length > 255) {
+    errors.imageUrl = "URL ảnh đại diện biến thể tối đa 255 ký tự";
+  }
+
+  const attrs = Array.isArray(values.attributes) ? values.attributes : [];
+  attrs.forEach((attr, idx) => {
+    const attrName = (attr.name || "").trim();
+    const attrValue = (attr.value || "").trim();
+    if (!attrName && attrValue) {
+      errors[`attr.${idx}.name`] = "Vui lòng nhập tên thuộc tính";
+    }
+  });
+
+  return errors;
+};
+
+export const validateFullVariantsList = (variants = [], existingVariants = []) => {
+  const errors = {};
+  if (!Array.isArray(variants) || variants.length === 0) {
+    errors.variants = "Vui lòng thêm ít nhất 1 biến thể (SKU) cho sản phẩm";
+    return errors;
+  }
+
+  const seenSkus = new Map();
+  variants.forEach((variant, idx) => {
+    const vErrors = validateVariantForm(variant, existingVariants, null);
+    Object.entries(vErrors).forEach(([k, msg]) => {
+      errors[`variants.${idx}.${k}`] = msg;
+    });
+
+    const skuKey = normalizeSearchText(variant.sku || "");
+    if (skuKey) {
+      if (seenSkus.has(skuKey)) {
+        errors[`variants.${idx}.sku`] = "SKU bị trùng với biến thể khác trong danh sách";
+      } else {
+        seenSkus.set(skuKey, idx);
+      }
+    }
+  });
 
   return errors;
 };

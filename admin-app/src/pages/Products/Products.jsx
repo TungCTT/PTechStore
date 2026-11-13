@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useCallback } from "react";
+import React, { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import { useOutletContext, useSearchParams } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import {
@@ -13,18 +13,21 @@ import {
   createProduct,
   updateProduct,
   deleteProduct,
-  getProductById,
+  getProductByIdAdmin,
   createProductVariant,
   updateProductVariant,
   updateVariantStock,
   deleteProductVariant,
   getProductVariantById,
+  createVariantAttributes,
   replaceVariantAttributes,
   getProductImagesByProduct,
   createProductImage,
   deleteProductImage,
   getProductSpecificationsByProduct,
+  createProductSpecifications,
   replaceProductSpecifications,
+  uploadProductFile,
   createCategory,
   createBrand,
 } from "../../services/catalogService";
@@ -37,7 +40,11 @@ import { slugify, suggestSku, normalizeSearchText } from "../../utils/slugify";
 import { formatCurrency } from "../../utils/formatters";
 import { applyConditions } from "../../utils/filterConditions";
 import { exportRowsToCsv } from "../../utils/exportCsv";
-import { validateProductForm, validateVariantForm } from "../../utils/validators";
+import {
+  validateProductForm,
+  validateVariantForm,
+  validateSpecificationsList,
+} from "../../utils/validators";
 import FilterBar from "../../components/common/FilterBar/FilterBar";
 import DataTable from "../../components/common/DataTable/DataTable";
 import TextField from "../../components/common/TextField/TextField";
@@ -59,17 +66,22 @@ const COMMON_SPEC_TEMPLATES = [
   { groupName: "Thông tin chung", name: "Bảo hành" },
 ];
 
+const COMMON_ATTR_TEMPLATES = [
+  "Màu sắc",
+  "RAM",
+  "Ổ cứng",
+  "Dung lượng",
+  "Kích thước",
+];
+
+const createEmptyAttrRow = (name = "", value = "") => ({ name, value });
+
 const INITIAL_PRODUCT_DRAFT = {
   name: "",
   description: "",
   status: "ACTIVE",
   categoryId: "",
   brandId: "",
-  initialSku: "",
-  initialPrice: "",
-  initialStock: "10",
-  initialImageUrl: "",
-  initialAttrText: "",
 };
 
 const INITIAL_VARIANT_DRAFT = {
@@ -77,26 +89,39 @@ const INITIAL_VARIANT_DRAFT = {
   price: "",
   stock: "10",
   imageUrl: "",
-  attrText: "",
+  attributes: [createEmptyAttrRow()],
 };
 
-function parseAttrText(text) {
-  if (!text || !text.trim()) return [];
-  return text
-    .split(",")
-    .map((pair) => {
-      const [name, ...rest] = pair.split(":");
-      return {
-        name: (name || "").trim(),
-        value: rest.join(":").trim(),
-      };
-    })
-    .filter((a) => a.name && a.value);
+function cleanAttributes(attributes = []) {
+  if (!Array.isArray(attributes)) return [];
+  return attributes
+    .map((a) => ({
+      name: (a.name || "").trim(),
+      value: (a.value || "").trim(),
+    }))
+    .filter((a) => a.name || a.value);
+}
+
+function normalizeAttrRowsForForm(attributes = []) {
+  if (!Array.isArray(attributes) || attributes.length === 0) {
+    return [createEmptyAttrRow()];
+  }
+  return attributes.map((a) => createEmptyAttrRow(a.name || "", a.value || ""));
 }
 
 function formatAttributesToText(attributes = []) {
   if (!Array.isArray(attributes) || attributes.length === 0) return "";
-  return attributes.map((a) => `${a.name}: ${a.value}`).join(", ");
+  return attributes
+    .filter((a) => a.name)
+    .map((a) => `${a.name}: ${a.value || ""}`)
+    .join(", ");
+}
+
+function buildAttrsHintForSku(attributes = []) {
+  return cleanAttributes(attributes)
+    .map((a) => a.value || a.name)
+    .filter(Boolean)
+    .join(" ");
 }
 
 function Products() {
@@ -112,7 +137,7 @@ function Products() {
   );
   const { showSuccess, showError } = useNotification();
 
-  // Trạng thái bộ lọc kiểu Factumsoft
+  // Trạng thái bộ lọc
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [selectedCategoryChips, setSelectedCategoryChips] = useState([]);
@@ -128,21 +153,24 @@ function Products() {
   const [productErrors, setProductErrors] = useState({});
   const [submittingProduct, setSubmittingProduct] = useState(false);
   const [conflictState, setConflictState] = useState(null);
+  const skipNextSpecsFetchRef = useRef(false);
 
   const {
     values: prodValues,
     setValues: setProdValues,
     hasDraft: hasProdDraft,
     draftSavedAt: prodDraftSavedAt,
-    clearDraft: clearProdDraft,
+    syncBaseline: syncProdBaseline,
+    discardDraft: clearProdDraft,
   } = useAutoDraft(
     editingProductId
       ? `${STORAGE_KEYS.DRAFT_PREFIX}product_${editingProductId}`
       : `${STORAGE_KEYS.DRAFT_PREFIX}product_new`,
-    INITIAL_PRODUCT_DRAFT
+    INITIAL_PRODUCT_DRAFT,
+    { autoRestore: !editingProductId }
   );
 
-  // Quản lý SKU trong tab Sửa sản phẩm
+  // Quản lý SKU trong tab sản phẩm (mở khóa sau khi lưu Product)
   const [editingVariantId, setEditingVariantId] = useState(null);
   const [variantBaseHash, setVariantBaseHash] = useState(null);
   const [variantErrors, setVariantErrors] = useState({});
@@ -153,19 +181,23 @@ function Products() {
     setValues: setVarValues,
     hasDraft: hasVarDraft,
     draftSavedAt: varDraftSavedAt,
-    clearDraft: clearVarDraft,
+    syncBaseline: syncVarBaseline,
+    discardDraft: clearVarDraft,
   } = useAutoDraft(
     editingProductId
       ? `${STORAGE_KEYS.DRAFT_PREFIX}variant_${editingProductId}_${
           editingVariantId || "new"
         }`
       : `${STORAGE_KEYS.DRAFT_PREFIX}variant_standalone`,
-    INITIAL_VARIANT_DRAFT
+    INITIAL_VARIANT_DRAFT,
+    { autoRestore: !editingVariantId }
   );
 
   const [productImages, setProductImages] = useState([]);
   const [newImageUrl, setNewImageUrl] = useState("");
+  const [uploadingImageKey, setUploadingImageKey] = useState(null);
   const [productSpecs, setProductSpecs] = useState([]);
+  const [specErrors, setSpecErrors] = useState({});
   const [savingSpecs, setSavingSpecs] = useState(false);
 
   const variantsByProductMap = useMemo(() => {
@@ -203,11 +235,18 @@ function Products() {
       setEditingProductId(null);
       setProductBaseHash(null);
       setProductErrors({});
+      setSpecErrors({});
       setEditingVariantId(null);
+      setProductSpecs(Array.isArray(prefill?.specifications) ? prefill.specifications : []);
+      setProductImages([]);
       if (prefill) {
         setProdValues({
           ...INITIAL_PRODUCT_DRAFT,
-          ...prefill,
+          name: prefill.name || "",
+          description: prefill.description || "",
+          status: prefill.status || "ACTIVE",
+          categoryId: prefill.categoryId || "",
+          brandId: prefill.brandId || "",
         });
       }
       openFormTab("#Thêm Sản phẩm");
@@ -227,24 +266,20 @@ function Products() {
           "brand",
         ])
       );
-      setProdValues({
+      syncProdBaseline({
         name: product.name || "",
         description: product.description || "",
         status: product.status || "ACTIVE",
         categoryId: product.category?.id || "",
         brandId: product.brand?.id || "",
-        initialSku: "",
-        initialPrice: "",
-        initialStock: "10",
-        initialImageUrl: "",
-        initialAttrText: "",
       });
       setProductErrors({});
+      setSpecErrors({});
       setEditingVariantId(null);
       clearVarDraft(INITIAL_VARIANT_DRAFT);
-      openFormTab(`#${product.name.slice(0, 22)}`);
+      openFormTab(`#${(product.name || "Sản phẩm").slice(0, 22)}`);
     },
-    [clearVarDraft, openFormTab, setProdValues]
+    [clearVarDraft, openFormTab, syncProdBaseline]
   );
 
   // Hỗ trợ mở từ URL (?mode=create hoặc ?editId=...)
@@ -253,6 +288,9 @@ function Products() {
     const editId = searchParams.get("editId");
     if (mode === "create") {
       handleOpenCreateTab();
+      const next = new URLSearchParams(searchParams);
+      next.delete("mode");
+      setSearchParams(next, { replace: true });
     } else if (editId) {
       const target = products.find((p) => p.id === editId);
       if (target) {
@@ -274,17 +312,23 @@ function Products() {
   useEffect(() => {
     if (!editingProductId) {
       setProductImages([]);
-      setProductSpecs([]);
       return;
     }
     let mounted = true;
+    const shouldFetchSpecs = !skipNextSpecsFetchRef.current;
+    skipNextSpecsFetchRef.current = false;
+
     Promise.all([
       getProductImagesByProduct(editingProductId).catch(() => []),
-      getProductSpecificationsByProduct(editingProductId).catch(() => []),
+      shouldFetchSpecs
+        ? getProductSpecificationsByProduct(editingProductId).catch(() => [])
+        : Promise.resolve(null),
     ]).then(([imgs, specs]) => {
       if (!mounted) return;
       setProductImages(Array.isArray(imgs) ? imgs : []);
-      setProductSpecs(Array.isArray(specs) ? specs : []);
+      if (specs !== null) {
+        setProductSpecs(Array.isArray(specs) ? specs : []);
+      }
     });
     return () => {
       mounted = false;
@@ -298,7 +342,6 @@ function Products() {
         key: "sku",
         label: "SKU Code",
         type: "text",
-        placeholder: "VD: ASUS-ROG, 16GB...",
         getValue: (p) =>
           (variantsByProductMap[p.id] || []).map((v) => v.sku).join(" "),
       },
@@ -313,7 +356,6 @@ function Products() {
         key: "totalStock",
         label: "Total Stock",
         type: "number",
-        placeholder: "10",
         getValue: (p) =>
           (variantsByProductMap[p.id] || []).reduce(
             (s, v) => s + (Number(v.stock) || 0),
@@ -324,7 +366,6 @@ function Products() {
         key: "minPrice",
         label: "Min Price (VNĐ)",
         type: "number",
-        placeholder: "15000000",
         getValue: (p) => {
           const list = variantsByProductMap[p.id] || [];
           if (list.length === 0) return 0;
@@ -387,12 +428,6 @@ function Products() {
       .slice(0, 4);
   }, [prodValues.name, products, editingProductId]);
 
-  const initialSkuDuplicate = useMemo(() => {
-    const skuNorm = normalizeSearchText(prodValues.initialSku);
-    if (!skuNorm) return null;
-    return variants.find((v) => normalizeSearchText(v.sku) === skuNorm) || null;
-  }, [prodValues.initialSku, variants]);
-
   const variantSkuDuplicate = useMemo(() => {
     const skuNorm = normalizeSearchText(varValues.sku);
     if (!skuNorm) return null;
@@ -439,26 +474,57 @@ function Products() {
     }
   };
 
-  // Lưu Sản phẩm
+  // Upload ảnh lên S3
+  const handleUploadSingleImage = async (file, targetKey, onSuccessUrl) => {
+    if (!file) return;
+    try {
+      setUploadingImageKey(targetKey);
+      const uploaded = await uploadProductFile(file);
+      if (uploaded?.fileUrl) {
+        onSuccessUrl(uploaded.fileUrl);
+        showSuccess("Đã tải ảnh lên S3.");
+      }
+    } catch (err) {
+      showError(err.message);
+    } finally {
+      setUploadingImageKey(null);
+    }
+  };
+
+  const handleUploadGalleryFiles = async (files) => {
+    const fileArr = Array.from(files || []);
+    if (!editingProductId || fileArr.length === 0) return;
+    try {
+      setUploadingImageKey("edit_gallery");
+      for (const file of fileArr) {
+        const uploaded = await uploadProductFile(file);
+        if (!uploaded?.fileUrl) continue;
+        const created = await createProductImage(editingProductId, {
+          url: uploaded.fileUrl,
+        });
+        setProductImages((prev) => [...prev, created]);
+      }
+      showSuccess(`Đã tải ${fileArr.length} ảnh lên hệ thống.`);
+    } catch (err) {
+      showError(err.message);
+    } finally {
+      setUploadingImageKey(null);
+    }
+  };
+
+  // Pha 1: Lưu Product (& Specifications khi tạo mới), giữ nguyên cửa sổ để mở khóa Variant/Images
   const submitProductForm = async (forceOverwrite = false) => {
     const errors = validateProductForm(prodValues);
-    if (!editingProductId && prodValues.initialSku.trim()) {
-      const skuErrs = validateVariantForm(
-        {
-          sku: prodValues.initialSku,
-          price: prodValues.initialPrice,
-          stock: prodValues.initialStock,
-        },
-        variants,
-        null
-      );
-      if (skuErrs.sku) errors.initialSku = skuErrs.sku;
-      if (skuErrs.price) errors.initialPrice = skuErrs.price;
-      if (skuErrs.stock) errors.initialStock = skuErrs.stock;
-    }
+    const sErrors = !editingProductId
+      ? validateSpecificationsList(productSpecs)
+      : {};
 
-    if (Object.keys(errors).length > 0) {
+    if (Object.keys(errors).length > 0 || Object.keys(sErrors).length > 0) {
       setProductErrors(errors);
+      setSpecErrors(sErrors);
+      if (Object.keys(sErrors).length > 0) {
+        showError("Mỗi dòng thông số cần nhập đủ Nhóm thông số và Tên thông số.");
+      }
       return;
     }
 
@@ -487,6 +553,13 @@ function Products() {
             "brand",
           ])
         );
+        syncProdBaseline({
+          name: updated.name || "",
+          description: updated.description || "",
+          status: updated.status || "ACTIVE",
+          categoryId: updated.category?.id || "",
+          brandId: updated.brand?.id || "",
+        });
         broadcastAdminMutation({
           summary: `Sản phẩm "${updated.name}" vừa được cập nhật`,
         });
@@ -494,32 +567,54 @@ function Products() {
         setConflictState(null);
       } else {
         const created = await createProduct(payload);
-        dispatch(upsertProduct(created));
+        let finalProduct = created;
 
-        if (prodValues.initialSku.trim()) {
-          const createdVariant = await createProductVariant(created.id, {
-            sku: prodValues.initialSku.trim(),
-            price: Number(prodValues.initialPrice) || 0,
-            stock: Number(prodValues.initialStock) || 0,
-            imageUrl: (prodValues.initialImageUrl || "").trim(),
-          });
-          const parsedAttrs = parseAttrText(prodValues.initialAttrText);
-          if (parsedAttrs.length > 0) {
-            const attrs = await replaceVariantAttributes(
-              createdVariant.id,
-              parsedAttrs
+        const cleanSpecs = productSpecs
+          .filter(
+            (s) =>
+              (s.groupName || "").trim() ||
+              (s.name || "").trim() ||
+              (s.value || "").trim()
+          )
+          .map((s) => ({
+            groupName: (s.groupName || "").trim(),
+            name: (s.name || "").trim(),
+            value: (s.value || "").trim(),
+          }));
+
+        if (cleanSpecs.length > 0) {
+          try {
+            const savedSpecs = await createProductSpecifications(
+              created.id,
+              cleanSpecs
             );
-            createdVariant.attributes = attrs;
+            skipNextSpecsFetchRef.current = true;
+            setProductSpecs(savedSpecs);
+            finalProduct = { ...created, specifications: savedSpecs };
+          } catch (specErr) {
+            // Giữ nguyên thông số đang nhập và mở khóa tab hiện tại để lưu lại thông số hoặc thêm SKU
+            dispatch(upsertProduct(created));
+            skipNextSpecsFetchRef.current = true;
+            clearProdDraft(INITIAL_PRODUCT_DRAFT);
+            handleOpenEditTab(created);
+            showError(
+              `Đã tạo sản phẩm "${created.name}", nhưng lưu thông số thất bại: ${specErr.message}. Vui lòng bấm SAVE SPECIFICATIONS để thử lại.`
+            );
+            return;
           }
-          dispatch(upsertVariant(createdVariant));
+        } else {
+          skipNextSpecsFetchRef.current = true;
         }
 
+        dispatch(upsertProduct(finalProduct));
         broadcastAdminMutation({
-          summary: `Sản phẩm mới "${created.name}" vừa được tạo`,
+          summary: `Sản phẩm mới "${finalProduct.name}" vừa được tạo`,
         });
-        showSuccess(`Đã tạo sản phẩm "${created.name}".`);
+        showSuccess(
+          `Đã tạo sản phẩm "${finalProduct.name}". Bây giờ bạn có thể thêm Biến thể SKU và Hình ảnh ở bên dưới.`
+        );
         clearProdDraft(INITIAL_PRODUCT_DRAFT);
-        handleOpenEditTab(created);
+        handleOpenEditTab(finalProduct);
       }
     } catch (err) {
       if (err.isConflict) {
@@ -563,18 +658,18 @@ function Products() {
     }
   };
 
-  // Quản lý Biến thể SKU
+  // Pha 2: Quản lý Biến thể SKU & Thuộc tính Key-Value
   const handleStartEditVariant = (v) => {
     setEditingVariantId(v.id);
     setVariantBaseHash(
-      computeSnapshotHash(v, ["sku", "price", "stock", "imageUrl"])
+      computeSnapshotHash(v, ["sku", "price", "stock", "imageUrl", "attributes"])
     );
-    setVarValues({
+    syncVarBaseline({
       sku: v.sku || "",
       price: String(v.price ?? ""),
       stock: String(v.stock ?? 0),
       imageUrl: v.imageUrl || "",
-      attrText: formatAttributesToText(v.attributes),
+      attributes: normalizeAttrRowsForForm(v.attributes),
     });
     setVariantErrors({});
   };
@@ -603,8 +698,9 @@ function Products() {
 
     try {
       setSubmittingVariant(true);
+      const isUpdating = Boolean(editingVariantId);
       let savedVariant;
-      if (editingVariantId) {
+      if (isUpdating) {
         savedVariant = await updateProductVariant(editingVariantId, payload, {
           baseHash: variantBaseHash,
           forceOverwrite,
@@ -613,19 +709,40 @@ function Products() {
         savedVariant = await createProductVariant(editingProductId, payload);
       }
 
-      const parsedAttrs = parseAttrText(varValues.attrText);
-      const updatedAttrs = await replaceVariantAttributes(
-        savedVariant.id,
-        parsedAttrs
+      const cleanedAttrs = cleanAttributes(varValues.attributes).filter(
+        (a) => a.name
       );
-      savedVariant = { ...savedVariant, attributes: updatedAttrs };
+      if (isUpdating || cleanedAttrs.length > 0) {
+        try {
+          const updatedAttrs = isUpdating
+            ? await replaceVariantAttributes(savedVariant.id, cleanedAttrs)
+            : await createVariantAttributes(savedVariant.id, cleanedAttrs);
+          savedVariant = { ...savedVariant, attributes: updatedAttrs };
+        } catch (attrErr) {
+          dispatch(upsertVariant(savedVariant));
+          setEditingVariantId(savedVariant.id);
+          setVariantBaseHash(
+            computeSnapshotHash(savedVariant, [
+              "sku",
+              "price",
+              "stock",
+              "imageUrl",
+              "attributes",
+            ])
+          );
+          showError(
+            `Đã lưu SKU "${savedVariant.sku}", nhưng lưu thuộc tính thất bại: ${attrErr.message}. Vui lòng chỉnh thuộc tính rồi bấm UPDATE SKU.`
+          );
+          return;
+        }
+      }
 
       dispatch(upsertVariant(savedVariant));
       broadcastAdminMutation({
         summary: `SKU "${savedVariant.sku}" vừa được lưu`,
       });
       showSuccess(
-        editingVariantId
+        isUpdating
           ? `Đã cập nhật SKU "${savedVariant.sku}".`
           : `Đã thêm SKU "${savedVariant.sku}".`
       );
@@ -699,9 +816,27 @@ function Products() {
 
   const handleSaveSpecifications = async () => {
     if (!editingProductId) return;
-    const cleanSpecs = productSpecs.filter(
-      (s) => s.name?.trim() && s.value?.trim()
-    );
+    const errs = validateSpecificationsList(productSpecs);
+    if (Object.keys(errs).length > 0) {
+      setSpecErrors(errs);
+      showError("Mỗi dòng thông số cần nhập đủ Nhóm thông số và Tên thông số.");
+      return;
+    }
+    setSpecErrors({});
+
+    const cleanSpecs = productSpecs
+      .filter(
+        (s) =>
+          (s.groupName || "").trim() ||
+          (s.name || "").trim() ||
+          (s.value || "").trim()
+      )
+      .map((s) => ({
+        groupName: (s.groupName || "").trim(),
+        name: (s.name || "").trim(),
+        value: (s.value || "").trim(),
+      }));
+
     try {
       setSavingSpecs(true);
       const saved = await replaceProductSpecifications(
@@ -709,6 +844,10 @@ function Products() {
         cleanSpecs
       );
       setProductSpecs(saved);
+      const currentProd = products.find((p) => p.id === editingProductId);
+      if (currentProd) {
+        dispatch(upsertProduct({ ...currentProd, specifications: saved }));
+      }
       showSuccess("Đã lưu bảng thông số kỹ thuật.");
     } catch (err) {
       showError(err.message);
@@ -717,7 +856,7 @@ function Products() {
     }
   };
 
-  // Cấu hình cột bảng theo đúng mẫu Factumsoft
+  // Cấu hình cột bảng theo mẫu Factumsoft
   const tableColumns = useMemo(
     () => [
       {
@@ -882,6 +1021,11 @@ function Products() {
     ? variantsByProductMap[editingProductId] || []
     : [];
 
+  const editVarAttrs =
+    Array.isArray(varValues.attributes) && varValues.attributes.length > 0
+      ? varValues.attributes
+      : [createEmptyAttrRow()];
+
   return (
     <div className="products-page">
       <ConflictModal
@@ -890,7 +1034,7 @@ function Products() {
         onReloadLatest={async () => {
           if (!conflictState) return;
           if (conflictState.type === "product") {
-            const latest = await getProductById(conflictState.id);
+            const latest = await getProductByIdAdmin(conflictState.id);
             dispatch(upsertProduct(latest));
             handleOpenEditTab(latest);
           } else if (conflictState.type === "variant") {
@@ -913,7 +1057,6 @@ function Products() {
         <>
           <FilterBar
             searchLabel="Search in Name, SKU, Brand columns"
-            searchPlaceholder="Search"
             searchValue={searchQuery}
             onSearchChange={setSearchQuery}
             statusLabel="Status"
@@ -973,6 +1116,13 @@ function Products() {
                   status: target.status || "ACTIVE",
                   categoryId: target.category?.id || "",
                   brandId: target.brand?.id || "",
+                  specifications: Array.isArray(target.specifications)
+                    ? target.specifications.map((s) => ({
+                        groupName: s.groupName || "",
+                        name: s.name || "",
+                        value: s.value || "",
+                      }))
+                    : [],
                 });
               }
             }}
@@ -990,19 +1140,15 @@ function Products() {
         </>
       )}
 
-      {/* CHẾ ĐỘ 2: TAB MỚI KHI BẤM THÊM / SỬA */}
       {isFormTabActive && (
         <div className="form-tab-sheet">
           <div className="form-tab-head">
             <div>
               <h2>
                 {editingProductId
-                  ? `Edit Product: ${prodValues.name}`
-                  : "Create New Product & Initial SKU (1-Step)"}
+                  ? `Product Detail: ${prodValues.name}`
+                  : "Create New Product & Specifications"}
               </h2>
-              <p>
-                Tự điền Danh mục/Hãng, kiểm tra trùng mã SKU tức thì và tự động lưu nháp.
-              </p>
             </div>
             <div className="form-tab-head__actions">
               {editingProductId && (
@@ -1062,8 +1208,8 @@ function Products() {
                     }))
                   }
                 >
-                  <option value="ACTIVE">ACTIVE (yes)</option>
-                  <option value="INACTIVE">INACTIVE (no)</option>
+                  <option value="ACTIVE">ACTIVE</option>
+                  <option value="INACTIVE">INACTIVE</option>
                 </select>
               </div>
             </div>
@@ -1093,7 +1239,6 @@ function Products() {
             <div className="form-row-2">
               <AutocompleteField
                 label="Category (Gõ tìm hoặc + Tạo nhanh)"
-                placeholder="Chọn hoặc tạo danh mục..."
                 options={categoryOptions}
                 value={prodValues.categoryId}
                 onChange={(val) => {
@@ -1108,7 +1253,6 @@ function Products() {
 
               <AutocompleteField
                 label="Brand (Gõ tìm hoặc + Tạo nhanh)"
-                placeholder="Chọn hoặc tạo thương hiệu..."
                 options={brandOptions}
                 value={prodValues.brandId}
                 onChange={(val) => {
@@ -1125,7 +1269,6 @@ function Products() {
             <TextField
               name="description"
               label="Description"
-              placeholder="Mô tả chi tiết sản phẩm..."
               value={prodValues.description}
               onChange={(e) =>
                 setProdValues((prev) => ({
@@ -1137,384 +1280,74 @@ function Products() {
               rows={2}
             />
 
-            {/* Khởi tạo luôn SKU đầu tiên khi tạo mới sản phẩm */}
-            {!editingProductId && (
-              <div className="sub-panel">
-                <div className="sub-panel__head">
-                  <div>
-                    <h3>Initial SKU Variant (Tạo luôn SKU trong 1 bước)</h3>
-                    <p>
-                      Có thể nhập luôn mã SKU đầu tiên ngay tại đây hoặc để trống và thêm sau.
-                    </p>
-                  </div>
+            <div className="sub-panel">
+              <div className="sub-panel__head">
+                <div>
+                  <h3>Specifications (Thông số kỹ thuật)</h3>
+                  <p>
+                    Chọn nhãn gợi ý hoặc bấm "+ Thêm dòng thông số" để nhập tự do.
+                  </p>
+                </div>
+                <div className="variant-card__tools">
                   <Button
                     size="sm"
                     variant="outline"
-                    onClick={() => {
-                      const suggested = suggestSku(
-                        selectedBrandName,
-                        prodValues.name || "SP",
-                        prodValues.initialAttrText
-                      );
-                      setProdValues((prev) => ({
+                    onClick={() =>
+                      setProductSpecs((prev) => [
                         ...prev,
-                        initialSku: suggested,
-                      }));
-                    }}
+                        { groupName: "", name: "", value: "" },
+                      ])
+                    }
                   >
-                    ⚡ Gợi ý mã SKU
+                    + Thêm dòng thông số
                   </Button>
-                </div>
-
-                <div className="form-row-3">
-                  <TextField
-                    name="initialSku"
-                    label="SKU Code"
-                    placeholder="VD: ASUS-ROG-G16-16GB"
-                    value={prodValues.initialSku}
-                    onChange={(e) =>
-                      setProdValues((prev) => ({
-                        ...prev,
-                        initialSku: e.target.value.toUpperCase(),
-                      }))
-                    }
-                    error={
-                      initialSkuDuplicate
-                        ? "SKU đã tồn tại"
-                        : productErrors.initialSku
-                    }
-                  />
-
-                  <TextField
-                    name="initialPrice"
-                    type="number"
-                    label="Unit Price (VNĐ)"
-                    placeholder="32990000"
-                    value={prodValues.initialPrice}
-                    onChange={(e) =>
-                      setProdValues((prev) => ({
-                        ...prev,
-                        initialPrice: e.target.value,
-                      }))
-                    }
-                    error={productErrors.initialPrice}
-                  />
-
-                  <TextField
-                    name="initialStock"
-                    type="number"
-                    label="Initial Stock"
-                    value={prodValues.initialStock}
-                    onChange={(e) =>
-                      setProdValues((prev) => ({
-                        ...prev,
-                        initialStock: e.target.value,
-                      }))
-                    }
-                    error={productErrors.initialStock}
-                  />
-                </div>
-
-                <div className="form-row-2">
-                  <TextField
-                    name="initialAttrText"
-                    label="Attributes (Cách nhau dấu phẩy)"
-                    placeholder="RAM: 16GB, SSD: 512GB, Màu: Đen"
-                    value={prodValues.initialAttrText}
-                    onChange={(e) =>
-                      setProdValues((prev) => ({
-                        ...prev,
-                        initialAttrText: e.target.value,
-                      }))
-                    }
-                  />
-                  <TextField
-                    name="initialImageUrl"
-                    label="SKU Image URL"
-                    placeholder="https://..."
-                    value={prodValues.initialImageUrl}
-                    onChange={(e) =>
-                      setProdValues((prev) => ({
-                        ...prev,
-                        initialImageUrl: e.target.value,
-                      }))
-                    }
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className="form-actions">
-              <Button
-                type="submit"
-                variant="primary"
-                loading={submittingProduct}
-              >
-                {editingProductId ? "SAVE PRODUCT" : "CREATE PRODUCT"}
-              </Button>
-              <Button variant="outline" onClick={closeFormTab}>
-                CANCEL
-              </Button>
-            </div>
-          </form>
-
-          {/* Quản lý SKU, Thông số, Hình ảnh khi đang ở Tab Sửa Sản phẩm */}
-          {editingProductId && (
-            <div className="edit-extras">
-              {/* 1. Biến thể SKU */}
-              <div className="sub-panel">
-                <div className="sub-panel__head">
-                  <div>
-                    <h3>
-                      Product Variants / SKUs ({currentProductVariants.length})
-                    </h3>
-                    <p>
-                      Kiểm tra trùng mã SKU tức thì — chỉnh nhanh tồn kho trực tiếp trên bảng.
-                    </p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => {
-                      const suggested = suggestSku(
-                        selectedBrandName,
-                        prodValues.name,
-                        varValues.attrText ||
-                          `V${currentProductVariants.length + 1}`
-                      );
-                      setVarValues((prev) => ({ ...prev, sku: suggested }));
-                    }}
-                  >
-                    ⚡ Gợi ý SKU
-                  </Button>
-                </div>
-
-                <DraftBanner
-                  hasDraft={hasVarDraft}
-                  draftSavedAt={varDraftSavedAt}
-                  onClearDraft={handleResetVariantForm}
-                />
-
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    submitVariantForm(false);
-                  }}
-                  className="form-grid"
-                  noValidate
-                >
-                  <div className="form-row-3">
-                    <TextField
-                      name="sku"
-                      label={editingVariantId ? "Edit SKU Code" : "New SKU Code"}
-                      placeholder="ASUS-G16-32GB"
-                      value={varValues.sku}
-                      onChange={(e) => {
-                        setVarValues((prev) => ({
-                          ...prev,
-                          sku: e.target.value.toUpperCase(),
-                        }));
-                        setVariantErrors({});
-                      }}
-                      error={
-                        variantSkuDuplicate
-                          ? "SKU đã tồn tại"
-                          : variantErrors.sku
-                      }
-                      required
-                    />
-                    <TextField
-                      name="price"
-                      type="number"
-                      label="Price (VNĐ)"
-                      placeholder="35990000"
-                      value={varValues.price}
-                      onChange={(e) =>
-                        setVarValues((prev) => ({
-                          ...prev,
-                          price: e.target.value,
-                        }))
-                      }
-                      error={variantErrors.price}
-                      required
-                    />
-                    <TextField
-                      name="stock"
-                      type="number"
-                      label="Stock"
-                      value={varValues.stock}
-                      onChange={(e) =>
-                        setVarValues((prev) => ({
-                          ...prev,
-                          stock: e.target.value,
-                        }))
-                      }
-                      error={variantErrors.stock}
-                      required
-                    />
-                  </div>
-
-                  <div className="form-row-2">
-                    <TextField
-                      name="attrText"
-                      label="Attributes (RAM: 32GB, Màu: Đen)"
-                      placeholder="RAM: 32GB, SSD: 1TB"
-                      value={varValues.attrText}
-                      onChange={(e) =>
-                        setVarValues((prev) => ({
-                          ...prev,
-                          attrText: e.target.value,
-                        }))
-                      }
-                    />
-                    <TextField
-                      name="imageUrl"
-                      label="Image URL"
-                      placeholder="https://..."
-                      value={varValues.imageUrl}
-                      onChange={(e) =>
-                        setVarValues((prev) => ({
-                          ...prev,
-                          imageUrl: e.target.value,
-                        }))
-                      }
-                    />
-                  </div>
-
-                  <div className="form-actions">
+                  {editingProductId && (
                     <Button
-                      type="submit"
                       size="sm"
                       variant="primary"
-                      loading={submittingVariant}
+                      loading={savingSpecs}
+                      onClick={handleSaveSpecifications}
                     >
-                      <IconPlus size={12} />
-                      {editingVariantId ? "UPDATE SKU" : "ADD SKU"}
+                      SAVE SPECIFICATIONS
                     </Button>
-                    {editingVariantId && (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={handleResetVariantForm}
-                      >
-                        CANCEL SKU EDIT
-                      </Button>
-                    )}
-                  </div>
-                </form>
-
-                {currentProductVariants.length > 0 && (
-                  <div className="dt-scroll">
-                    <table className="dt-table">
-                      <thead>
-                        <tr>
-                          <th>SKU</th>
-                          <th>Price</th>
-                          <th>Attributes</th>
-                          <th>Stock</th>
-                          <th style={{ width: 110 }}>Actions</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {currentProductVariants.map((v) => (
-                          <tr key={v.id}>
-                            <td className="mono">
-                              <strong>{v.sku}</strong>
-                            </td>
-                            <td>{formatCurrency(v.price)}</td>
-                            <td>{formatAttributesToText(v.attributes) || "—"}</td>
-                            <td>
-                              <span className="sku-chip__stepper">
-                                <button
-                                  type="button"
-                                  onClick={() => handleQuickAdjustStock(v, -1)}
-                                >
-                                  −
-                                </button>
-                                <b>{v.stock}</b>
-                                <button
-                                  type="button"
-                                  onClick={() => handleQuickAdjustStock(v, 1)}
-                                >
-                                  +
-                                </button>
-                              </span>
-                            </td>
-                            <td>
-                              <div className="dt-tools">
-                                <button
-                                  type="button"
-                                  className="dt-tool-btn"
-                                  onClick={() => handleStartEditVariant(v)}
-                                  data-tooltip="Edit SKU"
-                                >
-                                  <IconEdit size={12} />
-                                </button>
-                                <button
-                                  type="button"
-                                  className="dt-tool-btn"
-                                  onClick={() => handleDeleteVariant(v)}
-                                  data-tooltip="Delete SKU"
-                                >
-                                  <IconTrash size={12} />
-                                </button>
-                              </div>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
 
-              {/* 2. Thông số kỹ thuật */}
-              <div className="sub-panel">
-                <div className="sub-panel__head">
-                  <div>
-                    <h3>Specifications (Thông số kỹ thuật)</h3>
-                    <p>Bấm chọn nhãn gợi ý để thêm dòng thông số nhanh</p>
-                  </div>
-                  <Button
-                    size="sm"
-                    variant="primary"
-                    loading={savingSpecs}
-                    onClick={handleSaveSpecifications}
+              <div className="spec-chips">
+                {COMMON_SPEC_TEMPLATES.map((tpl) => (
+                  <button
+                    key={tpl.name}
+                    type="button"
+                    className="spec-chip"
+                    onClick={() => {
+                      if (productSpecs.some((s) => s.name === tpl.name)) return;
+                      setProductSpecs((prev) => [
+                        ...prev,
+                        {
+                          groupName: tpl.groupName,
+                          name: tpl.name,
+                          value: "",
+                        },
+                      ]);
+                    }}
                   >
-                    SAVE SPECIFICATIONS
-                  </Button>
-                </div>
+                    + {tpl.name}
+                  </button>
+                ))}
+              </div>
 
-                <div className="spec-chips">
-                  {COMMON_SPEC_TEMPLATES.map((tpl) => (
-                    <button
-                      key={tpl.name}
-                      type="button"
-                      className="spec-chip"
-                      onClick={() => {
-                        if (productSpecs.some((s) => s.name === tpl.name))
-                          return;
-                        setProductSpecs((prev) => [
-                          ...prev,
-                          {
-                            groupName: tpl.groupName,
-                            name: tpl.name,
-                            value: "",
-                          },
-                        ]);
-                      }}
-                    >
-                      + {tpl.name}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="spec-list">
-                  {productSpecs.map((spec, idx) => (
-                    <div key={idx} className="spec-row">
+              <div className="spec-list">
+                {productSpecs.map((spec, idx) => (
+                  <div key={idx}>
+                    <div className="spec-row">
                       <input
                         type="text"
-                        placeholder="Group (VD: Cấu hình)"
+                        className={
+                          specErrors[`spec.${idx}.groupName`]
+                            ? "input-error"
+                            : ""
+                        }
                         value={spec.groupName || ""}
                         onChange={(e) => {
                           const val = e.target.value;
@@ -1523,11 +1356,17 @@ function Products() {
                               i === idx ? { ...s, groupName: val } : s
                             )
                           );
+                          setSpecErrors((prev) => ({
+                            ...prev,
+                            [`spec.${idx}.groupName`]: "",
+                          }));
                         }}
                       />
                       <input
                         type="text"
-                        placeholder="Name (VD: CPU)"
+                        className={
+                          specErrors[`spec.${idx}.name`] ? "input-error" : ""
+                        }
                         value={spec.name || ""}
                         onChange={(e) => {
                           const val = e.target.value;
@@ -1536,11 +1375,14 @@ function Products() {
                               i === idx ? { ...s, name: val } : s
                             )
                           );
+                          setSpecErrors((prev) => ({
+                            ...prev,
+                            [`spec.${idx}.name`]: "",
+                          }));
                         }}
                       />
                       <input
                         type="text"
-                        placeholder="Value (VD: Intel Core i7-14650HX)"
                         value={spec.value || ""}
                         onChange={(e) => {
                           const val = e.target.value;
@@ -1554,55 +1396,451 @@ function Products() {
                       <button
                         type="button"
                         className="dt-tool-btn"
-                        onClick={() =>
+                        onClick={() => {
                           setProductSpecs((prev) =>
                             prev.filter((_, i) => i !== idx)
-                          )
-                        }
+                          );
+                          setSpecErrors({});
+                        }}
                       >
                         ×
                       </button>
                     </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* 3. Hình ảnh bộ sưu tập */}
-              <div className="sub-panel">
-                <h3>Gallery Images ({productImages.length})</h3>
-                <div className="img-add">
-                  <input
-                    type="text"
-                    placeholder="https://..."
-                    value={newImageUrl}
-                    onChange={(e) => setNewImageUrl(e.target.value)}
-                  />
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={handleAddProductImage}
-                  >
-                    + ADD IMAGE
-                  </Button>
-                </div>
-                {productImages.length > 0 && (
-                  <div className="img-strip">
-                    {productImages.map((img) => (
-                      <div key={img.id} className="img-thumb">
-                        <img src={img.url} alt="Product" />
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveProductImage(img.id)}
-                        >
-                          ×
-                        </button>
+                    {(specErrors[`spec.${idx}.groupName`] ||
+                      specErrors[`spec.${idx}.name`]) && (
+                      <div className="field-inline-error">
+                        {specErrors[`spec.${idx}.groupName`] ||
+                          specErrors[`spec.${idx}.name`]}
                       </div>
-                    ))}
+                    )}
                   </div>
-                )}
+                ))}
               </div>
             </div>
-          )}
+
+            <div className="form-actions">
+              <Button
+                type="submit"
+                variant="primary"
+                loading={submittingProduct}
+              >
+                {editingProductId
+                  ? "SAVE PRODUCT"
+                  : "TẠO SẢN PHẨM"}
+              </Button>
+              <Button variant="outline" onClick={closeFormTab}>
+                CANCEL
+              </Button>
+            </div>
+          </form>
+
+          <div className="edit-extras">
+            <div className="locked-section">
+
+              <fieldset
+                className="locked-fieldset"
+                disabled={!editingProductId}
+              >
+                {/* 1. Biến thể SKU & Key-Value Attributes */}
+                <div className="sub-panel">
+                  <div className="sub-panel__head">
+                    <div>
+                      <h3>
+                        Product Variants / SKUs ({currentProductVariants.length})
+                      </h3>
+                      <p>
+                        Kiểm tra trùng mã SKU tức thì — quản lý thuộc tính Key-Value cho từng biến thể.
+                      </p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        const hint = buildAttrsHintForSku(editVarAttrs);
+                        const suggested = suggestSku(
+                          selectedBrandName,
+                          prodValues.name,
+                          hint || `V${currentProductVariants.length + 1}`
+                        );
+                        setVarValues((prev) => ({ ...prev, sku: suggested }));
+                      }}
+                    >
+                      ⚡ Gợi ý SKU
+                    </Button>
+                  </div>
+
+                  {editingProductId && (
+                    <DraftBanner
+                      hasDraft={hasVarDraft}
+                      draftSavedAt={varDraftSavedAt}
+                      onClearDraft={handleResetVariantForm}
+                    />
+                  )}
+
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      submitVariantForm(false);
+                    }}
+                    className="form-grid"
+                    noValidate
+                  >
+                    <div className="form-row-3">
+                      <TextField
+                        name="sku"
+                        label={editingVariantId ? "Edit SKU Code" : "New SKU Code"}
+                        value={varValues.sku}
+                        onChange={(e) => {
+                          setVarValues((prev) => ({
+                            ...prev,
+                            sku: e.target.value.toUpperCase(),
+                          }));
+                          setVariantErrors((prev) => ({ ...prev, sku: "" }));
+                        }}
+                        error={
+                          variantSkuDuplicate
+                            ? "SKU đã tồn tại"
+                            : variantErrors.sku
+                        }
+                        required
+                      />
+                      <TextField
+                        name="price"
+                        type="number"
+                        label="Price (VNĐ)"
+                        value={varValues.price}
+                        onChange={(e) => {
+                          setVarValues((prev) => ({
+                            ...prev,
+                            price: e.target.value,
+                          }));
+                          setVariantErrors((prev) => ({ ...prev, price: "" }));
+                        }}
+                        error={variantErrors.price}
+                        required
+                      />
+                      <TextField
+                        name="stock"
+                        type="number"
+                        label="Stock"
+                        value={varValues.stock}
+                        onChange={(e) => {
+                          setVarValues((prev) => ({
+                            ...prev,
+                            stock: e.target.value,
+                          }));
+                          setVariantErrors((prev) => ({ ...prev, stock: "" }));
+                        }}
+                        error={variantErrors.stock}
+                        required
+                      />
+                    </div>
+
+                    <div className="url-with-upload">
+                      <TextField
+                        name="imageUrl"
+                        label="Image URL (hoặc upload)"
+                        value={varValues.imageUrl}
+                        onChange={(e) => {
+                          setVarValues((prev) => ({
+                            ...prev,
+                            imageUrl: e.target.value,
+                          }));
+                          setVariantErrors((prev) => ({
+                            ...prev,
+                            imageUrl: "",
+                          }));
+                        }}
+                        error={variantErrors.imageUrl}
+                      />
+                      <label className="img-upload-label">
+                        {uploadingImageKey === "edit_variant"
+                          ? "Đang tải..."
+                          : "Upload S3"}
+                        <input
+                          type="file"
+                          accept="image/*"
+                          hidden
+                          disabled={!editingProductId || Boolean(uploadingImageKey)}
+                          onChange={(e) => {
+                            const f = e.target.files?.[0];
+                            e.target.value = "";
+                            handleUploadSingleImage(f, "edit_variant", (url) =>
+                              setVarValues((prev) => ({
+                                ...prev,
+                                imageUrl: url,
+                              }))
+                            );
+                          }}
+                        />
+                      </label>
+                    </div>
+
+                    <div className="attr-section">
+                      <div className="attr-section__head">
+                        <span className="ptech-field__label">
+                          Variant Attributes (Thuộc tính của SKU)
+                        </span>
+                        <div className="spec-chips">
+                          {COMMON_ATTR_TEMPLATES.map((attrName) => (
+                            <button
+                              key={attrName}
+                              type="button"
+                              className="spec-chip"
+                              onClick={() => {
+                                if (
+                                  editVarAttrs.some(
+                                    (a) =>
+                                      normalizeSearchText(a.name) ===
+                                      normalizeSearchText(attrName)
+                                  )
+                                ) {
+                                  return;
+                                }
+                                const filtered = editVarAttrs.filter(
+                                  (a) => a.name.trim() || a.value.trim()
+                                );
+                                setVarValues((prev) => ({
+                                  ...prev,
+                                  attributes: [
+                                    ...filtered,
+                                    createEmptyAttrRow(attrName, ""),
+                                  ],
+                                }));
+                              }}
+                            >
+                              + {attrName}
+                            </button>
+                          ))}
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() =>
+                              setVarValues((prev) => ({
+                                ...prev,
+                                attributes: [
+                                  ...editVarAttrs,
+                                  createEmptyAttrRow(),
+                                ],
+                              }))
+                            }
+                          >
+                            + Thêm thuộc tính
+                          </Button>
+                        </div>
+                      </div>
+
+                      <div className="attr-list">
+                        {editVarAttrs.map((attr, idx) => (
+                          <div key={idx}>
+                            <div className="attr-row">
+                              <input
+                                type="text"
+                                className={
+                                  variantErrors[`attr.${idx}.name`]
+                                    ? "input-error"
+                                    : ""
+                                }
+                                value={attr.name || ""}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setVarValues((prev) => ({
+                                    ...prev,
+                                    attributes: editVarAttrs.map((row, j) =>
+                                      j === idx ? { ...row, name: val } : row
+                                    ),
+                                  }));
+                                  setVariantErrors((prev) => ({
+                                    ...prev,
+                                    [`attr.${idx}.name`]: "",
+                                  }));
+                                }}
+                              />
+                              <input
+                                type="text"
+                                value={attr.value || ""}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setVarValues((prev) => ({
+                                    ...prev,
+                                    attributes: editVarAttrs.map((row, j) =>
+                                      j === idx ? { ...row, value: val } : row
+                                    ),
+                                  }));
+                                }}
+                              />
+                              <button
+                                type="button"
+                                className="dt-tool-btn"
+                                onClick={() =>
+                                  setVarValues((prev) => ({
+                                    ...prev,
+                                    attributes:
+                                      editVarAttrs.length > 1
+                                        ? editVarAttrs.filter(
+                                            (_, j) => j !== idx
+                                          )
+                                        : [createEmptyAttrRow()],
+                                  }))
+                                }
+                              >
+                                ×
+                              </button>
+                            </div>
+                            {variantErrors[`attr.${idx}.name`] && (
+                              <div className="field-inline-error">
+                                {variantErrors[`attr.${idx}.name`]}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+
+                    <div className="form-actions">
+                      <Button
+                        type="submit"
+                        size="sm"
+                        variant="primary"
+                        loading={submittingVariant}
+                      >
+                        <IconPlus size={12} />
+                        {editingVariantId ? "UPDATE SKU" : "ADD SKU"}
+                      </Button>
+                      {editingVariantId && (
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={handleResetVariantForm}
+                        >
+                          CANCEL SKU EDIT
+                        </Button>
+                      )}
+                    </div>
+                  </form>
+
+                  {currentProductVariants.length > 0 && (
+                    <div className="dt-scroll">
+                      <table className="dt-table">
+                        <thead>
+                          <tr>
+                            <th>SKU</th>
+                            <th>Price</th>
+                            <th>Attributes</th>
+                            <th>Stock</th>
+                            <th style={{ width: 110 }}>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {currentProductVariants.map((v) => (
+                            <tr key={v.id}>
+                              <td className="mono">
+                                <strong>{v.sku}</strong>
+                              </td>
+                              <td>{formatCurrency(v.price)}</td>
+                              <td>
+                                {formatAttributesToText(v.attributes) || "—"}
+                              </td>
+                              <td>
+                                <span className="sku-chip__stepper">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleQuickAdjustStock(v, -1)}
+                                  >
+                                    −
+                                  </button>
+                                  <b>{v.stock}</b>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleQuickAdjustStock(v, 1)}
+                                  >
+                                    +
+                                  </button>
+                                </span>
+                              </td>
+                              <td>
+                                <div className="dt-tools">
+                                  <button
+                                    type="button"
+                                    className="dt-tool-btn"
+                                    onClick={() => handleStartEditVariant(v)}
+                                    data-tooltip="Edit SKU"
+                                  >
+                                    <IconEdit size={12} />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    className="dt-tool-btn"
+                                    onClick={() => handleDeleteVariant(v)}
+                                    data-tooltip="Delete SKU"
+                                  >
+                                    <IconTrash size={12} />
+                                  </button>
+                                </div>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+
+                {/* 2. Hình ảnh bộ sưu tập */}
+                <div className="sub-panel">
+                  <h3>Gallery Images ({productImages.length})</h3>
+                  <div className="img-add">
+                    <input
+                      type="text"
+                      value={newImageUrl}
+                      onChange={(e) => setNewImageUrl(e.target.value)}
+                    />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={handleAddProductImage}
+                    >
+                      + ADD IMAGE
+                    </Button>
+                    <label className="img-upload-label">
+                      {uploadingImageKey === "edit_gallery"
+                        ? "Đang tải..."
+                        : "Upload nhiều ảnh (S3)"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        multiple
+                        hidden
+                        disabled={
+                          !editingProductId || Boolean(uploadingImageKey)
+                        }
+                        onChange={(e) => {
+                          const files = e.target.files;
+                          handleUploadGalleryFiles(files);
+                          e.target.value = "";
+                        }}
+                      />
+                    </label>
+                  </div>
+                  {productImages.length > 0 && (
+                    <div className="img-strip">
+                      {productImages.map((img) => (
+                        <div key={img.id} className="img-thumb">
+                          <img src={img.url} alt="Product" />
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveProductImage(img.id)}
+                          >
+                            ×
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </fieldset>
+            </div>
+          </div>
         </div>
       )}
     </div>

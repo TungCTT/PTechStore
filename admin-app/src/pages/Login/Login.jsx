@@ -78,7 +78,6 @@ function Login() {
             <TextField
               name="username"
               label="Username / Email"
-              placeholder="admin@ptech.com"
               value={values.username}
               onChange={handleChange}
               error={errors.username}
@@ -90,7 +89,6 @@ function Login() {
               name="password"
               type="password"
               label="Password"
-              placeholder="••••••••"
               value={values.password}
               onChange={handleChange}
               error={errors.password}

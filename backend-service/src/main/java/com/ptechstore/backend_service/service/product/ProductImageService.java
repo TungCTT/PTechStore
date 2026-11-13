@@ -1,6 +1,6 @@
 package com.ptechstore.backend_service.service.product;
 
-import com.ptechstore.backend_service.common.type.ProductStatus;
+import com.ptechstore.backend_service.configuration.CacheConfig;
 import com.ptechstore.backend_service.dto.request.ProductImageCreationRequest;
 import com.ptechstore.backend_service.dto.response.ProductImageResponse;
 import com.ptechstore.backend_service.exception.AppException;
@@ -11,6 +11,7 @@ import com.ptechstore.backend_service.repository.ProductRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,8 +26,9 @@ public class ProductImageService implements IProductImageService {
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
     public ProductImageResponse add(String productId, ProductImageCreationRequest request) {
-        var product = productRepository.findByIdAndStatus(productId, ProductStatus.ACTIVE)
+        var product = productRepository.findById(productId)
                 .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_EXISTED));
 
         ProductImage image = new ProductImage();
@@ -38,7 +40,7 @@ public class ProductImageService implements IProductImageService {
     @Override
     @Transactional(readOnly = true)
     public List<ProductImageResponse> getByProductId(String productId) {
-        productRepository.findByIdAndStatus(productId, ProductStatus.ACTIVE)
+        productRepository.findById(productId)
                 .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_EXISTED));
         return productImageRepository.findAllByProduct_Id(productId)
                 .stream().map(this::toResponse).toList();
@@ -46,6 +48,7 @@ public class ProductImageService implements IProductImageService {
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
     public void delete(String imageId) {
         if (!productImageRepository.existsById(imageId))
             throw new AppException(ErrorCode.PRODUCT_IMAGE_NOT_EXISTED);

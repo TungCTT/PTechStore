@@ -40,6 +40,22 @@ public class ProductController {
                 .build();
     }
 
+    @GetMapping("/admin")
+    @PreAuthorize("hasRole('ADMIN')")
+    ApiResponse<List<ProductResponse>> getAllForAdmin() {
+        return ApiResponse.<List<ProductResponse>>builder()
+                .result(productService.getAllForAdmin())
+                .build();
+    }
+
+    @GetMapping("/admin/{productId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    ApiResponse<ProductResponse> getByIdForAdmin(@PathVariable String productId) {
+        return ApiResponse.<ProductResponse>builder()
+                .result(productService.getByIdForAdmin(productId))
+                .build();
+    }
+
     @GetMapping("/search")
     ApiResponse<Page<ProductResponse>> search(
             @RequestParam(required = false) String keyword,

@@ -1,6 +1,6 @@
 package com.ptechstore.backend_service.service.product;
 
-import com.ptechstore.backend_service.common.type.ProductStatus;
+import com.ptechstore.backend_service.configuration.CacheConfig;
 import com.ptechstore.backend_service.dto.request.ProductSpecificationBatchRequest;
 import com.ptechstore.backend_service.dto.request.ProductSpecificationRequest;
 import com.ptechstore.backend_service.dto.response.ProductSpecificationResponse;
@@ -12,6 +12,7 @@ import com.ptechstore.backend_service.repository.ProductSpecificationRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -26,10 +27,11 @@ public class ProductSpecificationService implements IProductSpecificationService
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
     public List<ProductSpecificationResponse> createAll(
             String productId,
             ProductSpecificationBatchRequest request) {
-        var product = productRepository.findByIdAndStatus(productId, ProductStatus.ACTIVE)
+        var product = productRepository.findById(productId)
                 .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_EXISTED));
 
         List<ProductSpecification> specifications = request.getSpecifications().stream()
@@ -43,7 +45,7 @@ public class ProductSpecificationService implements IProductSpecificationService
     @Override
     @Transactional(readOnly = true)
     public List<ProductSpecificationResponse> getByProductId(String productId) {
-        productRepository.findByIdAndStatus(productId, ProductStatus.ACTIVE)
+        productRepository.findById(productId)
                 .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_EXISTED));
         return specificationRepository.findAllByProduct_Id(productId)
                 .stream().map(this::toResponse).toList();
@@ -51,10 +53,11 @@ public class ProductSpecificationService implements IProductSpecificationService
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
     public List<ProductSpecificationResponse> replaceAll(
             String productId,
             ProductSpecificationBatchRequest request) {
-        var product = productRepository.findByIdAndStatus(productId, ProductStatus.ACTIVE)
+        var product = productRepository.findById(productId)
                 .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_EXISTED));
 
         specificationRepository.deleteAllByProduct_Id(productId);
@@ -69,6 +72,7 @@ public class ProductSpecificationService implements IProductSpecificationService
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
     public void delete(String id) {
         specificationRepository.delete(findSpecification(id));
     }

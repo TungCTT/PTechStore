@@ -1,6 +1,6 @@
 package com.ptechstore.backend_service.service.product;
 
-import com.ptechstore.backend_service.common.type.ProductStatus;
+import com.ptechstore.backend_service.configuration.CacheConfig;
 import com.ptechstore.backend_service.dto.request.VariantAttributeBatchRequest;
 import com.ptechstore.backend_service.dto.request.VariantAttributeRequest;
 import com.ptechstore.backend_service.dto.response.VariantAttributeResponse;
@@ -13,6 +13,7 @@ import com.ptechstore.backend_service.repository.VariantAttributeRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,12 +29,13 @@ public class VariantAttributeService implements IVariantAttributeService {
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
     public List<VariantAttributeResponse> createAll(
             String productVariantId,
             VariantAttributeBatchRequest request) {
         var variant = variantRepository.findById(productVariantId)
                 .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_VARIANT_NOT_EXISTED));
-        productRepository.findByIdAndStatus(variant.getProduct().getId(), ProductStatus.ACTIVE)
+        productRepository.findById(variant.getProduct().getId())
                 .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_EXISTED));
 
         List<VariantAttribute> attributes = request.getAttributes().stream()
@@ -49,7 +51,7 @@ public class VariantAttributeService implements IVariantAttributeService {
     public List<VariantAttributeResponse> getByProductVariantId(String productVariantId) {
         var variant = variantRepository.findById(productVariantId)
                 .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_VARIANT_NOT_EXISTED));
-        productRepository.findByIdAndStatus(variant.getProduct().getId(), ProductStatus.ACTIVE)
+        productRepository.findById(variant.getProduct().getId())
                 .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_EXISTED));
         return attributeRepository.findAllByProductVariant_Id(productVariantId)
                 .stream().map(this::toResponse).toList();
@@ -57,12 +59,13 @@ public class VariantAttributeService implements IVariantAttributeService {
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
     public List<VariantAttributeResponse> replaceAll(
             String productVariantId,
             VariantAttributeBatchRequest request) {
         var variant = variantRepository.findById(productVariantId)
                 .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_VARIANT_NOT_EXISTED));
-        productRepository.findByIdAndStatus(variant.getProduct().getId(), ProductStatus.ACTIVE)
+        productRepository.findById(variant.getProduct().getId())
                 .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_EXISTED));
 
         attributeRepository.deleteAllByProductVariant_Id(productVariantId);
@@ -77,6 +80,7 @@ public class VariantAttributeService implements IVariantAttributeService {
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
     public void delete(String id) {
         attributeRepository.delete(findAttribute(id));
     }

@@ -11,7 +11,7 @@ import "./AutocompleteField.css";
  */
 function AutocompleteField({
   label,
-  placeholder = "Gõ để tìm hoặc chọn...",
+  placeholder = "",
   options = [],
   value,
   onChange,
