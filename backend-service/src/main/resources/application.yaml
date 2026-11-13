@@ -45,7 +45,7 @@ spring:
     uris: http://localhost:9200
 
 jwt:
-  signerKey: ***REDACTED***
+  signerKey: ${JWT_SIGNER_KEY:}
   valid-duration: 3600 # second
   refreshable-duration: 36000 # second
 
@@ -54,14 +54,14 @@ api:
 
 aws:
   s3:
-    access-key: ***REDACTED***
-    secret-key: ***REDACTED***
-    bucket-name: ptech-s3
-    region: ap-southeast-1
+    access-key: ${AWS_ACCESS_KEY:}
+    secret-key: ${AWS_SECRET_KEY:}
+    bucket-name: ${AWS_S3_BUCKET:ptech-s3}
+    region: ${AWS_S3_REGION:ap-southeast-1}
 
 google:
   oauth:
-    client-id: 641937114098-6a6i5m0k67ks71h2v9okaeae3pnp43r4.apps.googleusercontent.com
-    client-secret: ***REDACTED***
-    redirect-url: http://localhost:3000/authenticate
-    grant-type: authorization_code
+    client-id: ${GOOGLE_CLIENT_ID:}
+    client-secret: ${GOOGLE_CLIENT_SECRET:}
+    redirect-url: ${GOOGLE_REDIRECT_URL:http://localhost:3000/authenticate}
+    grant-type: ${GOOGLE_GRANT_TYPE:authorization_code}
