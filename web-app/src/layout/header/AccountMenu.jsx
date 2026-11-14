@@ -1,7 +1,12 @@
 import { Link, useNavigate } from "react-router-dom";
 import Dropdown from "../../components/common/Dropdown/Dropdown";
 import DropdownItem from "../../components/common/Dropdown/DropdownItem";
-import { ChevronDownIcon, LogoutIcon, UserIcon } from "../../components/common/Icons/Icons";
+import {
+  ChevronDownIcon,
+  LogoutIcon,
+  UserCircleIcon,
+  UserIcon,
+} from "../../components/common/Icons/Icons";
 import UserAvatar from "../../components/common/UserAvatar/UserAvatar";
 import useAuth from "../../hooks/useAuth";
 import { useAppDispatch } from "../../redux/hooks";
@@ -25,9 +30,9 @@ export default function AccountMenu() {
 
   if (!isAuthenticated) {
     return (
-      <Link to="/login" className="account-menu__login">
-        <UserIcon size={18} />
-        Đăng nhập
+      <Link to="/login" className="header__btn header__btn--glass">
+        <span className="header__btn-label">Đăng nhập</span>
+        <UserCircleIcon size={20} />
       </Link>
     );
   }
@@ -38,7 +43,7 @@ export default function AccountMenu() {
       trigger={({ open, toggle }) => (
         <button
           type="button"
-          className="header__btn"
+          className="header__btn header__btn--glass"
           aria-haspopup="menu"
           aria-expanded={open}
           onClick={toggle}

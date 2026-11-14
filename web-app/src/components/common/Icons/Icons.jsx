@@ -44,6 +44,14 @@ export const UserIcon = createIcon(
   </>
 );
 
+export const UserCircleIcon = createIcon(
+  <>
+    <circle cx="12" cy="12" r="9.5" />
+    <circle cx="12" cy="9.5" r="2.8" />
+    <path d="M6.8 18.8a6 6 0 0 1 10.4 0" />
+  </>
+);
+
 export const ChevronDownIcon = createIcon(<path d="M6 9l6 6 6-6" />);
 
 export const GridIcon = createIcon(
