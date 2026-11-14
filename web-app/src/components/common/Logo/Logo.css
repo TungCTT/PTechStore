@@ -32,6 +32,22 @@
   color: var(--color-accent);
 }
 
+.logo--red-header .logo__mark {
+  width: 32px;
+  height: 32px;
+  filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.16));
+}
+
+.logo--red-header .logo__text {
+  color: #fff;
+  font-size: 20px;
+}
+
+.logo--red-header .logo__text span {
+  color: rgba(255, 255, 255, 0.92);
+  font-weight: 700;
+}
+
 .logo--lg .logo__mark {
   width: 44px;
   height: 44px;

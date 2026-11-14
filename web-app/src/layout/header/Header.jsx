@@ -1,45 +1,15 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Dropdown from "../../components/common/Dropdown/Dropdown";
-import DropdownItem from "../../components/common/Dropdown/DropdownItem";
 import {
-  CallIcon,
   CartIcon,
   ChevronDownIcon,
   GridIcon,
-  MapPinIcon,
-  PackageIcon,
-  RefreshIcon,
   SearchIcon,
-  ShieldCheckIcon,
-  TruckIcon,
 } from "../../components/common/Icons/Icons";
 import Logo from "../../components/common/Logo/Logo";
 import AccountMenu from "./AccountMenu";
 import "./Header.css";
-
-const PERKS = [
-  { icon: ShieldCheckIcon, text: "Sản phẩm chính hãng, bảo hành rõ ràng" },
-  { icon: TruckIcon, text: "Giao hàng nhanh toàn quốc" },
-  { icon: RefreshIcon, text: "Đổi trả dễ dàng" },
-];
-
-const QUICK_LINKS = [
-  { icon: MapPinIcon, text: "Hệ thống cửa hàng" },
-  { icon: PackageIcon, text: "Tra cứu đơn hàng" },
-  { icon: CallIcon, text: "Hỗ trợ 24/7" },
-];
-
-const CATEGORIES = [
-  "Điện thoại",
-  "Laptop",
-  "Máy tính bảng",
-  "Âm thanh",
-  "Đồng hồ thông minh",
-  "Phụ kiện",
-  "PC & Màn hình",
-  "Khuyến mãi",
-];
 
 export default function Header() {
   const [keyword, setKeyword] = useState("");
@@ -50,33 +20,10 @@ export default function Header() {
 
   return (
     <header className="header">
-      <div className="header__topbar">
-        <div className="container header__topbar-inner">
-          <ul className="header__topbar-list header__perks">
-            {PERKS.map(({ icon: Icon, text }) => (
-              <li key={text}>
-                <Icon size={14} />
-                {text}
-              </li>
-            ))}
-          </ul>
-          <ul className="header__topbar-list">
-            {QUICK_LINKS.map(({ icon: Icon, text }) => (
-              <li key={text}>
-                <button type="button" className="header__quicklink">
-                  <Icon size={14} />
-                  {text}
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-
       <div className="header__main">
         <div className="container header__main-inner">
           <Link to="/" className="header__logo" aria-label="PTechStore - Trang chủ">
-            <Logo variant="light" />
+            <Logo variant="red-header" />
           </Link>
 
           <Dropdown
@@ -95,29 +42,26 @@ export default function Header() {
               </button>
             )}
           >
-            {CATEGORIES.map((category) => (
-              <DropdownItem key={category}>{category}</DropdownItem>
-            ))}
+            <div className="header__category-placeholder">
+              Danh mục sản phẩm sẽ hiển thị tại đây.
+            </div>
           </Dropdown>
 
           <form className="header__search" onSubmit={handleSearch} role="search">
-            <SearchIcon size={18} />
+            <SearchIcon size={18} className="header__search-icon" />
             <input
               type="text"
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
-              placeholder="Bạn đang tìm sản phẩm công nghệ nào?"
+              placeholder="Bạn muốn mua gì hôm nay?"
               aria-label="Tìm kiếm sản phẩm"
             />
-            <button type="submit" className="header__search-btn">
-              Tìm kiếm
-            </button>
           </form>
 
           <div className="header__actions">
             <button type="button" className="header__btn">
-              <CartIcon size={20} />
               <span className="header__btn-label">Giỏ hàng</span>
+              <CartIcon size={20} />
             </button>
             <AccountMenu />
           </div>

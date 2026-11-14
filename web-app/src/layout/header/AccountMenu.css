@@ -1,27 +1,7 @@
-.account-menu__login {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  height: 44px;
-  padding: 0 18px;
-  border-radius: 12px;
-  background: #fff;
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--color-primary-dark);
-  box-shadow: 0 8px 18px -8px rgba(0, 0, 0, 0.45);
-  transition: transform 0.15s ease, box-shadow 0.2s ease;
-}
-
-.account-menu__login:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 12px 22px -8px rgba(0, 0, 0, 0.5);
-}
-
 .account-menu__skeleton {
-  width: 120px;
-  height: 44px;
-  border-radius: 12px;
+  width: 112px;
+  height: 40px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.16);
   animation: account-menu-pulse 1.2s ease-in-out infinite;
 }
