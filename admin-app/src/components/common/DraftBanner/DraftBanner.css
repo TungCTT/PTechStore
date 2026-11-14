@@ -1,0 +1,43 @@
+.ptech-draft-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius);
+  background: #f5f7fb;
+  border: 1px solid #cfd4e6;
+  border-left: 3px solid var(--c-navy);
+  color: var(--c-navy);
+  font-size: 11.5px;
+}
+
+.ptech-draft-banner__info {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ptech-draft-banner__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--c-crimson);
+  flex-shrink: 0;
+}
+
+.ptech-draft-banner__btn {
+  border: 1px solid var(--c-border);
+  background: #ffffff;
+  color: var(--c-text);
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.ptech-draft-banner__btn:hover {
+  border-color: var(--c-crimson);
+  color: var(--c-crimson);
+}

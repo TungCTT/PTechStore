@@ -73,9 +73,22 @@ public class ProductService implements IProductService {
     }
 
     @Override
+    @Transactional(readOnly = true)
+    public ProductResponse getByIdForAdmin(String id) {
+        return toResponse(findProduct(id));
+    }
+
+    @Override
     @Cacheable(cacheNames = CacheConfig.PRODUCTS, key = "'all'")
     public List<ProductResponse> getAll() {
         return productRepository.findAllByStatus(ProductStatus.ACTIVE)
+                .stream().map(this::toResponse).toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ProductResponse> getAllForAdmin() {
+        return productRepository.findAll()
                 .stream().map(this::toResponse).toList();
     }
 

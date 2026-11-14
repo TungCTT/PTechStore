@@ -12,7 +12,9 @@ import java.util.List;
 public interface IProductService {
     ProductResponse create(ProductCreationRequest request);
     ProductResponse getById(String id);
+    ProductResponse getByIdForAdmin(String id);
     List<ProductResponse> getAll();
+    List<ProductResponse> getAllForAdmin();
     Page<ProductResponse> search(
             String keyword,
             String categoryId,
