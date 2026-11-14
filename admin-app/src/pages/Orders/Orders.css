@@ -1,0 +1,45 @@
+.orders-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.status-select {
+  height: 28px;
+  padding: 0 10px;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: var(--radius);
+  border: 1px solid var(--c-border);
+  cursor: pointer;
+}
+
+.status-select.tone-warning {
+  background: #fff4e0;
+  color: var(--c-warning);
+  border-color: #ffe0b2;
+}
+
+.status-select.tone-info {
+  background: var(--c-navy-soft);
+  color: var(--c-navy);
+  border-color: #cfd4e6;
+}
+
+.status-select.tone-success {
+  background: #e8f5e9;
+  color: var(--c-success);
+  border-color: #c8e6c9;
+}
+
+.status-select.tone-danger {
+  background: #fdecea;
+  color: var(--c-danger);
+  border-color: #f5c6cb;
+}
+
+.status-select.tone-muted {
+  background: #f1f1f1;
+  color: var(--c-text-sub);
+  border-color: #e0e0e0;
+}

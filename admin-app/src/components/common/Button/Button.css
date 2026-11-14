@@ -1,0 +1,120 @@
+.ptech-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font);
+  font-weight: 500;
+  font-size: 13.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-radius: var(--radius);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+  white-space: nowrap;
+  user-select: none;
+  height: 32px;
+  padding: 0 18px;
+}
+
+.ptech-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.ptech-btn--sm {
+  height: 28px;
+  padding: 0 12px;
+  font-size: 13px;
+}
+
+.ptech-btn--md {
+  height: 32px;
+  padding: 0 18px;
+  font-size: 13.5px;
+}
+
+.ptech-btn--lg {
+  height: 36px;
+  padding: 0 22px;
+  font-size: 14px;
+}
+
+.ptech-btn--full {
+  width: 100%;
+}
+
+.ptech-btn--primary {
+  background: var(--c-navy);
+  color: #ffffff;
+  border-color: var(--c-navy);
+}
+
+.ptech-btn--primary:hover:not(:disabled) {
+  background: var(--c-navy-hover);
+}
+
+.ptech-btn--dark {
+  background: var(--c-crimson);
+  color: #ffffff;
+  border-color: var(--c-crimson);
+}
+
+.ptech-btn--dark:hover:not(:disabled) {
+  background: var(--c-crimson-hover);
+}
+
+.ptech-btn--outline {
+  background: #ffffff;
+  color: var(--c-text-sub);
+  border-color: var(--c-border);
+}
+
+.ptech-btn--outline:hover:not(:disabled) {
+  border-color: var(--c-navy);
+  color: var(--c-navy);
+}
+
+.ptech-btn--ghost {
+  background: transparent;
+  color: var(--c-navy);
+  border-color: transparent;
+}
+
+.ptech-btn--ghost:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.ptech-btn--danger {
+  background: #ffffff;
+  color: var(--c-danger);
+  border-color: #e5b4b4;
+}
+
+.ptech-btn--danger:hover:not(:disabled) {
+  background: var(--c-danger);
+  color: #ffffff;
+  border-color: var(--c-danger);
+}
+
+.ptech-btn__content {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ptech-btn__spinner {
+  width: 13px;
+  height: 13px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ptech-spin 0.65s linear infinite;
+}
+
+@keyframes ptech-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

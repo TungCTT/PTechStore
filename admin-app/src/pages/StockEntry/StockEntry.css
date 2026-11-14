@@ -1,0 +1,38 @@
+.stock-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stock-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stock-line {
+  display: grid;
+  grid-template-columns: 1.6fr 130px 190px 160px 30px;
+  gap: 10px;
+  align-items: end;
+  background: #ffffff;
+  border: 1px solid var(--c-border);
+  padding: 10px 12px;
+}
+
+.stock-line__sub {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-bottom: 3px;
+}
+
+.stock-line__sub span {
+  font-size: 12.5px;
+  color: var(--c-text-muted);
+}
+
+.stock-line__sub strong {
+  font-size: 13.5px;
+  color: var(--c-navy);
+}

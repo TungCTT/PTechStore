@@ -1,5 +1,6 @@
 package com.ptechstore.backend_service.service.product;
 
+import com.ptechstore.backend_service.configuration.CacheConfig;
 import com.ptechstore.backend_service.dto.request.ProductVariantCreationRequest;
 import com.ptechstore.backend_service.dto.request.ProductVariantUpdateRequest;
 import com.ptechstore.backend_service.dto.response.ProductVariantResponse;
@@ -15,6 +16,7 @@ import com.ptechstore.backend_service.service.promotion.IPromotionService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -31,11 +33,12 @@ public class ProductVariantService implements IProductVariantService {
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
     public ProductVariantResponse create(String productId, ProductVariantCreationRequest request) {
         if (productVariantRepository.existsBySku(request.getSku()))
             throw new AppException(ErrorCode.PRODUCT_VARIANT_EXISTED);
 
-        Product product = findActiveProduct(productId);
+        Product product = findProduct(productId);
         ProductVariant variant = new ProductVariant();
         variant.setProduct(product);
         applyRequest(variant, request);
@@ -51,13 +54,14 @@ public class ProductVariantService implements IProductVariantService {
     @Override
     @Transactional(readOnly = true)
     public List<ProductVariantResponse> getByProductId(String productId) {
-        findActiveProduct(productId);
+        findProduct(productId);
         return productVariantRepository.findAllByProduct_Id(productId)
                 .stream().map(this::toResponse).toList();
     }
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
     public ProductVariantResponse update(String id, ProductVariantUpdateRequest request) {
         ProductVariant variant = findVariant(id);
         if (productVariantRepository.existsBySkuAndIdNot(request.getSku(), id))
@@ -69,6 +73,7 @@ public class ProductVariantService implements IProductVariantService {
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
     public void delete(String id) {
         ProductVariant variant = findVariant(id);
         productVariantRepository.delete(variant);
@@ -76,6 +81,7 @@ public class ProductVariantService implements IProductVariantService {
 
     @Override
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
     public ProductVariantResponse updateStock(String id, Integer stock) {
         if (stock == null || stock < 0)
             throw new AppException(ErrorCode.INVALID_STOCK);
@@ -85,9 +91,8 @@ public class ProductVariantService implements IProductVariantService {
         return toResponse(productVariantRepository.save(variant));
     }
 
-    private Product findActiveProduct(String id) {
-        return productRepository.findByIdAndStatus(id,
-                        com.ptechstore.backend_service.common.type.ProductStatus.ACTIVE)
+    private Product findProduct(String id) {
+        return productRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_NOT_EXISTED));
     }
 

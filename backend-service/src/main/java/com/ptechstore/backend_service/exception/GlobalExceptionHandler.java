@@ -50,20 +50,27 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(value = MethodArgumentNotValidException.class)
     ResponseEntity<ApiResponse> handlingValidation(MethodArgumentNotValidException exception){
-        String enumKey = exception.getFieldError().getDefaultMessage();
+        var fieldError = exception.getFieldError();
+        String enumKey = fieldError != null ? fieldError.getDefaultMessage() : "";
 
         ErrorCode errorCode = ErrorCode.INVALID_KEY;
+        String message = null;
 
         try {
             errorCode = ErrorCode.valueOf(enumKey);
+            message = errorCode.getMessage();
         } catch (IllegalArgumentException e){
-
+            if (fieldError != null) {
+                message = fieldError.getField() + ": " + enumKey;
+            } else {
+                message = errorCode.getMessage();
+            }
         }
 
         ApiResponse apiResponse = new ApiResponse();
 
         apiResponse.setCode(errorCode.getCode());
-        apiResponse.setMessage(errorCode.getMessage());
+        apiResponse.setMessage(message);
 
         return ResponseEntity.badRequest().body(apiResponse);
     }

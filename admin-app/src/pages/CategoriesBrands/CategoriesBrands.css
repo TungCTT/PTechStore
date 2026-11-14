@@ -1,0 +1,30 @@
+.cat-brand-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.section-switch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-bottom: 1px solid var(--c-border);
+  padding-bottom: 8px;
+}
+
+.sec-btn {
+  height: 30px;
+  padding: 0 16px;
+  border: 1px solid var(--c-border);
+  background: #f5f5f5;
+  color: var(--c-text);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.sec-btn.is-active {
+  background: var(--c-navy);
+  border-color: var(--c-navy);
+  color: #ffffff;
+  font-weight: 500;
+}
