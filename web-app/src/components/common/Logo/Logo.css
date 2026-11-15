@@ -33,25 +33,25 @@
 }
 
 .logo--red-header {
-  gap: 14px;
+  gap: 9px;
 }
 
 .logo--red-header .logo__mark {
-  width: 48px;
-  height: 48px;
+  width: 34px;
+  height: 34px;
   filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.16));
 }
 
 .logo--red-header .logo__mark--image {
   border-radius: 22%;
-  border: 2px solid rgba(255, 255, 255, 0.85);
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
   background: #d62828;
   object-fit: cover;
 }
 
 .logo--red-header .logo__text {
   color: #fff;
-  font-size: 30px;
+  font-size: 22px;
 }
 
 .logo--red-header .logo__text span {

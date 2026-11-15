@@ -1,0 +1,133 @@
+import "./ProductGallery.css";
+
+export default function ProductGallery({
+  name,
+  images = [],
+  activeImageIdx,
+  onSelectImage,
+  isLiked,
+  onToggleLike,
+}) {
+  return (
+    <div className="pdp-gallery">
+      <h1 className="pdp-title">{name}</h1>
+
+      <div className="pdp-quick-links">
+        <button type="button" className="pdp-quick-link" onClick={onToggleLike}>
+          <svg
+            width="17"
+            height="17"
+            viewBox="0 0 24 24"
+            fill={isLiked ? "#d70018" : "none"}
+            stroke={isLiked ? "#d70018" : "#2563eb"}
+            strokeWidth="2"
+          >
+            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
+          </svg>
+          <span>Yêu thích</span>
+        </button>
+        <span className="pdp-quick-sep">|</span>
+        <a href="#pdp-qa" className="pdp-quick-link">
+          <svg
+            width="17"
+            height="17"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#2563eb"
+            strokeWidth="2"
+          >
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+          </svg>
+          <span>Hỏi đáp</span>
+        </a>
+        <span className="pdp-quick-sep">|</span>
+        <a href="#pdp-specs" className="pdp-quick-link">
+          <svg
+            width="17"
+            height="17"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#2563eb"
+            strokeWidth="2"
+          >
+            <rect x="4" y="4" width="16" height="16" rx="2" />
+            <rect x="9" y="9" width="6" height="6" />
+            <path d="M9 1v3M15 1v3M9 20v3M15 20v3M20 9h3M20 14h3M1 9h3M1 14h3" />
+          </svg>
+          <span>Thông số</span>
+        </a>
+        <span className="pdp-quick-sep">|</span>
+        <button type="button" className="pdp-quick-link">
+          <svg
+            width="17"
+            height="17"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="#2563eb"
+            strokeWidth="2"
+          >
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 8v8M8 12h8" />
+          </svg>
+          <span>So sánh</span>
+        </button>
+      </div>
+
+      <div className="pdp-gallery-stage">
+        <button
+          type="button"
+          className="pdp-gallery-nav pdp-gallery-nav--prev"
+          aria-label="Ảnh trước"
+          onClick={() =>
+            onSelectImage(activeImageIdx === 0 ? images.length - 1 : activeImageIdx - 1)
+          }
+        >
+          ‹
+        </button>
+        <img
+          src={images[activeImageIdx]}
+          alt={name}
+          className="pdp-gallery-main-img"
+        />
+        <button
+          type="button"
+          className="pdp-gallery-nav pdp-gallery-nav--next"
+          aria-label="Ảnh tiếp"
+          onClick={() =>
+            onSelectImage(activeImageIdx === images.length - 1 ? 0 : activeImageIdx + 1)
+          }
+        >
+          ›
+        </button>
+      </div>
+
+      <div className="pdp-thumbs">
+        <button type="button" className="pdp-thumb pdp-thumb--feature">
+          <svg
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+          >
+            <rect x="3" y="5" width="18" height="14" rx="3" />
+            <polygon points="10 9 15 12 10 15 10 9" fill="currentColor" />
+          </svg>
+          <span>Video</span>
+        </button>
+        {images.map((imgUrl, idx) => (
+          <button
+            key={idx}
+            type="button"
+            className={`pdp-thumb ${activeImageIdx === idx ? "is-active" : ""}`}
+            onClick={() => onSelectImage(idx)}
+          >
+            <img src={imgUrl} alt={`Thumbnail ${idx + 1}`} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
