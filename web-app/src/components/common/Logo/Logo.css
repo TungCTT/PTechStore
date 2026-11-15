@@ -59,6 +59,22 @@
   font-weight: 700;
 }
 
+.logo--red-dark .logo__mark--image {
+  width: 36px;
+  height: 36px;
+  border-radius: 22%;
+  object-fit: cover;
+}
+
+.logo--red-dark .logo__text {
+  color: var(--color-text);
+}
+
+.logo--red-dark .logo__text span {
+  color: #d70018;
+  font-weight: 700;
+}
+
 @media (max-width: 1180px) {
   .logo--red-header {
     gap: 10px;
