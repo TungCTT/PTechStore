@@ -1,0 +1,128 @@
+.cat-banners-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.cat-banner-card {
+  border-radius: 14px;
+  padding: 14px 18px;
+  color: #ffffff;
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr 1.35fr;
+  align-items: center;
+  gap: 10px;
+  min-height: 112px;
+  overflow: hidden;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.12);
+}
+
+.cat-banner-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cat-banner-brand {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  opacity: 0.9;
+}
+
+.cat-banner-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.cat-banner-price {
+  font-size: 12px;
+  color: #fde047;
+  font-weight: 700;
+}
+
+.cat-banner-center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cat-banner-center img {
+  width: 125px;
+  height: 82px;
+  object-fit: cover;
+  border-radius: 8px;
+  transform: rotate(-3deg);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+.cat-banner-right {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cat-banner-deals {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 8px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cat-banner-deal-item {
+  display: flex;
+  flex-direction: column;
+  font-size: 10px;
+  line-height: 1.3;
+}
+
+.cat-banner-deal-item strong {
+  font-size: 12.5px;
+  color: #fde047;
+}
+
+.cat-banner-deal-sep {
+  width: 1px;
+  height: 26px;
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.cat-banner-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 10.5px;
+}
+
+.cat-banner-cta {
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+@media (max-width: 960px) {
+  .cat-banners-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .cat-banner-card {
+    grid-template-columns: 1fr;
+    text-align: center;
+  }
+
+  .cat-banner-deals,
+  .cat-banner-foot {
+    justify-content: center;
+  }
+}
+

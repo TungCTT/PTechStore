@@ -1,7 +1,7 @@
 .account-menu__skeleton {
-  width: 168px;
-  height: 60px;
-  border-radius: 14px;
+  width: 118px;
+  height: 40px;
+  border-radius: 10px;
   background: rgba(255, 255, 255, 0.16);
   animation: account-menu-pulse 1.2s ease-in-out infinite;
 }

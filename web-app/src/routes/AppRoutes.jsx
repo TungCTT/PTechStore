@@ -7,6 +7,9 @@ import Register from "../pages/Register/Register";
 import Authenticate from "../pages/Authenticate/Authenticate";
 import Home from "../pages/Home/Home";
 import Account from "../pages/Account/Account";
+import ProductDetail from "../pages/ProductDetail/ProductDetail";
+import Category from "../pages/Category/Category";
+import CategoryBrand from "../pages/CategoryBrand/CategoryBrand";
 
 const AppRoutes = () => {
   return (
@@ -21,6 +24,11 @@ const AppRoutes = () => {
 
         <Route element={<MainLayout />}>
           <Route path="/" element={<Home />} />
+          <Route path="/category" element={<Category />} />
+          <Route path="/category/:categorySlug" element={<Category />} />
+          <Route path="/category/:categorySlug/:brandSlug" element={<CategoryBrand />} />
+          <Route path="/product-detail" element={<ProductDetail />} />
+          <Route path="/products/:productId" element={<ProductDetail />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/account" element={<Account />} />
           </Route>
