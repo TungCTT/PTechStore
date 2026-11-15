@@ -1,7 +1,150 @@
 .header {
   position: sticky;
-  top: 0;
+  top: -80px;
   z-index: 100;
+}
+
+/* ---------- Top Notibar ---------- */
+.header__notibar {
+  background: #0b0e14;
+  color: #fff;
+}
+
+.header__notibar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 1440px;
+  height: 40px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.header__notibar-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #fff;
+  flex-shrink: 0;
+}
+
+/* ---------- Utility Sub-bar ---------- */
+.header__utility {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.header__utility-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  max-width: 1440px;
+  height: 40px;
+  color: rgba(255, 255, 255, 0.94);
+  font-size: 14px;
+}
+
+.header__marquee {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 24px,
+    #000 calc(100% - 24px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 24px,
+    #000 calc(100% - 24px),
+    transparent
+  );
+}
+
+.header__marquee-track {
+  display: flex;
+  width: max-content;
+  animation: header-marquee 24s linear infinite;
+}
+
+.header__marquee:hover .header__marquee-track {
+  animation-play-state: paused;
+}
+
+.header__marquee-group {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 18px;
+  padding-right: 18px;
+}
+
+.header__marquee-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  white-space: nowrap;
+}
+
+.header__marquee-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.header__marquee-item svg {
+  flex-shrink: 0;
+}
+
+.header__marquee-dot {
+  opacity: 0.7;
+  font-size: 12px;
+}
+
+@keyframes header-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.header__utility-actions {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 14px;
+}
+
+.header__utility-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.94);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.15s ease, opacity 0.15s ease;
+}
+
+.header__utility-link:hover {
+  color: #fff;
+  opacity: 0.85;
+}
+
+.header__utility-sep {
+  color: rgba(255, 255, 255, 0.35);
+  user-select: none;
 }
 
 /* ---------- Main bar ---------- */
@@ -152,6 +295,25 @@
 }
 
 @media (max-width: 820px) {
+  .header {
+    top: -72px;
+  }
+
+  .header__notibar-inner {
+    height: 36px;
+    font-size: 12.5px;
+  }
+
+  .header__utility-inner {
+    gap: 12px;
+    height: 36px;
+    font-size: 12.5px;
+  }
+
+  .header__utility-link {
+    font-size: 12.5px;
+  }
+
   .header__main-inner {
     flex-wrap: wrap;
     gap: 10px;
@@ -176,7 +338,17 @@
 }
 
 @media (max-width: 540px) {
+  .header__utility-actions {
+    display: none;
+  }
+
   .header__btn-label {
     display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header__marquee-track {
+    animation: none;
   }
 }
