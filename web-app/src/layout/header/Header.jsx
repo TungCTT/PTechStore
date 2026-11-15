@@ -1,11 +1,14 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Dropdown from "../../components/common/Dropdown/Dropdown";
+import MegaMenu, { MegaMenuFlyout } from "../../components/home/MegaMenu/MegaMenu";
+import useClickOutside from "../../hooks/useClickOutside";
 import {
   CallIcon,
   CartIcon,
   ChevronDownIcon,
   GridIcon,
+  MapPinIcon,
   PackageIcon,
   RefreshIcon,
   SearchIcon,
@@ -15,6 +18,16 @@ import {
 import Logo from "../../components/common/Logo/Logo";
 import AccountMenu from "./AccountMenu";
 import "./Header.css";
+
+const PROVI_LIST = [
+  "Hồ Chí Minh",
+  "Hà Nội",
+  "Đà Nẵng",
+  "Hải Phòng",
+  "Cần Thơ",
+  "Bình Dương",
+  "Đồng Nai",
+];
 
 const UTILITY_PERKS = [
   {
@@ -45,6 +58,12 @@ const UTILITY_PERKS = [
 
 export default function Header() {
   const [keyword, setKeyword] = useState("");
+  const [province, setProvince] = useState("Hồ Chí Minh");
+  const [megaOpen, setMegaOpen] = useState(false);
+  const [activeMegaItem, setActiveMegaItem] = useState("laptop");
+  const megaRef = useRef(null);
+
+  useClickOutside(megaRef, () => setMegaOpen(false));
 
   const handleSearch = (event) => {
     event.preventDefault();
@@ -55,7 +74,7 @@ export default function Header() {
       <div className="header__notibar">
         <div className="container header__notibar-inner">
           <span className="header__notibar-dot" aria-hidden="true" />
-          <span>Black Friday 2026 sắp trở lại - Đăng ký ngay!</span>
+          <span>Black Friday 2026 sắp trở lại – Đăng ký ngay!</span>
         </div>
       </div>
 
@@ -73,7 +92,7 @@ export default function Header() {
                     {UTILITY_PERKS.map(({ icon: Icon, content }, itemIndex) => (
                       <span key={itemIndex} className="header__marquee-entry">
                         <span className="header__marquee-item">
-                          <Icon size={16} />
+                          <Icon size={14} />
                           <span>{content}</span>
                         </span>
                         <span className="header__marquee-dot" aria-hidden="true">
@@ -88,15 +107,22 @@ export default function Header() {
 
             <div className="header__utility-actions">
               <button type="button" className="header__utility-link">
-                <PackageIcon size={16} />
+                <MapPinIcon size={14} />
+                <span>Cửa hàng gần bạn</span>
+              </button>
+              <span className="header__utility-sep" aria-hidden="true">
+                |
+              </span>
+              <button type="button" className="header__utility-link">
+                <PackageIcon size={14} />
                 <span>Tra cứu đơn hàng</span>
               </button>
               <span className="header__utility-sep" aria-hidden="true">
                 |
               </span>
               <button type="button" className="header__utility-link">
-                <CallIcon size={16} />
-                <span>1800 0000</span>
+                <CallIcon size={14} />
+                <span>1800 2097</span>
               </button>
             </div>
           </div>
@@ -107,29 +133,75 @@ export default function Header() {
             <Logo variant="red-header" />
           </Link>
 
+          <div className="header__mega-wrap" ref={megaRef}>
+            <button
+              type="button"
+              className="header__btn header__btn--glass"
+              aria-haspopup="menu"
+              aria-expanded={megaOpen}
+              onClick={() => setMegaOpen((prev) => !prev)}
+            >
+              <GridIcon size={18} />
+              <span className="header__btn-label">Danh mục</span>
+              <ChevronDownIcon size={16} />
+            </button>
+
+            {megaOpen && (
+              <div
+                className="header__mega-overlay container"
+                onMouseLeave={() => setActiveMegaItem("laptop")}
+              >
+                <div className="header__mega-sidebar">
+                  <MegaMenu
+                    activeItemId={activeMegaItem}
+                    onHoverItem={(id) => id && setActiveMegaItem(id)}
+                    onSelectItem={() => setMegaOpen(false)}
+                  />
+                </div>
+                <div className="header__mega-flyout">
+                  <MegaMenuFlyout
+                    activeItemId={activeMegaItem}
+                    onClose={() => setMegaOpen(false)}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
           <Dropdown
-            panelClassName="header__category-panel"
+            panelClassName="header__location-panel"
             trigger={({ open, toggle }) => (
               <button
                 type="button"
-                className="header__btn header__btn--glass"
+                className="header__btn header__btn--glass header__btn--location"
                 aria-haspopup="menu"
                 aria-expanded={open}
                 onClick={toggle}
               >
-                <GridIcon size={27} />
-                <span className="header__btn-label">Danh mục</span>
-                <ChevronDownIcon size={24} />
+                <MapPinIcon size={17} />
+                <span className="header__btn-label">{province}</span>
+                <ChevronDownIcon size={15} />
               </button>
             )}
           >
-            <div className="header__category-placeholder">
-              Danh mục sản phẩm sẽ hiển thị tại đây.
+            <div className="header__location-list">
+              {PROVI_LIST.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  className={`header__location-item ${
+                    province === item ? "is-active" : ""
+                  }`}
+                  onClick={() => setProvince(item)}
+                >
+                  {item}
+                </button>
+              ))}
             </div>
           </Dropdown>
 
           <form className="header__search" onSubmit={handleSearch} role="search">
-            <SearchIcon size={27} className="header__search-icon" />
+            <SearchIcon size={18} className="header__search-icon" />
             <input
               type="text"
               value={keyword}
@@ -140,9 +212,12 @@ export default function Header() {
           </form>
 
           <div className="header__actions">
-            <button type="button" className="header__btn">
+            <button type="button" className="header__btn header__btn--cart">
               <span className="header__btn-label">Giỏ hàng</span>
-              <CartIcon size={30} />
+              <span className="header__cart-icon-wrap">
+                <CartIcon size={20} />
+                <span className="header__cart-badge">0</span>
+              </span>
             </button>
             <AccountMenu />
           </div>

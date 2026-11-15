@@ -1,0 +1,59 @@
+.pdp-specs-table {
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #ffffff;
+}
+
+.pdp-specs-row {
+  display: grid;
+  grid-template-columns: 165px minmax(0, 1fr);
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+
+.pdp-specs-row:last-child {
+  border-bottom: none;
+}
+
+.pdp-specs-label {
+  background: #f8fafc;
+  padding: 13px 16px;
+  color: #334155;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  border-right: 1px solid #f1f5f9;
+}
+
+.pdp-specs-value {
+  padding: 13px 16px;
+  color: #1e293b;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pdp-compare-bottom {
+  display: flex;
+  justify-content: center;
+  margin-top: 14px;
+}
+
+.pdp-compare-btn {
+  padding: 9px 22px;
+  border-radius: 10px;
+  border: 1px solid #3b82f6;
+  background: #ffffff;
+  color: #2563eb;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.pdp-compare-btn:hover {
+  background: #eff6ff;
+}
+
