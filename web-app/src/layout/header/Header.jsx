@@ -36,9 +36,9 @@ export default function Header() {
                 aria-expanded={open}
                 onClick={toggle}
               >
-                <GridIcon size={18} />
+                <GridIcon size={27} />
                 <span className="header__btn-label">Danh mục</span>
-                <ChevronDownIcon size={16} />
+                <ChevronDownIcon size={24} />
               </button>
             )}
           >
@@ -48,7 +48,7 @@ export default function Header() {
           </Dropdown>
 
           <form className="header__search" onSubmit={handleSearch} role="search">
-            <SearchIcon size={18} className="header__search-icon" />
+            <SearchIcon size={27} className="header__search-icon" />
             <input
               type="text"
               value={keyword}
@@ -61,7 +61,7 @@ export default function Header() {
           <div className="header__actions">
             <button type="button" className="header__btn">
               <span className="header__btn-label">Giỏ hàng</span>
-              <CartIcon size={20} />
+              <CartIcon size={30} />
             </button>
             <AccountMenu />
           </div>
