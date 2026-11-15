@@ -3,11 +3,11 @@ import "./Logo.css";
 
 export default function Logo({ variant = "dark", size = "md" }) {
   const gradientId = `logo-gradient-${useId().replace(/:/g, "")}`;
-  const isRedHeader = variant === "red-header";
+  const isRedBrand = variant === "red-header" || variant === "red-dark";
 
   return (
     <span className={`logo logo--${variant} logo--${size}`}>
-      {isRedHeader ? (
+      {isRedBrand ? (
         <img
           className="logo__mark logo__mark--image"
           src={`${process.env.PUBLIC_URL || ""}/ptech-icon.svg`}
@@ -35,7 +35,7 @@ export default function Logo({ variant = "dark", size = "md" }) {
         </svg>
       )}
       <span className="logo__text">
-        {isRedHeader ? "Tech" : "PTech"}
+        {isRedBrand ? "Tech" : "PTech"}
         <span>Store</span>
       </span>
     </span>
