@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="PTech">
+  <rect width="64" height="64" rx="14" fill="#D62828"/>
+  <path d="M26.4 18.4C29.5 14.8 36 13.4 43 13.8C49 14.2 55.5 15.6 55.1 20.8C54.8 25.5 49 29.4 40.7 30.8C35 31.8 28 32.5 17.5 32.7" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M36.95 17.6H43.45L25.65 50H19.15Z" fill="#FFFFFF" stroke="#D62828" stroke-width="3" stroke-linejoin="round" paint-order="stroke"/>
+  <path d="M9.5 50H39.5" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+  <path d="M40.7 30.8C35 31.8 28 32.5 17.5 32.7" fill="none" stroke="#D62828" stroke-width="6.6"/>
+  <path d="M40.7 30.8C35 31.8 28 32.5 17.5 32.7" fill="none" stroke="#FFFFFF" stroke-width="3.2" stroke-linecap="round"/>
+</svg>

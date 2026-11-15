@@ -32,7 +32,7 @@ export default function AccountMenu() {
     return (
       <Link to="/login" className="header__btn header__btn--glass">
         <span className="header__btn-label">Đăng nhập</span>
-        <UserCircleIcon size={20} />
+        <UserCircleIcon size={30} />
       </Link>
     );
   }
@@ -50,7 +50,7 @@ export default function AccountMenu() {
         >
           <UserAvatar user={user} />
           <span className="header__btn-label">{getGivenName(user.fullName)}</span>
-          <ChevronDownIcon size={16} />
+          <ChevronDownIcon size={24} />
         </button>
       )}
     >
