@@ -1,6 +1,55 @@
+import { useNavigate } from "react-router-dom";
+import { useAppDispatch } from "../../../redux/hooks";
+import { addItemToCart } from "../../../redux/slices/cartSlice";
 import "./ProductPreOrderForm.css";
 
-export default function ProductPreOrderForm({ onNotify }) {
+export default function ProductPreOrderForm({
+  product,
+  selectedVariant,
+  selectedVersion,
+  selectedColor,
+  currentPrice,
+  onNotify,
+}) {
+  const dispatch = useAppDispatch();
+  const navigate = useNavigate();
+
+  const handleAddToCart = async () => {
+    await dispatch(
+      addItemToCart({
+        product,
+        variant: selectedVariant,
+        selectedVersion,
+        selectedColor,
+        price: currentPrice,
+        quantity: 1,
+      })
+    );
+    onNotify?.("Đã thêm sản phẩm vào giỏ hàng!");
+  };
+
+  const handleBuyNow = async () => {
+    const result = await dispatch(
+      addItemToCart({
+        product,
+        variant: selectedVariant,
+        selectedVersion,
+        selectedColor,
+        price: currentPrice,
+        quantity: 1,
+      })
+    ).unwrap();
+
+    const targetVariantId =
+      result?.addedVariantId ||
+      selectedVariant?.id ||
+      `${product?.id || "prod"}-${selectedVersion || "std"}-${selectedColor || "std"}`;
+
+    navigate("/cart", {
+      state: { autoSelectVariantId: String(targetVariantId) },
+    });
+  };
+
   return (
     <div className="pdp-shipping-and-actions">
       {/* Thông tin vận chuyển */}
@@ -71,11 +120,7 @@ export default function ProductPreOrderForm({ onNotify }) {
         <button
           type="button"
           className="pdp-btn-buy-now"
-          onClick={() =>
-            onNotify?.(
-              "Đã chuyển đến trang thanh toán nhanh - Giao nhanh từ 2 giờ!"
-            )
-          }
+          onClick={handleBuyNow}
         >
           <strong>MUA NGAY</strong>
           <span>Giao nhanh từ 2 giờ hoặc nhận tại cửa hàng</span>
@@ -84,7 +129,7 @@ export default function ProductPreOrderForm({ onNotify }) {
         <button
           type="button"
           className="pdp-btn-add-cart"
-          onClick={() => onNotify?.("Đã thêm sản phẩm vào giỏ hàng!")}
+          onClick={handleAddToCart}
         >
           <svg
             width="20"
