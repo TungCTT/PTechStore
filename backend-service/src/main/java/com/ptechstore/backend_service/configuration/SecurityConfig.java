@@ -32,6 +32,7 @@ public class SecurityConfig {
     };
 
     private final String[] PUBLIC_GET_ENDPOINTS = {
+            "/payments/vn-pay",
             "/payments/vn-pay-callback",
             "/products/**",
             "/categories/**",
