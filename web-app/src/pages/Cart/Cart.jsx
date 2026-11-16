@@ -1,62 +1,24 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { formatVND } from "../../components/category/categoryData";
 import useNotification from "../../hooks/useNotification";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
 import {
+  ensureVariantSelected,
   fetchCart,
   removeItemFromCart,
+  setSelectAllItems,
+  toggleSelectItem,
   updateCartItemQty,
 } from "../../redux/slices/cartSlice";
 import "./Cart.css";
-
-const CART_BUNDLES = [
-  {
-    id: "cb-1",
-    title: "S-Buyback cam kết giá thu 15 tháng",
-    price: 1000000,
-    oldPrice: 1400000,
-    image:
-      "https://images.unsplash.com/photo-1586953208448-b95a79798f07?auto=format&fit=crop&w=160&q=80",
-  },
-  {
-    id: "cb-2",
-    title: "Vòng đeo tay thông minh Huawei Band 11 Pro khung kim loại",
-    price: 1290000,
-    oldPrice: 1790000,
-    image:
-      "https://images.unsplash.com/photo-1575311373937-040b8e1fd5b6?auto=format&fit=crop&w=160&q=80",
-  },
-  {
-    id: "cb-3",
-    title: "Đồng hồ thông minh Huawei Watch Fit 5 Pro",
-    price: 4490000,
-    oldPrice: 5490000,
-    image:
-      "https://images.unsplash.com/photo-1523275335684-37898b6baf30?auto=format&fit=crop&w=160&q=80",
-  },
-  {
-    id: "cb-4",
-    title: "Tai nghe TWS Huawei Freebuds Neo",
-    price: 1990000,
-    oldPrice: 2990000,
-    image:
-      "https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=160&q=80",
-  },
-];
 
 export default function Cart() {
   const dispatch = useAppDispatch();
   const location = useLocation();
   const { showSuccess } = useNotification();
   const items = useAppSelector((state) => state.cart?.items || []);
-
-  // Nếu người dùng ấn "MUA NGAY" từ trang chi tiết sản phẩm -> location.state.autoSelectVariantId có giá trị -> tự động tích sẵn sản phẩm đó.
-  // Nếu người dùng ấn vào nút "Giỏ hàng" trên Header -> không tích sản phẩm nào cả.
-  const [selectedMap, setSelectedMap] = useState(() => {
-    const autoId = location.state?.autoSelectVariantId;
-    return autoId ? { [String(autoId)]: true } : {};
-  });
+  const selectedMap = useAppSelector((state) => state.cart?.selectedMap || {});
 
   useEffect(() => {
     dispatch(fetchCart());
@@ -66,11 +28,9 @@ export default function Cart() {
   useEffect(() => {
     const autoId = location.state?.autoSelectVariantId;
     if (autoId) {
-      setSelectedMap({ [String(autoId)]: true });
-    } else {
-      setSelectedMap({});
+      dispatch(ensureVariantSelected(autoId));
     }
-  }, [location.key, location.state?.autoSelectVariantId]);
+  }, [location.key, location.state?.autoSelectVariantId, dispatch]);
 
   const allSelected =
     items.length > 0 &&
@@ -85,57 +45,33 @@ export default function Cart() {
 
   const summary = useMemo(() => {
     let totalQty = 0;
-    let totalOriginal = 0;
     let totalFinal = 0;
 
     selectedItems.forEach((item) => {
       const qty = Number(item.quantity) || 1;
       const unit = Number(item.unitPrice) || 0;
-      const orig =
-        Number(item.originalPrice) > unit ? Number(item.originalPrice) : unit;
       totalQty += qty;
-      totalOriginal += orig * qty;
       totalFinal += unit * qty;
     });
 
-    const totalDiscount = Math.max(0, totalOriginal - totalFinal);
     return {
       totalQty,
-      totalOriginal,
-      totalDiscount,
       totalFinal,
     };
   }, [selectedItems]);
 
   const handleToggleAll = () => {
-    if (allSelected) {
-      setSelectedMap({});
-    } else {
-      const next = {};
-      items.forEach((it) => {
-        next[String(it.variantId)] = true;
-      });
-      setSelectedMap(next);
-    }
+    dispatch(setSelectAllItems(!allSelected));
   };
 
   const handleToggleItem = (variantId) => {
-    const key = String(variantId);
-    setSelectedMap((prev) => ({
-      ...prev,
-      [key]: !prev[key],
-    }));
+    dispatch(toggleSelectItem(variantId));
   };
 
   const handleDecreaseOrRemove = (item) => {
     const currentQty = Number(item.quantity) || 1;
     if (currentQty <= 1) {
       dispatch(removeItemFromCart(item));
-      setSelectedMap((prev) => {
-        const copy = { ...prev };
-        delete copy[String(item.variantId)];
-        return copy;
-      });
       showSuccess("Đã xóa sản phẩm khỏi giỏ hàng!");
     } else {
       dispatch(updateCartItemQty({ item, quantity: currentQty - 1 }));
@@ -224,14 +160,9 @@ export default function Cart() {
                 const displayTitle = `${item.productName}${
                   item.versionLabel ? ` ${item.versionLabel}` : ""
                 } | Chính hãng${item.colorName ? `-${item.colorName}` : ""}`;
-                const tradeInPrice = Math.max(
-                  1000000,
-                  (Number(item.unitPrice) || 0) - 2000000
-                );
 
                 return (
                   <div key={item.variantId} className="cart-item-card">
-                    {/* Top Row: Checkbox + Image + Title + Price + Qty */}
                     <div className="cart-item-top">
                       <label className="cart-item-check">
                         <input
@@ -312,112 +243,6 @@ export default function Cart() {
                         </div>
                       </div>
                     </div>
-
-                    {/* Indented Extra Perks & Bundles inside Cart Item Card */}
-                    <div className="cart-item-extras">
-                      {/* Thu cũ lên đời */}
-                      <div className="cart-extra-bar">
-                        <div className="cart-extra-bar-left">
-                          <span className="cart-extra-icon-red">↑</span>
-                          <span>
-                            Thu cũ lên đời chỉ từ{" "}
-                            <strong>{formatVND(tradeInPrice)}</strong>
-                          </span>
-                        </div>
-                        <span className="cart-extra-arrow">›</span>
-                      </div>
-
-                      {/* Khuyến mãi đi kèm */}
-                      <div className="cart-item-promo-box">
-                        <div className="cart-item-promo-head">
-                          <span className="cart-promo-gift">🎁</span>
-                          <strong>Khuyến mãi đi kèm</strong>
-                        </div>
-                        <ul className="cart-item-promo-list">
-                          <li>
-                            <span className="cart-promo-dot" />
-                            <span>
-                              Ưu đãi mua kèm Gói cam kết giá thu S-Buy Back với
-                              giá chỉ từ 1TR (giá gốc chỉ từ 1.4TR)
-                            </span>
-                          </li>
-                          <li>
-                            <span className="cart-promo-dot" />
-                            <span>
-                              Nhận Voucher 500K - mua ngay Robot hút bụi lau
-                              nhà, Tivi, Tủ lạnh, Máy giặt (Voucher phát ngay về
-                              tin nhắn sau khi mua điện thoại, laptop)
-                            </span>
-                          </li>
-                          <li>
-                            <span className="cart-promo-dot" />
-                            <span>
-                              Trả góp 0% lãi suất, tối đa 9 tháng, trả trước từ
-                              10% qua CTTC hoặc 0đ qua thẻ tín dụng
-                            </span>
-                          </li>
-                        </ul>
-                        <button
-                          type="button"
-                          className="cart-promo-more-btn"
-                          onClick={() =>
-                            showSuccess("Đã hiển thị đầy đủ khuyến mãi đi kèm!")
-                          }
-                        >
-                          Xem thêm
-                        </button>
-                      </div>
-
-                      {/* Bảo hành mở rộng */}
-                      <div className="cart-extra-bar">
-                        <div className="cart-extra-bar-left">
-                          <span className="cart-extra-icon-shield">🛡</span>
-                          <span>Bảo vệ toàn diện với Bảo hành mở rộng</span>
-                        </div>
-                        <span className="cart-extra-arrow">›</span>
-                      </div>
-
-                      {/* Mua kèm tiết kiệm hơn */}
-                      <div className="cart-bundles-box">
-                        <div className="cart-bundles-head">
-                          <div className="cart-bundles-head-left">
-                            <span className="cart-bundles-bag">🛍</span>
-                            <strong>Mua kèm tiết kiệm hơn</strong>
-                          </div>
-                          <a href="#bundles" className="cart-bundles-viewall">
-                            Xem tất cả ›
-                          </a>
-                        </div>
-
-                        <div className="cart-bundles-grid">
-                          {CART_BUNDLES.map((b) => (
-                            <div key={b.id} className="cart-bundle-card">
-                              <img src={b.image} alt={b.title} />
-                              <div className="cart-bundle-info">
-                                <p className="cart-bundle-name">{b.title}</p>
-                                <div className="cart-bundle-bottom">
-                                  <div className="cart-bundle-prices">
-                                    <strong>{formatVND(b.price)}</strong>
-                                    <span>{formatVND(b.oldPrice)}</span>
-                                  </div>
-                                  <button
-                                    type="button"
-                                    className="cart-bundle-add-btn"
-                                    onClick={() =>
-                                      showSuccess(
-                                        `Đã chọn mua kèm: ${b.title}`
-                                      )
-                                    }
-                                  >
-                                    Chọn mua
-                                  </button>
-                                </div>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
                   </div>
                 );
               })}
@@ -451,37 +276,29 @@ export default function Cart() {
                     <span>Số lượng sản phẩm</span>
                     <strong>{hasSelection ? summary.totalQty : "-"}</strong>
                   </div>
-                  <div className="cart-summary-row">
+                  <div className="cart-summary-row cart-summary-row--bottom-border">
                     <span>Tổng tiền hàng</span>
                     <strong>
-                      {hasSelection ? formatVND(summary.totalOriginal) : "-"}
-                    </strong>
-                  </div>
-                  <div className="cart-summary-row cart-summary-row--divider">
-                    <span>Giảm giá trực tiếp</span>
-                    <strong className={hasSelection ? "is-discount" : ""}>
-                      {hasSelection
-                        ? summary.totalDiscount > 0
-                          ? `-${formatVND(summary.totalDiscount)}`
-                          : "0đ"
-                        : "-"}
+                      {hasSelection ? formatVND(summary.totalFinal) : "-"}
                     </strong>
                   </div>
                 </div>
 
                 {/* Tổng tiền */}
-                <div className="cart-total-row">
-                  <div className="cart-total-label">
-                    <strong>TỔNG TIỀN</strong>
-                    <span>(Đã bao gồm VAT và được làm tròn)</span>
+                <div className="cart-total-block">
+                  <div className="cart-total-row">
+                    <strong className="cart-total-heading">TỔNG TIỀN</strong>
+                    <strong
+                      className={`cart-total-value ${
+                        hasSelection ? "is-active" : ""
+                      }`}
+                    >
+                      {hasSelection ? formatVND(summary.totalFinal) : "-"}
+                    </strong>
                   </div>
-                  <strong
-                    className={`cart-total-value ${
-                      hasSelection ? "is-active" : ""
-                    }`}
-                  >
-                    {hasSelection ? formatVND(summary.totalFinal) : "-"}
-                  </strong>
+                  <span className="cart-total-vat-note">
+                    (Đã bao gồm VAT và được làm tròn)
+                  </span>
                 </div>
 
                 {/* Nút MUA NGAY: chỉ sáng lên và bấm được khi có ít nhất 1 sản phẩm được tích */}
@@ -519,7 +336,7 @@ export default function Cart() {
                     <rect x="64" y="64" width="12" height="12" fill="#0f172a" />
                     <rect x="31" y="31" width="18" height="18" rx="3" fill="#d70018" />
                     <text x="40" y="44" textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="800">
-                      S
+                      P
                     </text>
                   </svg>
                 </div>
@@ -535,4 +352,3 @@ export default function Cart() {
     </div>
   );
 }
-

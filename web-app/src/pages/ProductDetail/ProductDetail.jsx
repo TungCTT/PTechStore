@@ -58,22 +58,31 @@ export default function ProductDetail() {
   useEffect(() => {
     let active = true;
     const loadProduct = async () => {
+      let loadedProduct = null;
       if (productId) {
         try {
           const data = await getProductById(productId);
           if (active && data) {
+            loadedProduct = data;
             setApiProduct(data);
             setActiveImageIdx(0);
           }
         } catch {
-          if (active) setApiProduct(null);
+          // Sẽ fallback lấy sản phẩm đầu tiên từ danh sách thực tế bên dưới
         }
       }
 
       try {
         const all = await getAllProducts();
         if (active && Array.isArray(all) && all.length > 0) {
-          const others = all.filter((p) => String(p.id) !== String(productId));
+          if (!loadedProduct) {
+            loadedProduct = all[0];
+            setApiProduct(all[0]);
+            setActiveImageIdx(0);
+          }
+          const others = all.filter(
+            (p) => String(p.id) !== String(loadedProduct?.id || productId)
+          );
           const sourceList = others.length > 0 ? others : all;
           const mapped = sourceList.slice(0, 4).map((p, index) => {
             const firstVariant = p.variants?.[0];

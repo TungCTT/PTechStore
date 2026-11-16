@@ -8,9 +8,10 @@ import {
   updateCartItemQuantity,
 } from "../../services/cartService";
 import { getToken } from "../../services/localStorageService";
+import { logout } from "./authSlice";
 
-const GUEST_CART_KEY = "ptech_guest_cart_v1";
 const CART_META_KEY = "ptech_cart_meta_v1";
+const CART_SELECTED_KEY = "ptech_cart_selected_v1";
 
 const loadJson = (key, fallback) => {
   try {
@@ -29,9 +30,17 @@ const saveJson = (key, value) => {
   }
 };
 
+const sortByMostRecent = (items = [], metaMap = {}) => {
+  return [...items].sort((a, b) => {
+    const timeA = Number(a.lastAddedAt || metaMap[a.variantId]?.lastAddedAt || 0);
+    const timeB = Number(b.lastAddedAt || metaMap[b.variantId]?.lastAddedAt || 0);
+    return timeB - timeA;
+  });
+};
+
 const enrichServerCartItems = (serverItems = []) => {
   const metaMap = loadJson(CART_META_KEY, {});
-  return serverItems.map((item, idx) => {
+  const mapped = serverItems.map((item, idx) => {
     const meta = metaMap[item.variantId] || {};
     const rawImg = item.imageUrl || meta.imageUrl || "";
     const realisticImg =
@@ -43,13 +52,10 @@ const enrichServerCartItems = (serverItems = []) => {
 
     const unitPrice = Number(item.unitPrice) || Number(meta.unitPrice) || 0;
     const rawOriginal = Number(item.originalPrice) || Number(meta.originalPrice) || 0;
-    const originalPrice =
-      rawOriginal > unitPrice
-        ? rawOriginal
-        : Math.round((unitPrice * 1.1) / 10000) * 10000;
+    const originalPrice = rawOriginal > unitPrice ? rawOriginal : unitPrice;
 
     return {
-      id: item.id || `item-${item.variantId}`,
+      id: item.id,
       productId: item.productId || meta.productId,
       productName: item.productName || meta.productName || "Sản phẩm PTechStore",
       variantId: item.variantId,
@@ -61,97 +67,37 @@ const enrichServerCartItems = (serverItems = []) => {
       originalPrice,
       quantity: Number(item.quantity) || 1,
       availableStock: item.availableStock ?? 20,
-      subtotal: unitPrice * (Number(item.quantity) || 1),
+      subtotal: Number(item.subtotal) || unitPrice * (Number(item.quantity) || 1),
+      lastAddedAt: Number(meta.lastAddedAt) || 0,
     };
   });
+
+  return sortByMostRecent(mapped, metaMap);
 };
 
 const computeTotalItems = (items = []) =>
   items.reduce((sum, item) => sum + (Number(item.quantity) || 0), 0);
 
-const upsertLocalCartItem = (payload) => {
-  const {
-    productId,
-    productName,
-    variantId,
-    sku,
-    versionLabel,
-    colorName,
-    imageUrl,
-    unitPrice,
-    originalPrice,
-    quantity = 1,
-  } = payload;
-
-  const metaMap = loadJson(CART_META_KEY, {});
-  metaMap[variantId] = {
-    productId,
-    productName,
-    sku,
-    versionLabel,
-    colorName,
-    imageUrl,
-    unitPrice,
-    originalPrice,
-  };
-  saveJson(CART_META_KEY, metaMap);
-
-  const guestItems = loadJson(GUEST_CART_KEY, []);
-  const existingIdx = guestItems.findIndex(
-    (it) => String(it.variantId) === String(variantId)
-  );
-
-  if (existingIdx >= 0) {
-    const nextQty = (Number(guestItems[existingIdx].quantity) || 1) + Number(quantity);
-    guestItems[existingIdx] = {
-      ...guestItems[existingIdx],
-      versionLabel: versionLabel || guestItems[existingIdx].versionLabel,
-      colorName: colorName || guestItems[existingIdx].colorName,
-      imageUrl: imageUrl || guestItems[existingIdx].imageUrl,
-      unitPrice,
-      originalPrice,
-      quantity: nextQty,
-      subtotal: unitPrice * nextQty,
-    };
-  } else {
-    guestItems.unshift({
-      id: `local-${variantId}`,
-      productId,
-      productName,
-      variantId,
-      sku: sku || "",
-      versionLabel: versionLabel || "",
-      colorName: colorName || "",
-      imageUrl,
-      unitPrice,
-      originalPrice,
-      quantity: Number(quantity) || 1,
-      availableStock: 25,
-      subtotal: unitPrice * (Number(quantity) || 1),
-    });
-  }
-
-  saveJson(GUEST_CART_KEY, guestItems);
-  return guestItems;
-};
-
-export const fetchCart = createAsyncThunk("cart/fetchCart", async () => {
-  if (getToken()) {
+// 1. Lấy giỏ hàng trực tiếp từ BE: GET /carts/my-cart
+export const fetchCart = createAsyncThunk(
+  "cart/fetchCart",
+  async (_, { rejectWithValue }) => {
+    if (!getToken()) {
+      return [];
+    }
     try {
       const serverCart = await getMyCart();
-      const items = enrichServerCartItems(serverCart?.items || []);
-      saveJson(GUEST_CART_KEY, items);
-      return items;
-    } catch {
-      return loadJson(GUEST_CART_KEY, []);
+      return enrichServerCartItems(serverCart?.items || []);
+    } catch (err) {
+      return rejectWithValue(err);
     }
   }
-  return loadJson(GUEST_CART_KEY, []);
-});
+);
 
+// 2. Thêm sản phẩm vào giỏ hàng trực tiếp trên BE: POST /carts/items
 export const addItemToCart = createAsyncThunk(
   "cart/addItemToCart",
-  async (payload) => {
+  async (payload, { rejectWithValue }) => {
     const {
       product,
       variant,
@@ -161,9 +107,11 @@ export const addItemToCart = createAsyncThunk(
       quantity = 1,
     } = payload;
 
-    const variantId =
-      variant?.id ||
-      `${product?.id || "prod"}-${selectedVersion || "std"}-${selectedColor || "std"}`;
+    const variantId = variant?.id;
+    if (!variantId) {
+      return rejectWithValue(new Error("Không tìm thấy phiên bản sản phẩm hợp lệ"));
+    }
+
     const unitPrice =
       Number(price) ||
       Number(variant?.discountedPrice) ||
@@ -171,10 +119,7 @@ export const addItemToCart = createAsyncThunk(
       Number(product?.price) ||
       0;
     const rawOrig = Number(variant?.price) || unitPrice;
-    const originalPrice =
-      rawOrig > unitPrice
-        ? rawOrig
-        : Math.round((unitPrice * 1.1) / 10000) * 10000;
+    const originalPrice = rawOrig > unitPrice ? rawOrig : unitPrice;
 
     const rawImg =
       (variant?.imageUrl && !variant.imageUrl.includes("placehold.co")
@@ -183,143 +128,167 @@ export const addItemToCart = createAsyncThunk(
       product?.images?.[0] ||
       resolveProductImage(product, 0);
 
-    const itemPayload = {
+    // Lưu thông tin hiển thị (Phiên bản, Màu sắc, thời gian thêm mới nhất để排 lên đầu)
+    const metaMap = loadJson(CART_META_KEY, {});
+    metaMap[variantId] = {
       productId: product?.id,
       productName: product?.name || "Sản phẩm PTechStore",
-      variantId,
       sku: variant?.sku || "",
       versionLabel: selectedVersion || "",
       colorName: selectedColor || "",
       imageUrl: rawImg,
       unitPrice,
       originalPrice,
-      quantity,
+      lastAddedAt: Date.now(),
     };
+    saveJson(CART_META_KEY, metaMap);
 
-    // Lưu metadata trước để khi đồng bộ từ server về vẫn hiển thị đủ Phiên bản & Màu sắc
-    const localUpdated = upsertLocalCartItem(itemPayload);
+    // Tự động tích chọn sản phẩm vừa thêm / vừa ấn mua ngay
+    const currentSelected = loadJson(CART_SELECTED_KEY, {});
+    currentSelected[String(variantId)] = true;
+    saveJson(CART_SELECTED_KEY, currentSelected);
 
-    if (getToken() && variant?.id && !String(variant.id).startsWith("demo-")) {
-      try {
-        const serverCart = await addCartItem({
-          variantId: variant.id,
-          quantity,
-        });
-        const enriched = enrichServerCartItems(serverCart?.items || []);
-        saveJson(GUEST_CART_KEY, enriched);
-        return { items: enriched, addedVariantId: String(variant.id) };
-      } catch {
-        // Fallback dùng giỏ local nếu API lỗi
-      }
+    try {
+      const serverCart = await addCartItem({
+        variantId,
+        quantity,
+      });
+      const enriched = enrichServerCartItems(serverCart?.items || []);
+      return {
+        items: enriched,
+        addedVariantId: String(variantId),
+        selectedMap: currentSelected,
+      };
+    } catch (err) {
+      return rejectWithValue(err);
     }
-
-    return { items: localUpdated, addedVariantId: String(variantId) };
   }
 );
 
+// 3. Cập nhật số lượng sản phẩm trên BE: PUT /carts/items/{cartItemId}
 export const updateCartItemQty = createAsyncThunk(
   "cart/updateCartItemQty",
-  async ({ item, quantity }) => {
+  async ({ item, quantity }, { rejectWithValue }) => {
     const nextQty = Math.max(1, Number(quantity) || 1);
-
-    const guestItems = loadJson(GUEST_CART_KEY, []).map((it) =>
-      String(it.variantId) === String(item.variantId)
-        ? {
-            ...it,
-            quantity: nextQty,
-            subtotal: (Number(it.unitPrice) || 0) * nextQty,
-          }
-        : it
-    );
-    saveJson(GUEST_CART_KEY, guestItems);
-
-    if (getToken() && item.id && !String(item.id).startsWith("local-")) {
-      try {
-        const serverCart = await updateCartItemQuantity(item.id, nextQty);
-        const enriched = enrichServerCartItems(serverCart?.items || []);
-        saveJson(GUEST_CART_KEY, enriched);
-        return enriched;
-      } catch {
-        // Fallback local
-      }
+    try {
+      const serverCart = await updateCartItemQuantity(item.id, nextQty);
+      return enrichServerCartItems(serverCart?.items || []);
+    } catch (err) {
+      return rejectWithValue(err);
     }
-
-    return guestItems;
   }
 );
 
+// 4. Xóa 1 sản phẩm khỏi giỏ hàng trên BE: DELETE /carts/items/{cartItemId}
 export const removeItemFromCart = createAsyncThunk(
   "cart/removeItemFromCart",
-  async (item) => {
-    const guestItems = loadJson(GUEST_CART_KEY, []).filter(
-      (it) => String(it.variantId) !== String(item.variantId)
-    );
-    saveJson(GUEST_CART_KEY, guestItems);
+  async (item, { rejectWithValue }) => {
+    const currentSelected = loadJson(CART_SELECTED_KEY, {});
+    delete currentSelected[String(item.variantId)];
+    saveJson(CART_SELECTED_KEY, currentSelected);
 
-    if (getToken() && item.id && !String(item.id).startsWith("local-")) {
-      try {
-        const serverCart = await removeCartItem(item.id);
-        const enriched = enrichServerCartItems(serverCart?.items || []);
-        saveJson(GUEST_CART_KEY, enriched);
-        return enriched;
-      } catch {
-        // Fallback local
-      }
+    try {
+      const serverCart = await removeCartItem(item.id);
+      const enriched = enrichServerCartItems(serverCart?.items || []);
+      return { items: enriched, selectedMap: currentSelected };
+    } catch (err) {
+      return rejectWithValue(err);
     }
-
-    return guestItems;
   }
 );
 
+// 5. Xóa toàn bộ giỏ hàng trên BE: DELETE /carts/my-cart/items
 export const clearAllCartItems = createAsyncThunk(
   "cart/clearAllCartItems",
-  async () => {
-    saveJson(GUEST_CART_KEY, []);
-    if (getToken()) {
-      try {
-        await clearMyCart();
-      } catch {
-        // Ignore
-      }
+  async (_, { rejectWithValue }) => {
+    saveJson(CART_SELECTED_KEY, {});
+    try {
+      await clearMyCart();
+      return [];
+    } catch (err) {
+      return rejectWithValue(err);
     }
-    return [];
   }
 );
 
-const initialItems = loadJson(GUEST_CART_KEY, []);
+const initialSelectedMap = getToken() ? loadJson(CART_SELECTED_KEY, {}) : {};
 
 const cartSlice = createSlice({
   name: "cart",
   initialState: {
-    items: initialItems,
-    totalItems: computeTotalItems(initialItems),
+    items: [],
+    totalItems: 0,
+    selectedMap: initialSelectedMap,
     loading: false,
   },
-  reducers: {},
+  reducers: {
+    toggleSelectItem(state, action) {
+      const key = String(action.payload);
+      const next = { ...state.selectedMap, [key]: !state.selectedMap[key] };
+      if (!next[key]) delete next[key];
+      state.selectedMap = next;
+      saveJson(CART_SELECTED_KEY, next);
+    },
+    setSelectAllItems(state, action) {
+      const shouldSelectAll = Boolean(action.payload);
+      if (!shouldSelectAll) {
+        state.selectedMap = {};
+        saveJson(CART_SELECTED_KEY, {});
+      } else {
+        const next = {};
+        state.items.forEach((it) => {
+          next[String(it.variantId)] = true;
+        });
+        state.selectedMap = next;
+        saveJson(CART_SELECTED_KEY, next);
+      }
+    },
+    ensureVariantSelected(state, action) {
+      const key = String(action.payload);
+      const next = { ...state.selectedMap, [key]: true };
+      state.selectedMap = next;
+      saveJson(CART_SELECTED_KEY, next);
+    },
+  },
   extraReducers: (builder) => {
     builder
       .addCase(fetchCart.fulfilled, (state, action) => {
         state.items = action.payload || [];
         state.totalItems = computeTotalItems(state.items);
+        state.selectedMap = loadJson(CART_SELECTED_KEY, state.selectedMap || {});
       })
       .addCase(addItemToCart.fulfilled, (state, action) => {
         state.items = action.payload?.items || [];
         state.totalItems = computeTotalItems(state.items);
+        if (action.payload?.selectedMap) {
+          state.selectedMap = action.payload.selectedMap;
+        }
       })
       .addCase(updateCartItemQty.fulfilled, (state, action) => {
         state.items = action.payload || [];
         state.totalItems = computeTotalItems(state.items);
       })
       .addCase(removeItemFromCart.fulfilled, (state, action) => {
-        state.items = action.payload || [];
+        state.items = action.payload?.items || [];
         state.totalItems = computeTotalItems(state.items);
+        if (action.payload?.selectedMap) {
+          state.selectedMap = action.payload.selectedMap;
+        }
       })
       .addCase(clearAllCartItems.fulfilled, (state) => {
         state.items = [];
         state.totalItems = 0;
+        state.selectedMap = {};
+      })
+      .addCase(logout, (state) => {
+        state.items = [];
+        state.totalItems = 0;
+        state.selectedMap = {};
       });
   },
 });
 
-export default cartSlice.reducer;
+export const { toggleSelectItem, setSelectAllItems, ensureVariantSelected } =
+  cartSlice.actions;
 
+export default cartSlice.reducer;
