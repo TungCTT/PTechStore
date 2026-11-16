@@ -4,6 +4,10 @@ import DropdownItem from "../../components/common/Dropdown/DropdownItem";
 import {
   ChevronDownIcon,
   LogoutIcon,
+  MapPinIcon,
+  PackageIcon,
+  StarIcon,
+  TagIcon,
   UserCircleIcon,
   UserIcon,
 } from "../../components/common/Icons/Icons";
@@ -40,6 +44,7 @@ export default function AccountMenu() {
   return (
     <Dropdown
       align="right"
+      panelClassName="account-menu__panel"
       trigger={({ open, toggle }) => (
         <button
           type="button"
@@ -54,16 +59,42 @@ export default function AccountMenu() {
         </button>
       )}
     >
-      <div className="account-menu__head">
-        <strong>{user.fullName}</strong>
-        <span>{user.email}</span>
+      <Link to="/account" className="account-menu__member-card" role="menuitem">
+        <UserAvatar user={user} />
+        <div className="account-menu__member-info">
+          <strong>{user.fullName}</strong>
+          <span>
+            {user.tierName ? `Hạng ${user.tierName}` : "Truy cập tài khoản PTech"}
+          </span>
+        </div>
+        <span className="account-menu__member-arrow" aria-hidden="true">
+          ›
+        </span>
+      </Link>
+
+      <div className="account-menu__links">
+        <DropdownItem to="/account?tab=orders" icon={PackageIcon}>
+          Lịch sử mua hàng
+        </DropdownItem>
+        <DropdownItem to="/account?tab=addresses" icon={MapPinIcon}>
+          Sổ địa chỉ
+        </DropdownItem>
+        <DropdownItem to="/account?tab=tiers" icon={StarIcon}>
+          Hạng thành viên &amp; Ưu đãi
+        </DropdownItem>
+        <DropdownItem to="/account?tab=vouchers" icon={TagIcon}>
+          Mã giảm giá
+        </DropdownItem>
+        <DropdownItem to="/account?tab=profile" icon={UserIcon}>
+          Thông tin tài khoản
+        </DropdownItem>
       </div>
-      <DropdownItem to="/account" icon={UserIcon}>
-        Tài khoản của tôi
-      </DropdownItem>
-      <DropdownItem icon={LogoutIcon} danger onClick={handleLogout}>
-        Đăng xuất
-      </DropdownItem>
+
+      <div className="account-menu__footer">
+        <DropdownItem icon={LogoutIcon} danger onClick={handleLogout}>
+          Đăng xuất
+        </DropdownItem>
+      </div>
     </Dropdown>
   );
 }

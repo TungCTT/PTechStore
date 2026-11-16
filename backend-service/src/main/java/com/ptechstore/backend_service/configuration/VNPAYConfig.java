@@ -12,9 +12,9 @@ public class VNPAYConfig {
     @Getter
     private String vnp_PayUrl = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
     private String vnp_ReturnUrl = "http://localhost:8080/ptech/payments/vn-pay-callback";
-    private String vnp_TmnCode = "EH0GQ0CG";
+    private String vnp_TmnCode = "Z2EHQ1W7";
     @Getter
-    private String secretKey = "ADIWXNAIYTUODLJUIWUQKCUIHWKFRMTW";
+    private String secretKey = "***REDACTED***";
     private String vnp_Version = "2.1.0";
     private String vnp_Command = "pay";
     private String orderType = "other";

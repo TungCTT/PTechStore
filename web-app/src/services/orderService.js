@@ -27,3 +27,12 @@ export const getOrderByCode = async (orderCode) => {
     throw parseApiError(err);
   }
 };
+
+export const cancelMyOrder = async (orderId) => {
+  try {
+    const response = await axiosClient.patch(`/orders/${orderId}/cancel`);
+    return response.data?.result;
+  } catch (err) {
+    throw parseApiError(err);
+  }
+};
