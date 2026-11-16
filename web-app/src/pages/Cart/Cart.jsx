@@ -157,9 +157,8 @@ export default function Cart() {
               {/* Cart Items */}
               {items.map((item) => {
                 const isChecked = Boolean(selectedMap[String(item.variantId)]);
-                const displayTitle = `${item.productName}${
-                  item.versionLabel ? ` ${item.versionLabel}` : ""
-                } | Chính hãng${item.colorName ? `-${item.colorName}` : ""}`;
+                const displayTitle = `${item.productName}${item.versionLabel ? ` ${item.versionLabel}` : ""
+                  } | Chính hãng${item.colorName ? `-${item.colorName}` : ""}`;
 
                 return (
                   <div key={item.variantId} className="cart-item-card">
@@ -289,9 +288,8 @@ export default function Cart() {
                   <div className="cart-total-row">
                     <strong className="cart-total-heading">TỔNG TIỀN</strong>
                     <strong
-                      className={`cart-total-value ${
-                        hasSelection ? "is-active" : ""
-                      }`}
+                      className={`cart-total-value ${hasSelection ? "is-active" : ""
+                        }`}
                     >
                       {hasSelection ? formatVND(summary.totalFinal) : "-"}
                     </strong>
@@ -305,9 +303,8 @@ export default function Cart() {
                 <button
                   type="button"
                   disabled={!hasSelection}
-                  className={`cart-checkout-btn ${
-                    hasSelection ? "is-active" : "is-disabled"
-                  }`}
+                  className={`cart-checkout-btn ${hasSelection ? "is-active" : "is-disabled"
+                    }`}
                   onClick={handleCheckout}
                 >
                   <strong>MUA NGAY</strong>
