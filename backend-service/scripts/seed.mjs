@@ -181,6 +181,53 @@ const products = [
     ],
   },
   {
+    name: "iPhone 16 Pro Max Chính hãng VN/A", brand: "Apple", category: "Điện thoại",
+    description: "Chip A18 Pro mạnh mẽ, nút Điều khiển Camera mới, màn hình 6.9 inch viền siêu mỏng.",
+    specs: [["Chip", "Apple A18 Pro", "Cấu hình"], ["Màn hình", "6.9 inch Super Retina XDR", "Màn hình"]],
+    variants: [
+      ["IP16PM-256-DT", 34990000, 30, { "Phiên bản": "256GB", "Màu sắc": "Titan Sa Mạc" }],
+      ["IP16PM-256-NT", 34990000, 25, { "Phiên bản": "256GB", "Màu sắc": "Titan Tự Nhiên" }],
+      ["IP16PM-512-DT", 40990000, 18, { "Phiên bản": "512GB", "Màu sắc": "Titan Sa Mạc" }],
+      ["IP16PM-512-NT", 40990000, 15, { "Phiên bản": "512GB", "Màu sắc": "Titan Tự Nhiên" }],
+    ],
+  },
+  {
+    name: "iPhone 16 Pro 128GB Chính hãng VN/A", brand: "Apple", category: "Điện thoại",
+    description: "Thiết kế Titan cấp độ 5, quay video 4K 120fps Dolby Vision.",
+    specs: [["Chip", "Apple A18 Pro", "Cấu hình"], ["Màn hình", "6.3 inch ProMotion 120Hz", "Màn hình"]],
+    variants: [
+      ["IP16P-128-DT", 28990000, 28, { "Phiên bản": "128GB", "Màu sắc": "Titan Sa Mạc" }],
+      ["IP16P-256-DT", 31990000, 20, { "Phiên bản": "256GB", "Màu sắc": "Titan Sa Mạc" }],
+    ],
+  },
+  {
+    name: "iPhone 15 128GB Chính hãng VN/A", brand: "Apple", category: "Điện thoại",
+    description: "Dynamic Island, camera chính 48MP, cổng kết nối USB-C tiện lợi.",
+    specs: [["Chip", "Apple A16 Bionic", "Cấu hình"], ["Màn hình", "6.1 inch Super Retina XDR", "Màn hình"]],
+    variants: [
+      ["IP15-128-PNK", 19490000, 32, { "Phiên bản": "128GB", "Màu sắc": "Hồng" }],
+      ["IP15-128-BLU", 19490000, 30, { "Phiên bản": "128GB", "Màu sắc": "Xanh Dương" }],
+    ],
+  },
+  {
+    name: "Samsung Galaxy Z Fold6 5G", brand: "Samsung", category: "Điện thoại",
+    description: "Điện thoại gập đỉnh cao tích hợp quyền năng Galaxy AI, mỏng nhẹ bền bỉ.",
+    specs: [["Chip", "Snapdragon 8 Gen 3 for Galaxy", "Cấu hình"], ["Màn hình", "7.6 inch Dynamic AMOLED 2X", "Màn hình"]],
+    variants: [
+      ["ZFOLD6-256-SLV", 39990000, 15, { "Phiên bản": "12GB - 256GB", "Màu sắc": "Xám ánh kim" }],
+      ["ZFOLD6-512-SLV", 43990000, 10, { "Phiên bản": "12GB - 512GB", "Màu sắc": "Xám ánh kim" }],
+    ],
+  },
+  {
+    name: "Xiaomi 14 Ultra 5G (16GB - 512GB)", brand: "Xiaomi", category: "Điện thoại",
+    description: "Hệ thống 4 camera Leica Summilux cảm biến 1 inch, Snapdragon 8 Gen 3.",
+    specs: [["Chip", "Snapdragon 8 Gen 3", "Cấu hình"], ["Camera", "4 Camera Leica 50MP", "Camera"]],
+    variants: [
+      ["X14U-16-512-BLK", 27990000, 18, { "Phiên bản": "16GB - 512GB", "Màu sắc": "Đen" }],
+      ["X14U-16-512-WHT", 27990000, 16, { "Phiên bản": "16GB - 512GB", "Màu sắc": "Trắng" }],
+    ],
+  },
+  {
     name: "iPad Air M2 11 inch", brand: "Apple", category: "Máy tính bảng",
     description: "iPad Air chip M2, hỗ trợ Apple Pencil Pro.",
     specs: [["Chip", "Apple M2", "Cấu hình"], ["Màn hình", "11 inch Liquid Retina", "Màn hình"]],
@@ -202,9 +249,65 @@ const products = [
   {
     name: "Dell UltraSharp U2723QE", brand: "Dell", category: "Màn hình",
     description: "Màn hình 27 inch 4K IPS Black, USB-C hub.",
-    specs: [["Kích thước", "27 inch", "Màn hình"], ["Độ phân giải", "3840x2160", "Màn hình"], ["Tấm nền", "IPS Black", "Màn hình"]],
+    specs: [["Kích thước", "27 inch", "Màn hình"], ["Độ phân giải", "4K UHD (3840x2160)", "Màn hình"], ["Tấm nền", "IPS Black", "Màn hình"]],
     variants: [
       ["U2723QE-BLK", 14990000, 12, { "Phiên bản": "27 inch 4K IPS", "Màu sắc": "Black" }],
+    ],
+  },
+  {
+    name: "Màn hình Gaming LG UltraGear 27GR75Q-B 27 inch 2K 165Hz", brand: "LG", category: "Màn hình",
+    description: "Màn hình Gaming 27 inch QHD IPS 165Hz 1ms, tương thích G-SYNC & FreeSync.",
+    specs: [["Kích thước", "27 inch 165Hz", "Màn hình"], ["Độ phân giải", "2K QHD IPS 1ms", "Màn hình"]],
+    variants: [
+      ["MON-LG-27GR75Q", 6490000, 22, { "Phiên bản": "27 inch 2K 165Hz", "Màu sắc": "Đen" }],
+    ],
+  },
+  {
+    name: "Màn hình Gaming ASUS TUF VG27AQ3A 27 inch 2K 180Hz", brand: "ASUS", category: "Màn hình",
+    description: "Màn hình Gaming Fast IPS 2K 180Hz 1ms GTG, sRGB 130%.",
+    specs: [["Kích thước", "27 inch 180Hz", "Màn hình"], ["Độ phân giải", "2K Fast IPS 1ms", "Màn hình"]],
+    variants: [
+      ["MON-ASUS-VG27AQ3A", 5990000, 20, { "Phiên bản": "27 inch 2K 180Hz", "Màu sắc": "Đen" }],
+    ],
+  },
+  {
+    name: "Màn hình Samsung Odyssey G5 G50D 27 inch 2K 180Hz IPS", brand: "Samsung", category: "Màn hình",
+    description: "Màn hình phẳng Odyssey G5 tấm nền Fast IPS 180Hz, chân đế xoay dọc Ergonomic.",
+    specs: [["Kích thước", "27 inch 180Hz", "Màn hình"], ["Độ phân giải", "2K QHD IPS", "Màn hình"]],
+    variants: [
+      ["MON-SS-G50D-27", 5690000, 18, { "Phiên bản": "27 inch 2K 180Hz", "Màu sắc": "Đen" }],
+    ],
+  },
+  {
+    name: "Màn hình MSI PRO MP251 24.5 inch FHD IPS 100Hz", brand: "MSI", category: "Màn hình",
+    description: "Màn hình văn phòng 24.5 inch IPS 100Hz chống chói bảo vệ mắt EyesErgo.",
+    specs: [["Kích thước", "24.5 inch 100Hz", "Màn hình"], ["Độ phân giải", "Full HD IPS", "Màn hình"]],
+    variants: [
+      ["MON-MSI-MP251", 2390000, 35, { "Phiên bản": "24.5 inch 100Hz", "Màu sắc": "Đen" }],
+    ],
+  },
+  {
+    name: "Màn hình Gaming Acer Nitro VG240Y M3 24 inch FHD IPS 180Hz", brand: "Acer", category: "Màn hình",
+    description: "Màn hình Gaming 24 inch tần số quét 180Hz, phản hồi 0.5ms cực mượt.",
+    specs: [["Kích thước", "24 inch 180Hz", "Màn hình"], ["Độ phân giải", "Full HD IPS 0.5ms", "Màn hình"]],
+    variants: [
+      ["MON-ACER-VG240Y", 2890000, 30, { "Phiên bản": "24 inch 180Hz", "Màu sắc": "Đen" }],
+    ],
+  },
+  {
+    name: "Màn hình Đồ họa ASUS ProArt PA278CV 27 inch 2K 75Hz USB-C", brand: "ASUS", category: "Màn hình",
+    description: "Màn hình chuẩn màu Calman Verified Delta E < 2, 100% sRGB & Rec.709.",
+    specs: [["Kích thước", "27 inch USB-C", "Màn hình"], ["Độ chuẩn màu", "Delta E < 2 100% sRGB", "Màn hình"]],
+    variants: [
+      ["MON-ASUS-PA278CV", 8990000, 14, { "Phiên bản": "27 inch 2K ProArt", "Màu sắc": "Đen Bạc" }],
+    ],
+  },
+  {
+    name: "Màn hình LG 24MR400-B 24 inch FHD IPS 100Hz", brand: "LG", category: "Màn hình",
+    description: "Màn hình 24 inch viền mỏng 3 cạnh, tấm nền IPS 100Hz sắc nét.",
+    specs: [["Kích thước", "24 inch 100Hz", "Màn hình"], ["Độ phân giải", "Full HD IPS", "Màn hình"]],
+    variants: [
+      ["MON-LG-24MR400", 2190000, 40, { "Phiên bản": "24 inch 100Hz", "Màu sắc": "Đen" }],
     ],
   },
   {
