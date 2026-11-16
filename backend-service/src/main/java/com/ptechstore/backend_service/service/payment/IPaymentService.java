@@ -8,6 +8,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
 
 public interface IPaymentService {
+    PaymentUrlResponse createVnPayPayment(HttpServletRequest request);
+
     PaymentUrlResponse createPayUrl(HttpServletRequest request, PaymentRequest paymentRequest);
 
     PaymentResponse processCallback(Map<String, String> request);
