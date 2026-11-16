@@ -270,14 +270,12 @@ export default function ProductDetail() {
 
       if (leftHeight > rightHeight) {
         leftEl.style.transform = "translate3d(0, 0, 0)";
-        rightEl.style.transform = `translate3d(0, ${
-          progress * (leftHeight - rightHeight)
-        }px, 0)`;
+        rightEl.style.transform = `translate3d(0, ${progress * (leftHeight - rightHeight)
+          }px, 0)`;
       } else {
         rightEl.style.transform = "translate3d(0, 0, 0)";
-        leftEl.style.transform = `translate3d(0, ${
-          progress * (rightHeight - leftHeight)
-        }px, 0)`;
+        leftEl.style.transform = `translate3d(0, ${progress * (rightHeight - leftHeight)
+          }px, 0)`;
       }
     };
 
