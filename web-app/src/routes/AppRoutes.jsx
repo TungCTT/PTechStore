@@ -11,6 +11,8 @@ import ProductDetail from "../pages/ProductDetail/ProductDetail";
 import Category from "../pages/Category/Category";
 import CategoryBrand from "../pages/CategoryBrand/CategoryBrand";
 import Cart from "../pages/Cart/Cart";
+import Checkout from "../pages/Checkout/Checkout";
+import OrderResult from "../pages/OrderResult/OrderResult";
 
 const AppRoutes = () => {
   return (
@@ -32,6 +34,8 @@ const AppRoutes = () => {
           <Route path="/products/:productId" element={<ProductDetail />} />
           <Route path="/cart" element={<Cart />} />
           <Route element={<ProtectedRoute />}>
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/order-result" element={<OrderResult />} />
             <Route path="/account" element={<Account />} />
           </Route>
         </Route>

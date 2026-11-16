@@ -67,3 +67,6 @@ google:
     client-secret: ${GOOGLE_CLIENT_SECRET:}
     redirect-url: ${GOOGLE_REDIRECT_URL:http://localhost:3000/authenticate}
     grant-type: ${GOOGLE_GRANT_TYPE:authorization_code}
+
+frontend:
+  url: ${FRONTEND_URL:http://localhost:3000}

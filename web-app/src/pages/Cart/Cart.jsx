@@ -1,5 +1,6 @@
-import { useEffect, useMemo } from "react";
-import { Link, useLocation } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import VoucherModal from "../../components/cart/VoucherModal/VoucherModal";
 import { formatVND } from "../../components/category/categoryData";
 import useNotification from "../../hooks/useNotification";
 import { useAppDispatch, useAppSelector } from "../../redux/hooks";
@@ -7,18 +8,25 @@ import {
   ensureVariantSelected,
   fetchCart,
   removeItemFromCart,
+  setAppliedVoucher,
   setSelectAllItems,
   toggleSelectItem,
   updateCartItemQty,
 } from "../../redux/slices/cartSlice";
+import { previewVoucherDiscount } from "../../services/voucherService";
 import "./Cart.css";
 
 export default function Cart() {
   const dispatch = useAppDispatch();
+  const navigate = useNavigate();
   const location = useLocation();
-  const { showSuccess } = useNotification();
+  const { showSuccess, showError } = useNotification();
   const items = useAppSelector((state) => state.cart?.items || []);
   const selectedMap = useAppSelector((state) => state.cart?.selectedMap || {});
+  const appliedVoucher = useAppSelector(
+    (state) => state.cart?.appliedVoucher || null
+  );
+  const [voucherModalOpen, setVoucherModalOpen] = useState(false);
 
   useEffect(() => {
     dispatch(fetchCart());
@@ -60,6 +68,52 @@ export default function Cart() {
     };
   }, [selectedItems]);
 
+  useEffect(() => {
+    if (!appliedVoucher) return undefined;
+    if (summary.totalFinal <= 0) {
+      dispatch(setAppliedVoucher(null));
+      return undefined;
+    }
+    if (appliedVoucher.itemsSubtotal === summary.totalFinal) {
+      return undefined;
+    }
+
+    let active = true;
+    previewVoucherDiscount({
+      code: appliedVoucher.code,
+      subtotal: summary.totalFinal,
+    })
+      .then((result) => {
+        if (!active) return;
+        dispatch(
+          setAppliedVoucher({
+            voucherId: result.voucherId,
+            code: result.code || appliedVoucher.code,
+            itemsSubtotal: summary.totalFinal,
+            discountAmount: Number(result.discountAmount) || 0,
+            finalSubtotal: Number(result.finalSubtotal) || 0,
+          })
+        );
+      })
+      .catch((err) => {
+        if (!active) return;
+        dispatch(setAppliedVoucher(null));
+        showError(
+          err?.message || "Mã khuyến mãi không còn đủ điều kiện áp dụng."
+        );
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [appliedVoucher, summary.totalFinal, showError, dispatch]);
+
+  const voucherDiscount =
+    hasSelection && appliedVoucher
+      ? Math.min(Number(appliedVoucher.discountAmount) || 0, summary.totalFinal)
+      : 0;
+  const finalTotal = Math.max(0, summary.totalFinal - voucherDiscount);
+
   const handleToggleAll = () => {
     dispatch(setSelectAllItems(!allSelected));
   };
@@ -68,28 +122,54 @@ export default function Cart() {
     dispatch(toggleSelectItem(variantId));
   };
 
-  const handleDecreaseOrRemove = (item) => {
+  const handleDecreaseOrRemove = async (item) => {
     const currentQty = Number(item.quantity) || 1;
-    if (currentQty <= 1) {
-      dispatch(removeItemFromCart(item));
-      showSuccess("Đã xóa sản phẩm khỏi giỏ hàng!");
-    } else {
-      dispatch(updateCartItemQty({ item, quantity: currentQty - 1 }));
+    try {
+      if (currentQty <= 1) {
+        await dispatch(removeItemFromCart(item)).unwrap();
+        showSuccess("Đã xóa sản phẩm khỏi giỏ hàng!");
+      } else {
+        await dispatch(
+          updateCartItemQty({ item, quantity: currentQty - 1 })
+        ).unwrap();
+      }
+    } catch (err) {
+      showError(err?.message || "Không thể cập nhật số lượng sản phẩm.");
     }
   };
 
-  const handleIncrease = (item) => {
+  const handleIncrease = async (item) => {
     const currentQty = Number(item.quantity) || 1;
-    dispatch(updateCartItemQty({ item, quantity: currentQty + 1 }));
+    try {
+      await dispatch(
+        updateCartItemQty({ item, quantity: currentQty + 1 })
+      ).unwrap();
+    } catch (err) {
+      showError(err?.message || "Không thể tăng số lượng sản phẩm.");
+    }
+  };
+
+  const handleConfirmVoucher = (voucherResult) => {
+    if (!voucherResult) {
+      dispatch(setAppliedVoucher(null));
+      return;
+    }
+    dispatch(
+      setAppliedVoucher({
+        ...voucherResult,
+        itemsSubtotal: summary.totalFinal,
+      })
+    );
+    showSuccess(
+      `Đã áp dụng mã ${voucherResult.code} (giảm ${formatVND(
+        voucherResult.discountAmount
+      )})!`
+    );
   };
 
   const handleCheckout = () => {
     if (!hasSelection) return;
-    showSuccess(
-      `Đặt hàng thành công ${summary.totalQty} sản phẩm - Tổng thanh toán ${formatVND(
-        summary.totalFinal
-      )}!`
-    );
+    navigate("/checkout");
   };
 
   return (
@@ -255,17 +335,38 @@ export default function Cart() {
                 {/* Áp dụng mã giảm giá */}
                 <div className="cart-voucher-bar">
                   <div className="cart-voucher-left">
-                    <span className="cart-voucher-icon">🎟</span>
-                    <span>Áp dụng mã giảm giá</span>
+                    <span className="cart-voucher-icon" aria-hidden="true">
+                      <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="currentColor"
+                      >
+                        <path d="M21 5H3a1 1 0 0 0-1 1v4a2 2 0 0 1 0 4v4a1 1 0 0 0 1 1h18a1 1 0 0 0 1-1v-4a2 2 0 0 1 0-4V6a1 1 0 0 0-1-1ZM9 15H7v-2h2v2Zm0-4H7V9h2v2Zm8 2h-6v-2h6v2Z" />
+                      </svg>
+                    </span>
+                    {appliedVoucher ? (
+                      <span className="cart-voucher-applied">
+                        <strong>{appliedVoucher.code}</strong>
+                        <button
+                          type="button"
+                          className="cart-voucher-clear"
+                          onClick={() => dispatch(setAppliedVoucher(null))}
+                          aria-label="Bỏ mã giảm giá"
+                        >
+                          ✕
+                        </button>
+                      </span>
+                    ) : (
+                      <span>Áp dụng mã giảm giá</span>
+                    )}
                   </div>
                   <button
                     type="button"
                     className="cart-voucher-btn"
-                    onClick={() =>
-                      showSuccess("Đã mở danh sách mã giảm giá PTechStore!")
-                    }
+                    onClick={() => setVoucherModalOpen(true)}
                   >
-                    Chọn
+                    {appliedVoucher ? "Đổi" : "Chọn"}
                   </button>
                 </div>
 
@@ -275,12 +376,26 @@ export default function Cart() {
                     <span>Số lượng sản phẩm</span>
                     <strong>{hasSelection ? summary.totalQty : "-"}</strong>
                   </div>
-                  <div className="cart-summary-row cart-summary-row--bottom-border">
+                  <div
+                    className={`cart-summary-row ${
+                      voucherDiscount === 0
+                        ? "cart-summary-row--bottom-border"
+                        : ""
+                    }`}
+                  >
                     <span>Tổng tiền hàng</span>
                     <strong>
                       {hasSelection ? formatVND(summary.totalFinal) : "-"}
                     </strong>
                   </div>
+                  {voucherDiscount > 0 && (
+                    <div className="cart-summary-row cart-summary-row--bottom-border">
+                      <span>Giảm giá mã khuyến mãi</span>
+                      <strong className="is-discount">
+                        -{formatVND(voucherDiscount)}
+                      </strong>
+                    </div>
+                  )}
                 </div>
 
                 {/* Tổng tiền */}
@@ -291,7 +406,7 @@ export default function Cart() {
                       className={`cart-total-value ${hasSelection ? "is-active" : ""
                         }`}
                     >
-                      {hasSelection ? formatVND(summary.totalFinal) : "-"}
+                      {hasSelection ? formatVND(finalTotal) : "-"}
                     </strong>
                   </div>
                   <span className="cart-total-vat-note">
@@ -346,6 +461,14 @@ export default function Cart() {
           </div>
         )}
       </div>
+
+      <VoucherModal
+        open={voucherModalOpen}
+        subtotal={summary.totalFinal}
+        appliedVoucher={appliedVoucher}
+        onClose={() => setVoucherModalOpen(false)}
+        onConfirm={handleConfirmVoucher}
+      />
     </div>
   );
 }
