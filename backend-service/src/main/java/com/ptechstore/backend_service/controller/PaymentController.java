@@ -20,10 +20,18 @@ import java.util.Map;
 public class PaymentController {
     IPaymentService paymentService;
 
+    @GetMapping("/vn-pay")
+    ApiResponse<PaymentUrlResponse> pay(HttpServletRequest request) {
+        return ApiResponse.<PaymentUrlResponse>builder()
+                .result(paymentService.createVnPayPayment(request))
+                .build();
+    }
+
     @PostMapping("/create")
     ApiResponse<PaymentUrlResponse> create(HttpServletRequest request, @RequestBody PaymentRequest paymentRequest) {
         return ApiResponse.<PaymentUrlResponse>builder()
-                .result(paymentService.createPayUrl(request, paymentRequest)).build();
+                .result(paymentService.createPayUrl(request, paymentRequest))
+                .build();
     }
 
     @GetMapping("/vn-pay-callback")
@@ -33,3 +41,4 @@ public class PaymentController {
                 .build();
     }
 }
+
