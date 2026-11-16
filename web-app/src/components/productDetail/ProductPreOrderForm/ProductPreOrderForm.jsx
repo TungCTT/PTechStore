@@ -1,7 +1,11 @@
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
+import useAuth from "../../../hooks/useAuth";
 import { useAppDispatch } from "../../../redux/hooks";
 import { addItemToCart } from "../../../redux/slices/cartSlice";
 import "./ProductPreOrderForm.css";
+
+export const POST_LOGIN_REDIRECT_KEY = "ptech_post_login_redirect";
 
 export default function ProductPreOrderForm({
   product,
@@ -13,40 +17,73 @@ export default function ProductPreOrderForm({
 }) {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
+  const location = useLocation();
+  const { isAuthenticated } = useAuth();
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
-  const handleAddToCart = async () => {
-    await dispatch(
-      addItemToCart({
-        product,
-        variant: selectedVariant,
-        selectedVersion,
-        selectedColor,
-        price: currentPrice,
-        quantity: 1,
-      })
-    );
-    onNotify?.("Đã thêm sản phẩm vào giỏ hàng!");
+  const requireAuthOrRun = (callback) => {
+    if (!isAuthenticated) {
+      setShowAuthModal(true);
+      return;
+    }
+    callback();
   };
 
-  const handleBuyNow = async () => {
-    const result = await dispatch(
-      addItemToCart({
-        product,
-        variant: selectedVariant,
-        selectedVersion,
-        selectedColor,
-        price: currentPrice,
-        quantity: 1,
-      })
-    ).unwrap();
+  const handleGoToAuth = (targetPath) => {
+    const returnUrl = `${location.pathname}${location.search || ""}`;
+    try {
+      sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, returnUrl);
+    } catch {
+      // Ignore storage error
+    }
+    setShowAuthModal(false);
+    navigate(targetPath, {
+      state: { from: location },
+    });
+  };
 
-    const targetVariantId =
-      result?.addedVariantId ||
-      selectedVariant?.id ||
-      `${product?.id || "prod"}-${selectedVersion || "std"}-${selectedColor || "std"}`;
+  const handleAddToCart = () => {
+    requireAuthOrRun(async () => {
+      try {
+        await dispatch(
+          addItemToCart({
+            product,
+            variant: selectedVariant,
+            selectedVersion,
+            selectedColor,
+            price: currentPrice,
+            quantity: 1,
+          })
+        ).unwrap();
+        onNotify?.("Đã thêm sản phẩm vào giỏ hàng!");
+      } catch (err) {
+        onNotify?.(err?.message || "Không thể thêm sản phẩm vào giỏ hàng!");
+      }
+    });
+  };
 
-    navigate("/cart", {
-      state: { autoSelectVariantId: String(targetVariantId) },
+  const handleBuyNow = () => {
+    requireAuthOrRun(async () => {
+      try {
+        const result = await dispatch(
+          addItemToCart({
+            product,
+            variant: selectedVariant,
+            selectedVersion,
+            selectedColor,
+            price: currentPrice,
+            quantity: 1,
+          })
+        ).unwrap();
+
+        const targetVariantId = result?.addedVariantId || selectedVariant?.id;
+
+        navigate("/cart", {
+          state: { autoSelectVariantId: String(targetVariantId) },
+        });
+      } catch (err) {
+        onNotify?.(err?.message || "Không thể thêm sản phẩm vào giỏ hàng!");
+      }
     });
   };
 
@@ -111,7 +148,9 @@ export default function ProductPreOrderForm({
           type="button"
           className="pdp-btn-installment"
           onClick={() =>
-            onNotify?.("Đã chọn phương thức Trả góp 0% lãi suất!")
+            requireAuthOrRun(() =>
+              onNotify?.("Đã chọn phương thức Trả góp 0% lãi suất!")
+            )
           }
         >
           Trả góp 0%
@@ -150,6 +189,174 @@ export default function ProductPreOrderForm({
           <span>Thêm vào giỏ</span>
         </button>
       </div>
+
+      {/* Modal yêu cầu đăng nhập Smember */}
+      {showAuthModal && (
+        <div
+          className="pdp-smember-modal-overlay"
+          onClick={() => setShowAuthModal(false)}
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="smember-modal-title"
+        >
+          <div
+            className="pdp-smember-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <button
+              type="button"
+              className="pdp-smember-modal-close"
+              onClick={() => setShowAuthModal(false)}
+              aria-label="Đóng"
+            >
+              ✕
+            </button>
+
+            <h3 id="smember-modal-title" className="pdp-smember-modal-title">
+              PTech
+            </h3>
+
+            {/* Mascot PTech SVG */}
+            <div className="pdp-smember-mascot-wrap" aria-hidden="true">
+              <svg viewBox="0 0 120 120" width="90" height="90">
+                {/* Antennae */}
+                <path
+                  d="M48 22 C42 10, 34 10, 32 16"
+                  fill="none"
+                  stroke="#d70018"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                />
+                <circle cx="32" cy="16" r="4" fill="#d70018" />
+                <path
+                  d="M72 22 C78 10, 86 10, 88 16"
+                  fill="none"
+                  stroke="#d70018"
+                  strokeWidth="3.5"
+                  strokeLinecap="round"
+                />
+                <circle cx="88" cy="16" r="4" fill="#d70018" />
+
+                {/* Head helmet */}
+                <rect
+                  x="30"
+                  y="20"
+                  width="60"
+                  height="46"
+                  rx="23"
+                  fill="#ffffff"
+                  stroke="#1e293b"
+                  strokeWidth="3"
+                />
+                <path
+                  d="M36 28 Q60 18 84 28"
+                  fill="none"
+                  stroke="#d70018"
+                  strokeWidth="4"
+                  strokeLinecap="round"
+                />
+
+                {/* Eyes */}
+                <circle cx="47" cy="43" r="6.5" fill="#1e293b" />
+                <circle cx="45" cy="41" r="2.2" fill="#ffffff" />
+                <circle cx="73" cy="43" r="6.5" fill="#1e293b" />
+                <circle cx="71" cy="41" r="2.2" fill="#ffffff" />
+
+                {/* Happy smile */}
+                <path
+                  d="M52 53 Q60 60 68 53"
+                  fill="none"
+                  stroke="#d70018"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                />
+
+                {/* Body jersey */}
+                <rect
+                  x="41"
+                  y="65"
+                  width="38"
+                  height="30"
+                  rx="10"
+                  fill="#d70018"
+                  stroke="#1e293b"
+                  strokeWidth="2.8"
+                />
+                <text
+                  x="60"
+                  y="85"
+                  textAnchor="middle"
+                  fill="#ffffff"
+                  fontSize="16"
+                  fontWeight="900"
+                >
+                  P
+                </text>
+
+                {/* Waving hands */}
+                <circle
+                  cx="31"
+                  cy="72"
+                  r="7"
+                  fill="#d70018"
+                  stroke="#1e293b"
+                  strokeWidth="2.5"
+                />
+                <circle
+                  cx="89"
+                  cy="68"
+                  r="7"
+                  fill="#d70018"
+                  stroke="#1e293b"
+                  strokeWidth="2.5"
+                />
+
+                {/* Shoes */}
+                <ellipse
+                  cx="50"
+                  cy="103"
+                  rx="9"
+                  ry="6"
+                  fill="#ffffff"
+                  stroke="#1e293b"
+                  strokeWidth="2.5"
+                />
+                <ellipse
+                  cx="70"
+                  cy="103"
+                  rx="9"
+                  ry="6"
+                  fill="#d70018"
+                  stroke="#1e293b"
+                  strokeWidth="2.5"
+                />
+              </svg>
+            </div>
+
+            <p className="pdp-smember-modal-desc">
+              Vui lòng đăng nhập tài khoản PTech để xem ưu đãi và thanh toán
+              dễ dàng hơn.
+            </p>
+
+            <div className="pdp-smember-modal-actions">
+              <button
+                type="button"
+                className="pdp-smember-btn-register"
+                onClick={() => handleGoToAuth("/register")}
+              >
+                Đăng ký
+              </button>
+              <button
+                type="button"
+                className="pdp-smember-btn-login"
+                onClick={() => handleGoToAuth("/login")}
+              >
+                Đăng nhập
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
