@@ -12,6 +12,7 @@ import { logout } from "./authSlice";
 
 const CART_META_KEY = "ptech_cart_meta_v1";
 const CART_SELECTED_KEY = "ptech_cart_selected_v1";
+const CART_VOUCHER_KEY = "ptech_cart_voucher_v1";
 
 const loadJson = (key, fallback) => {
   try {
@@ -212,6 +213,7 @@ export const clearAllCartItems = createAsyncThunk(
 );
 
 const initialSelectedMap = getToken() ? loadJson(CART_SELECTED_KEY, {}) : {};
+const initialAppliedVoucher = getToken() ? loadJson(CART_VOUCHER_KEY, null) : null;
 
 const cartSlice = createSlice({
   name: "cart",
@@ -219,9 +221,15 @@ const cartSlice = createSlice({
     items: [],
     totalItems: 0,
     selectedMap: initialSelectedMap,
+    appliedVoucher: initialAppliedVoucher,
     loading: false,
   },
   reducers: {
+    setAppliedVoucher(state, action) {
+      const nextVoucher = action.payload || null;
+      state.appliedVoucher = nextVoucher;
+      saveJson(CART_VOUCHER_KEY, nextVoucher);
+    },
     toggleSelectItem(state, action) {
       const key = String(action.payload);
       const next = { ...state.selectedMap, [key]: !state.selectedMap[key] };
@@ -279,16 +287,24 @@ const cartSlice = createSlice({
         state.items = [];
         state.totalItems = 0;
         state.selectedMap = {};
+        state.appliedVoucher = null;
+        saveJson(CART_VOUCHER_KEY, null);
       })
       .addCase(logout, (state) => {
         state.items = [];
         state.totalItems = 0;
         state.selectedMap = {};
+        state.appliedVoucher = null;
+        saveJson(CART_VOUCHER_KEY, null);
       });
   },
 });
 
-export const { toggleSelectItem, setSelectAllItems, ensureVariantSelected } =
-  cartSlice.actions;
+export const {
+  toggleSelectItem,
+  setSelectAllItems,
+  ensureVariantSelected,
+  setAppliedVoucher,
+} = cartSlice.actions;
 
 export default cartSlice.reducer;
