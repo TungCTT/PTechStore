@@ -113,14 +113,14 @@ export default function Category() {
         const res =
           minPriceParam != null || maxPriceParam != null
             ? await filterProductsByPrice({
-                categoryId: matchedCategory?.id,
-                minPrice:
-                  minPriceParam != null ? Number(minPriceParam) : undefined,
-                maxPrice:
-                  maxPriceParam != null ? Number(maxPriceParam) : undefined,
-                page: 0,
-                size: 100,
-              })
+              categoryId: matchedCategory?.id,
+              minPrice:
+                minPriceParam != null ? Number(minPriceParam) : undefined,
+              maxPrice:
+                maxPriceParam != null ? Number(maxPriceParam) : undefined,
+              page: 0,
+              size: 100,
+            })
             : allCatRes;
 
         const list = res?.content || [];
