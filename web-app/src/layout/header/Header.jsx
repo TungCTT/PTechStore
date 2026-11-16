@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import Dropdown from "../../components/common/Dropdown/Dropdown";
 import MegaMenu, { MegaMenuFlyout } from "../../components/home/MegaMenu/MegaMenu";
 import useClickOutside from "../../hooks/useClickOutside";
+import { useAppSelector } from "../../redux/hooks";
 import {
   CallIcon,
   CartIcon,
@@ -62,6 +63,7 @@ export default function Header() {
   const [megaOpen, setMegaOpen] = useState(false);
   const [activeMegaItem, setActiveMegaItem] = useState("laptop");
   const megaRef = useRef(null);
+  const totalCartItems = useAppSelector((state) => state.cart?.totalItems || 0);
 
   useClickOutside(megaRef, () => setMegaOpen(false));
 
@@ -212,13 +214,13 @@ export default function Header() {
           </form>
 
           <div className="header__actions">
-            <button type="button" className="header__btn header__btn--cart">
+            <Link to="/cart" className="header__btn header__btn--cart">
               <span className="header__btn-label">Giỏ hàng</span>
               <span className="header__cart-icon-wrap">
                 <CartIcon size={20} />
-                <span className="header__cart-badge">0</span>
+                <span className="header__cart-badge">{totalCartItems}</span>
               </span>
-            </button>
+            </Link>
             <AccountMenu />
           </div>
         </div>

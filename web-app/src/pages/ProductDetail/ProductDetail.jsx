@@ -337,7 +337,14 @@ export default function ProductDetail() {
               getPriceForColor={getPriceForColor}
             />
             <ProductPromotions />
-            <ProductPreOrderForm onNotify={showSuccess} />
+            <ProductPreOrderForm
+              product={productView}
+              selectedVariant={matchedVariant}
+              selectedVersion={selectedVersion}
+              selectedColor={selectedColor}
+              currentPrice={currentPrice}
+              onNotify={showSuccess}
+            />
             <ProductBundlesAndAccessories onNotify={showSuccess} />
           </div>
         </div>
