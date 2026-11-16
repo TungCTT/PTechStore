@@ -204,8 +204,8 @@ export default function OrderResult() {
             <Link to="/" className="order-result-btn is-primary">
               Tiếp tục mua sắm
             </Link>
-            <Link to="/account" className="order-result-btn is-secondary">
-              Về trang tài khoản
+            <Link to="/account?tab=orders" className="order-result-btn is-secondary">
+              Xem đơn hàng của tôi
             </Link>
           </div>
         </div>

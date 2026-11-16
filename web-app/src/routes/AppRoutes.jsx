@@ -35,6 +35,7 @@ const AppRoutes = () => {
           <Route path="/cart" element={<Cart />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/checkout" element={<Checkout />} />
+            <Route path="/thank-you" element={<OrderResult />} />
             <Route path="/order-result" element={<OrderResult />} />
             <Route path="/account" element={<Account />} />
           </Route>

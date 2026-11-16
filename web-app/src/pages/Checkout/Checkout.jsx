@@ -68,6 +68,7 @@ export default function Checkout() {
   // Payment method: COD | VNPAY
   const [paymentMethod, setPaymentMethod] = useState("COD");
   const [submitting, setSubmitting] = useState(false);
+  const [redirecting, setRedirecting] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -293,29 +294,30 @@ export default function Checkout() {
           orderId: order.id,
         });
         if (payResult?.paymentUrl) {
+          setRedirecting(true);
           dispatch(setAppliedVoucher(null));
-          dispatch(fetchCart());
           window.location.href = payResult.paymentUrl;
           return;
         }
         throw new Error("Không tạo được liên kết thanh toán VNPAY.");
       }
 
+      setRedirecting(true);
       dispatch(setAppliedVoucher(null));
       dispatch(fetchCart());
 
-      navigate(`/order-result?orderCode=${encodeURIComponent(order.orderCode)}`, {
+      navigate(`/thank-you?orderCode=${encodeURIComponent(order.orderCode)}`, {
         state: { order },
         replace: true,
       });
     } catch (err) {
-      showError(err?.message || "Không thể đặt hàng, vui lòng thử lại.");
-    } finally {
+      setRedirecting(false);
       setSubmitting(false);
+      showError(err?.message || "Không thể đặt hàng, vui lòng thử lại.");
     }
   };
 
-  if (selectedItems.length === 0) {
+  if (selectedItems.length === 0 && !redirecting) {
     return (
       <div className="checkout-page">
         <div className="cart-topbar">
@@ -875,9 +877,15 @@ export default function Checkout() {
                 type="button"
                 className="checkout-submit-btn"
                 onClick={handleSubmitOrder}
-                disabled={submitting}
+                disabled={submitting || redirecting}
               >
-                {submitting ? "ĐANG XỬ LÝ..." : "THANH TOÁN"}
+                {redirecting
+                  ? paymentMethod === "VNPAY"
+                    ? "ĐANG CHUYỂN HƯỚNG VNPAY..."
+                    : "ĐANG HOÀN TẤT ĐƠN HÀNG..."
+                  : submitting
+                  ? "ĐANG XỬ LÝ..."
+                  : "THANH TOÁN"}
               </button>
             </div>
           </div>
