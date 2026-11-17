@@ -1,0 +1,48 @@
+.pdp-commitments-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.pdp-commitment-card {
+  background: #f8fafc;
+  border: 1px solid #f1f5f9;
+  border-radius: 12px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pdp-commitment-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #d70018;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.pdp-commitment-text {
+  font-size: 13px;
+  line-height: 1.55;
+  color: #334155;
+}
+
+.pdp-commitment-text a {
+  color: #2563eb;
+  font-weight: 500;
+}
+
+.pdp-commitment-text a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 640px) {
+  .pdp-commitments-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

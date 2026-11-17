@@ -81,6 +81,17 @@ export const createPassword = createAsyncThunk(
   }
 );
 
+export const updateProfile = createAsyncThunk(
+  "auth/updateProfile",
+  async (payload, { rejectWithValue }) => {
+    try {
+      return await userService.updateMyInfo(payload);
+    } catch (error) {
+      return rejectWithValue(error);
+    }
+  }
+);
+
 const initialState = {
   user: null,
   // true until the first fetchCurrentUser settles, so route guards don't redirect too early
@@ -108,6 +119,11 @@ const authSlice = createSlice({
         removeToken();
         state.user = null;
         state.initializing = false;
+      })
+      .addCase(updateProfile.fulfilled, (state, action) => {
+        if (action.payload) {
+          state.user = action.payload;
+        }
       })
       .addMatcher(
         isAnyOf(loginWithPassword.pending, loginWithGoogle.pending, registerUser.pending),

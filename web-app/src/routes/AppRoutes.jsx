@@ -7,6 +7,12 @@ import Register from "../pages/Register/Register";
 import Authenticate from "../pages/Authenticate/Authenticate";
 import Home from "../pages/Home/Home";
 import Account from "../pages/Account/Account";
+import ProductDetail from "../pages/ProductDetail/ProductDetail";
+import Category from "../pages/Category/Category";
+import CategoryBrand from "../pages/CategoryBrand/CategoryBrand";
+import Cart from "../pages/Cart/Cart";
+import Checkout from "../pages/Checkout/Checkout";
+import OrderResult from "../pages/OrderResult/OrderResult";
 
 const AppRoutes = () => {
   return (
@@ -21,7 +27,16 @@ const AppRoutes = () => {
 
         <Route element={<MainLayout />}>
           <Route path="/" element={<Home />} />
+          <Route path="/category" element={<Category />} />
+          <Route path="/category/:categorySlug" element={<Category />} />
+          <Route path="/category/:categorySlug/:brandSlug" element={<CategoryBrand />} />
+          <Route path="/product-detail" element={<ProductDetail />} />
+          <Route path="/products/:productId" element={<ProductDetail />} />
+          <Route path="/cart" element={<Cart />} />
           <Route element={<ProtectedRoute />}>
+            <Route path="/checkout" element={<Checkout />} />
+            <Route path="/thank-you" element={<OrderResult />} />
+            <Route path="/order-result" element={<OrderResult />} />
             <Route path="/account" element={<Account />} />
           </Route>
         </Route>

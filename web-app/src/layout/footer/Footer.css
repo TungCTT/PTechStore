@@ -1,0 +1,237 @@
+.footer {
+  margin-top: 48px;
+  border-top: 1px solid var(--color-border);
+  background: #fff;
+  color: var(--color-text);
+}
+
+.footer__main {
+  max-width: 1440px;
+  padding-top: 40px;
+  padding-bottom: 36px;
+}
+
+.footer__grid {
+  display: grid;
+  grid-template-columns: 1.3fr 1fr 1fr 1.1fr;
+  gap: 32px;
+}
+
+.footer__logo {
+  display: inline-flex;
+  margin-bottom: 12px;
+}
+
+.footer__desc {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-muted);
+}
+
+.footer__contact-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+  font-size: 13.5px;
+  color: var(--color-text);
+}
+
+.footer__contact-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.footer__contact-list svg {
+  flex-shrink: 0;
+  color: #d70018;
+}
+
+.footer__contact-list strong {
+  color: #d70018;
+}
+
+.footer__ai-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid #d70018;
+  border-radius: 10px;
+  background: #fff5f5;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #d70018;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.footer__ai-btn:hover {
+  background: #d70018;
+  color: #fff;
+}
+
+.footer__heading {
+  margin: 0 0 14px;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.footer__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.footer__link {
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 14px;
+  color: var(--color-muted);
+  text-align: left;
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.footer__link:hover {
+  color: #d70018;
+}
+
+.footer__block + .footer__block {
+  margin-top: 16px;
+}
+
+.footer__sublabel {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-muted);
+}
+
+.footer__badges,
+.footer__socials {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.footer__badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: #f8fafc;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.footer__shipping {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--color-text);
+}
+
+.footer__shipping svg {
+  color: #d70018;
+}
+
+.footer__social-btn {
+  padding: 6px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  background: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text);
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease, background-color 0.15s ease;
+}
+
+.footer__social-btn:hover {
+  border-color: #d70018;
+  background: #fff5f5;
+  color: #d70018;
+}
+
+/* ---------- Bottom Bar ---------- */
+.footer__bottom {
+  border-top: 1px solid var(--color-border);
+  background: #f1f5f9;
+}
+
+.footer__bottom-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1440px;
+  padding-top: 16px;
+  padding-bottom: 16px;
+  font-size: 13px;
+  color: var(--color-muted);
+}
+
+.footer__copyright {
+  margin: 0;
+}
+
+.footer__legal {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.footer__legal-link {
+  padding: 0;
+  border: none;
+  background: none;
+  font-size: 13px;
+  color: var(--color-muted);
+  cursor: pointer;
+}
+
+.footer__legal-link:hover {
+  color: #d70018;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 1024px) {
+  .footer__grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 28px;
+  }
+}
+
+@media (max-width: 600px) {
+  .footer__main {
+    padding-top: 28px;
+    padding-bottom: 24px;
+  }
+
+  .footer__grid {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+
+  .footer__bottom-inner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+}

@@ -1,0 +1,108 @@
+.pdp-page {
+  background: #ffffff;
+  color: #111827;
+  padding-bottom: 56px;
+  position: relative;
+}
+
+.pdp-main {
+  padding-top: 18px;
+}
+
+.pdp-two-col {
+  display: grid;
+  grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+  position: relative;
+}
+
+.pdp-col-left,
+.pdp-col-right {
+  will-change: transform;
+  transition: transform 0.06s linear;
+}
+
+/* Shared section heading & utilities used across ProductDetail subcomponents */
+.pdp-section-block {
+  margin-top: 26px;
+}
+
+.pdp-section-head-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.pdp-section-heading {
+  margin: 0 0 14px;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.pdp-section-head-row .pdp-section-heading {
+  margin-bottom: 0;
+}
+
+.pdp-link-more {
+  color: #2563eb;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.pdp-link-more:hover {
+  text-decoration: underline;
+}
+
+.pdp-carousel-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.pdp-carousel-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #cbd5e1;
+}
+
+.pdp-carousel-dots span.is-active {
+  width: 18px;
+  background: #d70018;
+}
+
+.pdp-floating-contact {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 0;
+  background: #d70018;
+  color: #ffffff;
+  font-size: 13.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  box-shadow: 0 8px 20px rgba(215, 0, 24, 0.32);
+  cursor: pointer;
+  z-index: 40;
+}
+
+.pdp-floating-contact:hover {
+  background: #b80014;
+}
+
+@media (max-width: 960px) {
+  .pdp-two-col {
+    grid-template-columns: 1fr;
+  }
+}
