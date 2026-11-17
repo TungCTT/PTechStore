@@ -1,20 +1,23 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import AuthCard from "../../components/auth/AuthCard/AuthCard";
 import GoogleLoginButton from "../../components/auth/GoogleLoginButton/GoogleLoginButton";
 import PasswordStrengthMeter from "../../components/auth/PasswordStrengthMeter/PasswordStrengthMeter";
 import Button from "../../components/common/Button/Button";
 import { LockIcon, MailIcon, PhoneIcon, UserIcon } from "../../components/common/Icons/Icons";
 import TextField from "../../components/common/TextField/TextField";
+import { POST_LOGIN_REDIRECT_KEY } from "../../components/productDetail/ProductPreOrderForm/ProductPreOrderForm";
 import useAuth from "../../hooks/useAuth";
 import useNotification from "../../hooks/useNotification";
 import { useAppDispatch } from "../../redux/hooks";
 import { registerUser } from "../../redux/slices/authSlice";
+import { fetchCart } from "../../redux/slices/cartSlice";
 import { validateRegister } from "../../utils/validators";
 import "./Register.css";
 
 export default function Register() {
   const navigate = useNavigate();
+  const location = useLocation();
   const dispatch = useAppDispatch();
   const { isAuthenticated, loading } = useAuth();
   const { showError, showSuccess } = useNotification();
@@ -31,9 +34,27 @@ export default function Register() {
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate("/", { replace: true });
+      let targetUrl = location.state?.from?.pathname
+        ? `${location.state.from.pathname}${location.state.from.search || ""}`
+        : null;
+      if (!targetUrl) {
+        try {
+          targetUrl = sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY);
+          if (targetUrl) sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
+        } catch {
+          // Ignore
+        }
+      } else {
+        try {
+          sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
+        } catch {
+          // Ignore
+        }
+      }
+      dispatch(fetchCart());
+      navigate(targetUrl || "/", { replace: true });
     }
-  }, [isAuthenticated, navigate]);
+  }, [isAuthenticated, navigate, location.state, dispatch]);
 
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target;
@@ -55,7 +76,7 @@ export default function Register() {
         showSuccess("Đăng ký thành công! Chào mừng bạn đến với PTechStore.");
       } else {
         showSuccess("Đăng ký thành công! Vui lòng đăng nhập để tiếp tục.");
-        navigate("/login");
+        navigate("/login", { state: location.state });
       }
     } catch (error) {
       showError(error.message);
@@ -165,7 +186,9 @@ export default function Register() {
 
       <p className="auth-switch">
         Bạn đã có tài khoản?
-        <Link to="/login">Đăng nhập</Link>
+        <Link to="/login" state={location.state}>
+          Đăng nhập
+        </Link>
       </p>
     </AuthCard>
   );

@@ -1,0 +1,412 @@
+.home-below-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-bottom: 36px;
+}
+
+/* ---------- 1. BANNER S-STUDENT S-TEACHER ---------- */
+.home-student-banner {
+  min-height: 66px;
+  border-radius: 12px;
+  padding: 8px 20px;
+  background: linear-gradient(
+    90deg,
+    #f0fdfa 0%,
+    #ccfbf1 40%,
+    #99f6e4 75%,
+    #a7f3d0 100%
+  );
+  border: 1px solid #99f6e4;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-decoration: none;
+  overflow: hidden;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.home-student-banner:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.09);
+}
+
+.home-student-banner__left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.home-student-bag {
+  display: inline-flex;
+  align-items: center;
+  transform: rotate(-8deg);
+}
+
+.home-student-sayhi {
+  font-size: 27px;
+  font-weight: 900;
+  color: #0d9488;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.home-student-headline {
+  font-size: 27px;
+  font-weight: 900;
+  color: #e11d48;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  text-shadow: 0 2px 0 #ffffff;
+}
+
+.home-student-banner__center {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.home-student-avatar {
+  position: relative;
+  width: 48px;
+  height: 48px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.78);
+  border: 2px solid #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.08);
+}
+
+.home-student-avatar em {
+  position: absolute;
+  right: -4px;
+  bottom: -2px;
+  font-style: normal;
+  font-size: 14px;
+}
+
+.home-student-banner__right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.home-student-subsidy {
+  background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+  color: #ffffff;
+  padding: 5px 14px;
+  border-radius: 8px;
+  transform: skewX(-8deg);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  box-shadow: 0 4px 10px rgba(225, 29, 72, 0.25);
+}
+
+.home-student-subsidy > * {
+  transform: skewX(8deg);
+}
+
+.home-student-subsidy-text {
+  display: flex;
+  flex-direction: column;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: right;
+}
+
+.home-student-subsidy strong {
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.home-student-subsidy em {
+  font-style: normal;
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.home-student-detail-btn {
+  border: 1.5px solid #0f766e;
+  background: rgba(255, 255, 255, 0.55);
+  color: #0f766e;
+  font-size: 14px;
+  font-weight: 800;
+  padding: 7px 14px;
+  border-radius: 6px;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+/* ---------- 2. KHUNG GỢI Ý CHO BẠN ---------- */
+.home-suggest-box {
+  position: relative;
+  border-radius: 18px;
+  border: 2px solid #93c5fd;
+  background: linear-gradient(
+    125deg,
+    #fce7f3 0%,
+    #fbcfe8 28%,
+    #fda4af 58%,
+    #fed7aa 100%
+  );
+  padding: 0 14px 16px;
+  box-shadow: 0 6px 20px rgba(15, 23, 42, 0.06);
+}
+
+.home-suggest-ribbon-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+
+.home-suggest-ribbon {
+  min-width: 340px;
+  padding: 8px 32px;
+  background: linear-gradient(90deg, #60a5fa 0%, #818cf8 100%);
+  color: #ffffff;
+  border-radius: 0 0 24px 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  box-shadow: 0 4px 12px rgba(96, 165, 250, 0.35);
+}
+
+.home-suggest-sparkle {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.home-suggest-ribbon h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.home-suggest-grid-wrap {
+  position: relative;
+}
+
+.home-suggest-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+/* Product Card inside GỢI Ý CHO BẠN */
+.home-suggest-card {
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 10px 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+
+.home-suggest-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.12);
+}
+
+.home-suggest-card__badges {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.home-suggest-badge-discount {
+  background: #d70018;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px 6px 6px 0;
+}
+
+.home-suggest-badge-installment {
+  background: #dbeafe;
+  color: #2563eb;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.home-suggest-card__thumb {
+  height: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px;
+  overflow: hidden;
+}
+
+.home-suggest-card__thumb img {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  border-radius: 8px;
+  transition: transform 0.2s ease;
+}
+
+.home-suggest-card:hover .home-suggest-card__thumb img {
+  transform: scale(1.03);
+}
+
+.home-suggest-card__specs {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.home-suggest-spec-pills {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  background: #fff1f2;
+  border: 1px solid #fecdd3;
+  border-radius: 5px;
+  padding: 2px 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #be123c;
+  max-width: 100%;
+}
+
+.home-suggest-spec-pills span + span {
+  border-left: 1px solid #fda4af;
+  padding-left: 4px;
+}
+
+.home-suggest-spec-bold {
+  font-size: 11px;
+  font-weight: 800;
+  color: #0f172a;
+}
+
+.home-suggest-card__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.38;
+  min-height: 36px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.home-suggest-card__title a {
+  color: #0f172a;
+  text-decoration: none;
+}
+
+.home-suggest-card__title a:hover {
+  color: #d70018;
+}
+
+.home-suggest-card__prices {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.home-suggest-price-now {
+  font-size: 15px;
+  font-weight: 800;
+  color: #d70018;
+}
+
+.home-suggest-price-old {
+  font-size: 11.5px;
+  color: #94a3b8;
+  text-decoration: line-through;
+}
+
+.home-suggest-student-tag {
+  background: #f3e8ff;
+  color: #6b21a8;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 4px 7px;
+  border-radius: 5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.home-suggest-card__foot {
+  margin-top: auto;
+  padding-top: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.home-suggest-fast-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.home-suggest-like-btn {
+  border: 0;
+  background: transparent;
+  padding: 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+
+.home-suggest-like-btn:hover {
+  transform: scale(1.12);
+}
+
+@media (max-width: 1100px) {
+  .home-suggest-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .home-student-banner__center {
+    display: none;
+  }
+}
+
+@media (max-width: 768px) {
+  .home-suggest-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .home-student-banner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+

@@ -9,7 +9,9 @@ import useAuth from "../../hooks/useAuth";
 import useNotification from "../../hooks/useNotification";
 import { useAppDispatch } from "../../redux/hooks";
 import { loginWithPassword } from "../../redux/slices/authSlice";
+import { fetchCart } from "../../redux/slices/cartSlice";
 import { validateLogin } from "../../utils/validators";
+import { POST_LOGIN_REDIRECT_KEY } from "../../components/productDetail/ProductPreOrderForm/ProductPreOrderForm";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -18,16 +20,32 @@ export default function Login() {
   const { isAuthenticated, loading } = useAuth();
   const { showError } = useNotification();
 
-  const redirectTo = location.state?.from?.pathname || "/";
-
   const [form, setForm] = useState({ email: "", password: "" });
   const [errors, setErrors] = useState({});
 
   useEffect(() => {
     if (isAuthenticated) {
-      navigate(redirectTo, { replace: true });
+      let targetUrl = location.state?.from?.pathname
+        ? `${location.state.from.pathname}${location.state.from.search || ""}`
+        : null;
+      if (!targetUrl) {
+        try {
+          targetUrl = sessionStorage.getItem(POST_LOGIN_REDIRECT_KEY);
+          if (targetUrl) sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
+        } catch {
+          // Ignore
+        }
+      } else {
+        try {
+          sessionStorage.removeItem(POST_LOGIN_REDIRECT_KEY);
+        } catch {
+          // Ignore
+        }
+      }
+      dispatch(fetchCart());
+      navigate(targetUrl || "/", { replace: true });
     }
-  }, [isAuthenticated, navigate, redirectTo]);
+  }, [isAuthenticated, navigate, location.state, dispatch]);
 
   const handleChange = (event) => {
     const { name, value } = event.target;
@@ -88,7 +106,9 @@ export default function Login() {
 
       <p className="auth-switch">
         Bạn chưa có tài khoản?
-        <Link to="/register">Đăng ký ngay</Link>
+        <Link to="/register" state={location.state}>
+          Đăng ký ngay
+        </Link>
       </p>
     </AuthCard>
   );

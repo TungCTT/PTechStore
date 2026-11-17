@@ -1,7 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Dropdown from "../../components/common/Dropdown/Dropdown";
-import DropdownItem from "../../components/common/Dropdown/DropdownItem";
+import MegaMenu, { MegaMenuFlyout } from "../../components/home/MegaMenu/MegaMenu";
+import useClickOutside from "../../hooks/useClickOutside";
+import { useAppSelector } from "../../redux/hooks";
 import {
   CallIcon,
   CartIcon,
@@ -18,31 +20,52 @@ import Logo from "../../components/common/Logo/Logo";
 import AccountMenu from "./AccountMenu";
 import "./Header.css";
 
-const PERKS = [
-  { icon: ShieldCheckIcon, text: "Sản phẩm chính hãng, bảo hành rõ ràng" },
-  { icon: TruckIcon, text: "Giao hàng nhanh toàn quốc" },
-  { icon: RefreshIcon, text: "Đổi trả dễ dàng" },
+const PROVI_LIST = [
+  "Hồ Chí Minh",
+  "Hà Nội",
+  "Đà Nẵng",
+  "Hải Phòng",
+  "Cần Thơ",
+  "Bình Dương",
+  "Đồng Nai",
 ];
 
-const QUICK_LINKS = [
-  { icon: MapPinIcon, text: "Hệ thống cửa hàng" },
-  { icon: PackageIcon, text: "Tra cứu đơn hàng" },
-  { icon: CallIcon, text: "Hỗ trợ 24/7" },
-];
-
-const CATEGORIES = [
-  "Điện thoại",
-  "Laptop",
-  "Máy tính bảng",
-  "Âm thanh",
-  "Đồng hồ thông minh",
-  "Phụ kiện",
-  "PC & Màn hình",
-  "Khuyến mãi",
+const UTILITY_PERKS = [
+  {
+    icon: ShieldCheckIcon,
+    content: (
+      <>
+        Sản phẩm <strong>Chính hãng - Xuất VAT</strong> đầy đủ
+      </>
+    ),
+  },
+  {
+    icon: TruckIcon,
+    content: (
+      <>
+        Giao nhanh - <strong>Miễn phí</strong> cho đơn 300k
+      </>
+    ),
+  },
+  {
+    icon: RefreshIcon,
+    content: (
+      <>
+        Thu cũ giá ngon - <strong>Lên đời</strong> tiết kiệm
+      </>
+    ),
+  },
 ];
 
 export default function Header() {
   const [keyword, setKeyword] = useState("");
+  const [province, setProvince] = useState("Hồ Chí Minh");
+  const [megaOpen, setMegaOpen] = useState(false);
+  const [activeMegaItem, setActiveMegaItem] = useState("laptop");
+  const megaRef = useRef(null);
+  const totalCartItems = useAppSelector((state) => state.cart?.totalItems || 0);
+
+  useClickOutside(megaRef, () => setMegaOpen(false));
 
   const handleSearch = (event) => {
     event.preventDefault();
@@ -50,75 +73,154 @@ export default function Header() {
 
   return (
     <header className="header">
-      <div className="header__topbar">
-        <div className="container header__topbar-inner">
-          <ul className="header__topbar-list header__perks">
-            {PERKS.map(({ icon: Icon, text }) => (
-              <li key={text}>
-                <Icon size={14} />
-                {text}
-              </li>
-            ))}
-          </ul>
-          <ul className="header__topbar-list">
-            {QUICK_LINKS.map(({ icon: Icon, text }) => (
-              <li key={text}>
-                <button type="button" className="header__quicklink">
-                  <Icon size={14} />
-                  {text}
-                </button>
-              </li>
-            ))}
-          </ul>
+      <div className="header__notibar">
+        <div className="container header__notibar-inner">
+          <span className="header__notibar-dot" aria-hidden="true" />
+          <span>Black Friday 2026 sắp trở lại – Đăng ký ngay!</span>
         </div>
       </div>
 
       <div className="header__main">
+        <div className="header__utility">
+          <div className="container header__utility-inner">
+            <div className="header__marquee">
+              <div className="header__marquee-track">
+                {[0, 1].map((copyIndex) => (
+                  <div
+                    key={copyIndex}
+                    className="header__marquee-group"
+                    aria-hidden={copyIndex === 1}
+                  >
+                    {UTILITY_PERKS.map(({ icon: Icon, content }, itemIndex) => (
+                      <span key={itemIndex} className="header__marquee-entry">
+                        <span className="header__marquee-item">
+                          <Icon size={14} />
+                          <span>{content}</span>
+                        </span>
+                        <span className="header__marquee-dot" aria-hidden="true">
+                          •
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="header__utility-actions">
+              <button type="button" className="header__utility-link">
+                <MapPinIcon size={14} />
+                <span>Cửa hàng gần bạn</span>
+              </button>
+              <span className="header__utility-sep" aria-hidden="true">
+                |
+              </span>
+              <button type="button" className="header__utility-link">
+                <PackageIcon size={14} />
+                <span>Tra cứu đơn hàng</span>
+              </button>
+              <span className="header__utility-sep" aria-hidden="true">
+                |
+              </span>
+              <button type="button" className="header__utility-link">
+                <CallIcon size={14} />
+                <span>1800 2097</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
         <div className="container header__main-inner">
           <Link to="/" className="header__logo" aria-label="PTechStore - Trang chủ">
-            <Logo variant="light" />
+            <Logo variant="red-header" />
           </Link>
 
+          <div className="header__mega-wrap" ref={megaRef}>
+            <button
+              type="button"
+              className="header__btn header__btn--glass"
+              aria-haspopup="menu"
+              aria-expanded={megaOpen}
+              onClick={() => setMegaOpen((prev) => !prev)}
+            >
+              <GridIcon size={18} />
+              <span className="header__btn-label">Danh mục</span>
+              <ChevronDownIcon size={16} />
+            </button>
+
+            {megaOpen && (
+              <div
+                className="header__mega-overlay container"
+                onMouseLeave={() => setActiveMegaItem("laptop")}
+              >
+                <div className="header__mega-sidebar">
+                  <MegaMenu
+                    activeItemId={activeMegaItem}
+                    onHoverItem={(id) => id && setActiveMegaItem(id)}
+                    onSelectItem={() => setMegaOpen(false)}
+                  />
+                </div>
+                <div className="header__mega-flyout">
+                  <MegaMenuFlyout
+                    activeItemId={activeMegaItem}
+                    onClose={() => setMegaOpen(false)}
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
           <Dropdown
-            panelClassName="header__category-panel"
+            panelClassName="header__location-panel"
             trigger={({ open, toggle }) => (
               <button
                 type="button"
-                className="header__btn header__btn--glass"
+                className="header__btn header__btn--glass header__btn--location"
                 aria-haspopup="menu"
                 aria-expanded={open}
                 onClick={toggle}
               >
-                <GridIcon size={18} />
-                <span className="header__btn-label">Danh mục</span>
-                <ChevronDownIcon size={16} />
+                <MapPinIcon size={17} />
+                <span className="header__btn-label">{province}</span>
+                <ChevronDownIcon size={15} />
               </button>
             )}
           >
-            {CATEGORIES.map((category) => (
-              <DropdownItem key={category}>{category}</DropdownItem>
-            ))}
+            <div className="header__location-list">
+              {PROVI_LIST.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  className={`header__location-item ${
+                    province === item ? "is-active" : ""
+                  }`}
+                  onClick={() => setProvince(item)}
+                >
+                  {item}
+                </button>
+              ))}
+            </div>
           </Dropdown>
 
           <form className="header__search" onSubmit={handleSearch} role="search">
-            <SearchIcon size={18} />
+            <SearchIcon size={18} className="header__search-icon" />
             <input
               type="text"
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
-              placeholder="Bạn đang tìm sản phẩm công nghệ nào?"
+              placeholder="Bạn muốn mua gì hôm nay?"
               aria-label="Tìm kiếm sản phẩm"
             />
-            <button type="submit" className="header__search-btn">
-              Tìm kiếm
-            </button>
           </form>
 
           <div className="header__actions">
-            <button type="button" className="header__btn">
-              <CartIcon size={20} />
+            <Link to="/cart" className="header__btn header__btn--cart">
               <span className="header__btn-label">Giỏ hàng</span>
-            </button>
+              <span className="header__cart-icon-wrap">
+                <CartIcon size={20} />
+                <span className="header__cart-badge">{totalCartItems}</span>
+              </span>
+            </Link>
             <AccountMenu />
           </div>
         </div>

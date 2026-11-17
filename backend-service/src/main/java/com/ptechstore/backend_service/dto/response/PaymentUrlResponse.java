@@ -9,7 +9,7 @@ import lombok.experimental.FieldDefaults;
 @Builder
 @FieldDefaults(level = AccessLevel.PRIVATE)
 public class PaymentUrlResponse {
-
+    String code;
+    String message;
     String paymentUrl;
-
 }
