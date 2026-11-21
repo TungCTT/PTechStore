@@ -8,6 +8,8 @@ import {
 import { getAllProducts } from "../../../services/productService";
 import "./HomeSuggestedSection.css";
 
+const EXCLUDED_SLUGS = new Set(["dien-thoai", "may-tinh-bang"]);
+
 export default function HomeSuggestedSection() {
   const [suggestedProducts, setSuggestedProducts] = useState([]);
   const [likedIds, setLikedIds] = useState({});
@@ -17,9 +19,13 @@ export default function HomeSuggestedSection() {
     const loadSuggested = async () => {
       try {
         const all = await getAllProducts();
-        if (active && Array.isArray(all) && all.length > 0) {
-          // Lấy 5 sản phẩm đầu tiên từ API getAllProducts
-          const firstFive = all
+        const filtered = Array.isArray(all)
+          ? all.filter(
+              (p) => !EXCLUDED_SLUGS.has((p.category?.slug || "").toLowerCase())
+            )
+          : [];
+        if (active && filtered.length > 0) {
+          const firstFive = filtered
             .slice(0, 5)
             .map((p, idx) => mapApiProductToCard(p, idx));
           setSuggestedProducts(firstFive);
@@ -49,7 +55,7 @@ export default function HomeSuggestedSection() {
 
   return (
     <section className="home-below-hero container">
-      {/* ---------- 1. BANNER NGANG: Say Hi! S-STUDENT S-TEACHER ---------- */}
+      {/* ---------- 1. BANNER NGANG: BACK TO SCHOOL - PTECH CAMPUS ---------- */}
       <Link to="/category/laptop" className="home-student-banner">
         <div className="home-student-banner__left">
           <span className="home-student-bag" aria-hidden="true">
@@ -76,13 +82,15 @@ export default function HomeSuggestedSection() {
                 fontSize="16"
                 fontWeight="900"
               >
-                S
+                P
               </text>
             </svg>
           </span>
-          <span className="home-student-sayhi">Say Hi!</span>
-          <strong className="home-student-headline">
-            S-STUDENT S-TEACHER
+          <span className="home-student-sayhi" style={{ fontSize: "22px" }}>
+            BACK TO SCHOOL
+          </span>
+          <strong className="home-student-headline" style={{ fontSize: "23px" }}>
+            P-STUDENT • PTECH CAMPUS
           </strong>
         </div>
 
@@ -93,17 +101,17 @@ export default function HomeSuggestedSection() {
           </div>
           <div className="home-student-avatar home-student-avatar--girl">
             <span>👩‍🏫</span>
-            <em>📱</em>
+            <em>🎧</em>
           </div>
         </div>
 
         <div className="home-student-banner__right">
           <div className="home-student-subsidy">
             <div className="home-student-subsidy-text">
-              <span>Trợ giá</span>
-              <span>lên đời đến</span>
+              <span>Ưu đãi</span>
+              <span>Laptop &amp; PC đến</span>
             </div>
-            <strong>5</strong>
+            <strong>3</strong>
             <em>Triệu</em>
           </div>
 
@@ -151,11 +159,11 @@ export default function HomeSuggestedSection() {
                   {/* Spec Chips */}
                   <div className="home-suggest-card__specs">
                     <div className="home-suggest-spec-pills">
-                      <span>{item.cpu}</span>
-                      <span>{item.gpu}</span>
+                      <span>{item.cpuTag || "Chính hãng"}</span>
+                      <span>{item.gpuTag || "Mới 100%"}</span>
                     </div>
                     <div className="home-suggest-spec-bold">
-                      {item.ram} • {item.storage}
+                      {item.specLine || "Bảo hành chính hãng"}
                     </div>
                   </div>
 
@@ -176,11 +184,13 @@ export default function HomeSuggestedSection() {
                     )}
                   </div>
 
-                  {/* Student Discount Tag */}
-                  <div className="home-suggest-student-tag">
-                    S-Student giảm thêm{" "}
-                    {formatVND(item.studentDiscount || 500000)}
-                  </div>
+                  {/* Student Discount Tag (Tạm ẩn) */}
+                  {false && (
+                    <div className="home-suggest-student-tag">
+                      P-Student giảm thêm{" "}
+                      {formatVND(item.studentDiscount || 500000)}
+                    </div>
+                  )}
 
                   {/* Bottom Delivery & Heart Row */}
                   <div className="home-suggest-card__foot">
@@ -230,4 +240,3 @@ export default function HomeSuggestedSection() {
     </section>
   );
 }
-

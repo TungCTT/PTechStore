@@ -13,6 +13,7 @@ import CategoryBrand from "../pages/CategoryBrand/CategoryBrand";
 import Cart from "../pages/Cart/Cart";
 import Checkout from "../pages/Checkout/Checkout";
 import OrderResult from "../pages/OrderResult/OrderResult";
+import BuildPc from "../pages/BuildPc/BuildPc";
 
 const AppRoutes = () => {
   return (
@@ -32,6 +33,7 @@ const AppRoutes = () => {
           <Route path="/category/:categorySlug/:brandSlug" element={<CategoryBrand />} />
           <Route path="/product-detail" element={<ProductDetail />} />
           <Route path="/products/:productId" element={<ProductDetail />} />
+          <Route path="/build-pc" element={<BuildPc />} />
           <Route path="/cart" element={<Cart />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/checkout" element={<Checkout />} />

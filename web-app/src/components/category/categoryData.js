@@ -5,11 +5,11 @@ export const formatVND = (amount) => {
 
 export const SUB_CATEGORIES = [
   { id: "laptop", name: "Laptop", icon: "laptop" },
-  { id: "pc", name: "PC", icon: "pc" },
-  { id: "monitor", name: "Màn hình", icon: "monitor" },
+  { id: "cpu", name: "CPU", icon: "chip" },
+  { id: "vga", name: "Card màn hình", icon: "pc" },
+  { id: "man-hinh", name: "Màn hình", icon: "monitor" },
   { id: "build-pc", name: "Build PC", icon: "build" },
-  { id: "components", name: "Linh kiện máy tính", icon: "chip" },
-  { id: "printer", name: "Máy in", icon: "printer" },
+  { id: "ban-phim", name: "Gaming Gear", icon: "chip" },
 ];
 
 export const PROMO_BANNERS = [
@@ -216,9 +216,9 @@ export const CATEGORY_PRODUCTS = [
     price: 26990000,
     oldPrice: 36990000,
     discountPercent: 27,
-    smemberText: "Smember giảm đến 270.000đ",
-    studentText: "S-Student giảm thêm 1.000.000đ",
-    promoNote: "Nhận Voucher 500K - mua ngay Robot hút bụi lau nhà, Tivi, Tủ...",
+    smemberText: "P-Member giảm đến 270.000đ",
+    studentText: "P-Student giảm thêm 1.000.000đ",
+    promoNote: "Tặng Balo PTech + Giảm 20% khi mua kèm Chuột, Bàn phím cơ, Tai nghe",
     badgeOverlay: null,
     rating: null,
     image:
@@ -235,9 +235,9 @@ export const CATEGORY_PRODUCTS = [
     price: 24990000,
     oldPrice: 27990000,
     discountPercent: 11,
-    smemberText: "Smember giảm đến 250.000đ",
-    studentText: "S-Student giảm thêm 1.000.000đ",
-    promoNote: "Giảm 5% tối đa 1.000.000đ cho thành viên S-Student, S-teacher...",
+    smemberText: "P-Member giảm đến 250.000đ",
+    studentText: "P-Student giảm thêm 1.000.000đ",
+    promoNote: "Giảm 5% tối đa 1.000.000đ cho thành viên P-Student, P-Teacher",
     badgeOverlay: "AI",
     rating: null,
     image:
@@ -254,9 +254,9 @@ export const CATEGORY_PRODUCTS = [
     price: 32490000,
     oldPrice: 38990000,
     discountPercent: 17,
-    smemberText: "Smember giảm đến 325.000đ",
-    studentText: "S-Student giảm thêm 1.000.000đ",
-    promoNote: "Nhận Voucher 500K - mua ngay Robot hút bụi lau nhà, Tivi, Tủ...",
+    smemberText: "P-Member giảm đến 325.000đ",
+    studentText: "P-Student giảm thêm 1.000.000đ",
+    promoNote: "Tặng Balo PTech + Giảm 20% khi mua kèm Chuột, Bàn phím cơ, Tai nghe",
     badgeOverlay: "AI",
     rating: null,
     image:
@@ -273,9 +273,9 @@ export const CATEGORY_PRODUCTS = [
     price: 22990000,
     oldPrice: 27990000,
     discountPercent: 18,
-    smemberText: "Smember giảm đến 230.000đ",
-    studentText: "S-Student giảm thêm 1.000.000đ",
-    promoNote: "Nhận Voucher 500K - mua ngay Robot hút bụi lau nhà, Tivi, Tủ...",
+    smemberText: "P-Member giảm đến 230.000đ",
+    studentText: "P-Student giảm thêm 1.000.000đ",
+    promoNote: "Tặng Balo PTech + Giảm 20% khi mua kèm Chuột, Bàn phím cơ, Tai nghe",
     badgeOverlay: "Office",
     rating: null,
     image:
@@ -292,9 +292,9 @@ export const CATEGORY_PRODUCTS = [
     price: 22990000,
     oldPrice: 29990000,
     discountPercent: 23,
-    smemberText: "Smember giảm đến 230.000đ",
-    studentText: "S-Student giảm thêm 1.000.000đ",
-    promoNote: "Nhận Voucher 500K - mua ngay Robot hút bụi lau nhà, Tivi, Tủ...",
+    smemberText: "P-Member giảm đến 230.000đ",
+    studentText: "P-Student giảm thêm 1.000.000đ",
+    promoNote: "Tặng Balo PTech + Giảm 20% khi mua kèm Chuột, Bàn phím cơ, Tai nghe",
     badgeOverlay: null,
     rating: null,
     image:
@@ -311,9 +311,9 @@ export const CATEGORY_PRODUCTS = [
     price: 27990000,
     oldPrice: 29990000,
     discountPercent: 7,
-    smemberText: "Smember giảm đến 280.000đ",
-    studentText: "S-Student giảm thêm 1.000.000đ",
-    promoNote: "Giảm 5% tối đa 1.000.000đ cho thành viên S-Student, S-teacher...",
+    smemberText: "P-Member giảm đến 280.000đ",
+    studentText: "P-Student giảm thêm 1.000.000đ",
+    promoNote: "Giảm 5% tối đa 1.000.000đ cho thành viên P-Student, P-Teacher",
     badgeOverlay: null,
     rating: null,
     image:
@@ -330,9 +330,9 @@ export const CATEGORY_PRODUCTS = [
     price: 27990000,
     oldPrice: 37490000,
     discountPercent: 25,
-    smemberText: "Smember giảm đến 280.000đ",
-    studentText: "S-Student giảm thêm 1.000.000đ",
-    promoNote: "Giảm 5% tối đa 1.000.000đ cho thành viên S-Student, S-teacher...",
+    smemberText: "P-Member giảm đến 280.000đ",
+    studentText: "P-Student giảm thêm 1.000.000đ",
+    promoNote: "Giảm 5% tối đa 1.000.000đ cho thành viên P-Student, P-Teacher",
     badgeOverlay: null,
     rating: null,
     image:
@@ -349,9 +349,9 @@ export const CATEGORY_PRODUCTS = [
     price: 33490000,
     oldPrice: 36590000,
     discountPercent: 8,
-    smemberText: "Smember giảm đến 335.000đ",
-    studentText: "S-Student giảm thêm 500.000đ",
-    promoNote: "mua HUB TYPE C ORICO PW11-5P-GY 5 IN 1 PD-60W giá 129k...",
+    smemberText: "P-Member giảm đến 335.000đ",
+    studentText: "P-Student giảm thêm 500.000đ",
+    promoNote: "Tặng Balo PTech + Giảm 20% khi mua kèm Chuột, Bàn phím cơ, Tai nghe",
     badgeOverlay: null,
     rating: 5,
     image:
@@ -368,9 +368,9 @@ export const CATEGORY_PRODUCTS = [
     price: 34990000,
     oldPrice: 35490000,
     discountPercent: 1,
-    smemberText: "Smember giảm đến 350.000đ",
-    studentText: "S-Student giảm thêm 1.000.000đ",
-    promoNote: "Nhận Voucher 500K - mua ngay Robot hút bụi lau nhà, Tivi, Tủ...",
+    smemberText: "P-Member giảm đến 350.000đ",
+    studentText: "P-Student giảm thêm 1.000.000đ",
+    promoNote: "Tặng Balo PTech + Giảm 20% khi mua kèm Chuột, Bàn phím cơ, Tai nghe",
     badgeOverlay: null,
     rating: null,
     image:
@@ -387,8 +387,8 @@ export const CATEGORY_PRODUCTS = [
     price: 25990000,
     oldPrice: 27690000,
     discountPercent: 6,
-    smemberText: "Smember giảm đến 260.000đ",
-    studentText: "S-Student giảm thêm 1.000.000đ",
+    smemberText: "P-Member giảm đến 260.000đ",
+    studentText: "P-Student giảm thêm 1.000.000đ",
     promoNote: "Trả góp 0% - 0đ phụ phí - 0đ trả trước - kỳ hạn đến 18 tháng",
     badgeOverlay: "AI",
     rating: null,
@@ -468,9 +468,6 @@ const CATEGORY_IMAGE_POOLS = {
     "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop&w=500&q=80",
     "https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7?auto=format&fit=crop&w=500&q=80",
   ],
-  "lot-chuot": [
-    "https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7?auto=format&fit=crop&w=500&q=80",
-  ],
   cpu: [
     "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=500&q=80",
   ],
@@ -480,14 +477,29 @@ const CATEGORY_IMAGE_POOLS = {
   ram: [
     "https://images.unsplash.com/photo-1562976540-1502c2145186?auto=format&fit=crop&w=500&q=80",
   ],
+  "o-cung-ssd": [
+    "https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=500&q=80",
+  ],
+  "o-cung-hdd": [
+    "https://images.unsplash.com/photo-1531492746076-161ca9bcad58?auto=format&fit=crop&w=500&q=80",
+  ],
   "o-cung": [
     "https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=500&q=80",
   ],
   nguon: [
-    "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=500&q=80",
+    "https://images.unsplash.com/photo-1587202372616-b43abea06c2a?auto=format&fit=crop&w=500&q=80",
   ],
   vga: [
     "https://images.unsplash.com/photo-1591488320449-011701bb6704?auto=format&fit=crop&w=500&q=80",
+  ],
+  "graphics-card": [
+    "https://images.unsplash.com/photo-1591488320449-011701bb6704?auto=format&fit=crop&w=500&q=80",
+  ],
+  "tan-nhiet-cpu": [
+    "https://images.unsplash.com/photo-1587202372634-32705e3bf49c?auto=format&fit=crop&w=500&q=80",
+  ],
+  "tan-nhiet-case": [
+    "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=500&q=80",
   ],
   "tan-nhiet": [
     "https://images.unsplash.com/photo-1587202372634-32705e3bf49c?auto=format&fit=crop&w=500&q=80",
@@ -498,13 +510,6 @@ const CATEGORY_IMAGE_POOLS = {
   "man-hinh": [
     "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=500&q=80",
     "https://images.unsplash.com/photo-1585792180666-f7347c490ee2?auto=format&fit=crop&w=500&q=80",
-  ],
-  "dien-thoai": [
-    "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=500&q=80",
-    "https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?auto=format&fit=crop&w=500&q=80",
-  ],
-  "may-tinh-bang": [
-    "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=500&q=80",
   ],
   "tai-nghe": [
     "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=500&q=80",
@@ -531,19 +536,18 @@ export const resolveProductImage = (p, index = 0) => {
   let poolKey = catSlug;
   if (!CATEGORY_IMAGE_POOLS[poolKey]) {
     if (nameLower.includes("bàn phím") || nameLower.includes("keyboard")) poolKey = "ban-phim";
-    else if (nameLower.includes("lót chuột")) poolKey = "lot-chuot";
     else if (nameLower.includes("chuột") || nameLower.includes("mouse")) poolKey = "chuot";
     else if (nameLower.includes("cpu") || nameLower.includes("ryzen") || nameLower.includes("core i")) poolKey = "cpu";
     else if (nameLower.includes("mainboard")) poolKey = "main";
     else if (nameLower.includes("ram ")) poolKey = "ram";
-    else if (nameLower.includes("ssd") || nameLower.includes("ổ cứng")) poolKey = "o-cung";
+    else if (nameLower.includes("hdd")) poolKey = "o-cung-hdd";
+    else if (nameLower.includes("ssd") || nameLower.includes("ổ cứng")) poolKey = "o-cung-ssd";
     else if (nameLower.includes("nguồn")) poolKey = "nguon";
     else if (nameLower.includes("vga") || nameLower.includes("rtx")) poolKey = "vga";
-    else if (nameLower.includes("tản nhiệt")) poolKey = "tan-nhiet";
+    else if (nameLower.includes("tản nhiệt case") || nameLower.includes("quạt case")) poolKey = "tan-nhiet-case";
+    else if (nameLower.includes("tản nhiệt")) poolKey = "tan-nhiet-cpu";
     else if (nameLower.includes("case")) poolKey = "case";
     else if (nameLower.includes("màn hình") || nameLower.includes("ultrasharp")) poolKey = "man-hinh";
-    else if (nameLower.includes("iphone") || nameLower.includes("galaxy s") || nameLower.includes("xiaomi")) poolKey = "dien-thoai";
-    else if (nameLower.includes("ipad") || nameLower.includes("tab ")) poolKey = "may-tinh-bang";
     else if (nameLower.includes("tai nghe") || nameLower.includes("airpods") || nameLower.includes("wh-")) poolKey = "tai-nghe";
     else poolKey = "laptop";
   }
@@ -612,13 +616,13 @@ export const mapApiProductToCard = (p, index = 0) => {
     price,
     oldPrice,
     discountPercent,
-    smemberText: `Smember giảm đến ${formatVND(Math.round(price * 0.01))}`,
+    smemberText: `P-Member giảm đến ${formatVND(Math.round(price * 0.01))}`,
     studentText: isLaptop
-      ? "S-Student giảm thêm đến 1.000.000đ"
-      : "Bảo hành chính hãng 12 - 24 tháng",
+      ? "P-Student giảm thêm đến 1.000.000đ"
+      : "Bảo hành chính hãng 12 - 36 tháng",
     promoNote: isLaptop
       ? fallback.promoNote
-      : "Giảm thêm 5% tối đa 200.000đ khi mua kèm Laptop / PC tại PTechStore",
+      : "Giảm thêm 5% tối đa 200.000đ khi mua kèm Laptop / Build PC tại PTechStore",
     badgeOverlay: isLaptop ? fallback.badgeOverlay : null,
     rating: 5,
     comingSoon: false,

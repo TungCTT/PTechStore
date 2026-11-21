@@ -65,12 +65,16 @@ export default function BrandProductGrid({
               </div>
             )}
 
-            <div className="cb-member-pill cb-member-pill--blue">
-              {item.smemberText}
-            </div>
-            <div className="cb-member-pill cb-member-pill--purple">
-              {item.studentText}
-            </div>
+            {false && (
+              <>
+                <div className="cb-member-pill cb-member-pill--blue">
+                  {item.smemberText}
+                </div>
+                <div className="cb-member-pill cb-member-pill--purple">
+                  {item.studentText}
+                </div>
+              </>
+            )}
 
             <div className="cb-prod-promo-box">{item.promoNote}</div>
 
