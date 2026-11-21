@@ -74,16 +74,25 @@ export default function ProductDetail() {
 
       try {
         const all = await getAllProducts();
-        if (active && Array.isArray(all) && all.length > 0) {
+        const scopedProducts = Array.isArray(all)
+          ? all.filter(
+              (p) =>
+                !["dien-thoai", "may-tinh-bang"].includes(
+                  (p.category?.slug || "").toLowerCase()
+                )
+            )
+          : [];
+        const sourceAll = scopedProducts.length > 0 ? scopedProducts : all;
+        if (active && Array.isArray(sourceAll) && sourceAll.length > 0) {
           if (!loadedProduct) {
-            loadedProduct = all[0];
-            setApiProduct(all[0]);
+            loadedProduct = sourceAll[0];
+            setApiProduct(sourceAll[0]);
             setActiveImageIdx(0);
           }
-          const others = all.filter(
+          const others = sourceAll.filter(
             (p) => String(p.id) !== String(loadedProduct?.id || productId)
           );
-          const sourceList = others.length > 0 ? others : all;
+          const sourceList = others.length > 0 ? others : sourceAll;
           const mapped = sourceList.slice(0, 4).map((p, index) => {
             const firstVariant = p.variants?.[0];
             const rawPrice = Number(firstVariant?.price) || 25990000;

@@ -1,7 +1,7 @@
 // Seed dữ liệu mẫu qua REST API của backend-service.
 // Chạy: node backend-service/scripts/seed.mjs   (backend phải đang chạy, cần Node 18+)
 // Biến môi trường tuỳ chọn: API_URL, ADMIN_EMAIL, ADMIN_PASSWORD
-// Script chạy lại nhiều lần được: dữ liệu đã tồn tại sẽ được đồng bộ lại attributes chuẩn ("Phiên bản" & "Màu sắc").
+// Script chạy lại nhiều lần được: đồng bộ đầy đủ 15 danh mục chuẩn PTechStore (Laptop, Linh kiện PC, Màn hình, Gaming Gear) và loại bỏ sản phẩm ngoài scope.
 
 const API_URL = process.env.API_URL || "http://localhost:8080/ptech";
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "admin@ptechstore.com";
@@ -53,30 +53,28 @@ async function ensureByName(label, existing, key, items, create) {
 
 const brands = [
   ["Apple", "apple"], ["Samsung", "samsung"], ["Dell", "dell"], ["ASUS", "asus"],
-  ["Lenovo", "lenovo"], ["Sony", "sony"], ["Logitech", "logitech"], ["Xiaomi", "xiaomi"],
-  ["Acer", "acer"], ["HP", "hp"], ["MSI", "msi"], ["GIGABYTE", "gigabyte"],
-  ["LG", "lg"], ["Intel", "intel"], ["AMD", "amd"], ["Kingston", "kingston"],
-  ["Corsair", "corsair"], ["Razer", "razer"], ["Akko", "akko"],
+  ["Lenovo", "lenovo"], ["Sony", "sony"], ["Logitech", "logitech"], ["Acer", "acer"],
+  ["HP", "hp"], ["MSI", "msi"], ["GIGABYTE", "gigabyte"], ["LG", "lg"],
+  ["Intel", "intel"], ["AMD", "amd"], ["Kingston", "kingston"], ["Corsair", "corsair"],
+  ["Razer", "razer"], ["Akko", "akko"], ["Seagate", "seagate"],
 ].map(([name, slug]) => ({ name, slug, logoUrl: img(name, "111827") }));
 
 const categories = [
   ["Laptop", "laptop"],
-  ["Điện thoại", "dien-thoai"],
-  ["Máy tính bảng", "may-tinh-bang"],
-  ["Màn hình", "man-hinh"],
   ["CPU", "cpu"],
   ["Mainboard", "main"],
-  ["RAM", "ram"],
-  ["Ổ cứng", "o-cung"],
-  ["Nguồn máy tính", "nguon"],
   ["VGA - Card màn hình", "vga"],
-  ["Tản nhiệt", "tan-nhiet"],
-  ["Case - Vỏ máy tính", "case"],
-  ["Chuột máy tính", "chuot"],
+  ["RAM", "ram"],
+  ["Ổ cứng SSD", "o-cung-ssd"],
+  ["Ổ cứng HDD", "o-cung-hdd"],
+  ["Case máy tính", "case"],
+  ["Nguồn máy tính", "nguon"],
+  ["Tản nhiệt CPU", "tan-nhiet-cpu"],
+  ["Tản nhiệt Case", "tan-nhiet-case"],
+  ["Màn hình", "man-hinh"],
+  ["Chuột", "chuot"],
   ["Bàn phím", "ban-phim"],
-  ["Lót chuột", "lot-chuot"],
   ["Tai nghe", "tai-nghe"],
-  ["Phụ kiện", "phu-kien"],
 ].map(([name, slug]) => ({ name, slug }));
 
 const suppliers = [
@@ -94,8 +92,9 @@ const tiers = [
 // Quy chuẩn: Mỗi variant chỉ dùng tối đa 2 attribute là "Phiên bản" và/hoặc "Màu sắc"
 // variants: [sku, price, stock, attributes]
 const products = [
+  // --- 1. Laptop ---
   {
-    name: "MacBook Air 13 M3", brand: "Apple", category: "Laptop",
+    name: "MacBook Air 13 M3", brand: "Apple", categorySlug: "laptop",
     description: "Laptop mỏng nhẹ, chip Apple M3, pin đến 18 giờ.",
     specs: [["Chip", "Apple M3", "Cấu hình"], ["Màn hình", "13.6 inch Liquid Retina", "Màn hình"], ["Pin", "Đến 18 giờ", "Pin"]],
     variants: [
@@ -106,7 +105,7 @@ const products = [
     ],
   },
   {
-    name: "MacBook Pro 14 M3 Pro", brand: "Apple", category: "Laptop",
+    name: "MacBook Pro 14 M3 Pro", brand: "Apple", categorySlug: "laptop",
     description: "Hiệu năng chuyên nghiệp với chip M3 Pro, màn hình Liquid Retina XDR.",
     specs: [["Chip", "Apple M3 Pro", "Cấu hình"], ["Màn hình", "14.2 inch XDR", "Màn hình"]],
     variants: [
@@ -117,7 +116,7 @@ const products = [
     ],
   },
   {
-    name: "Dell XPS 13 9340", brand: "Dell", category: "Laptop",
+    name: "Dell XPS 13 9340", brand: "Dell", categorySlug: "laptop",
     description: "Laptop cao cấp viền siêu mỏng, Intel Core Ultra.",
     specs: [["CPU", "Intel Core Ultra 7 155H", "Cấu hình"], ["Màn hình", "13.4 inch FHD+", "Màn hình"]],
     variants: [
@@ -128,7 +127,7 @@ const products = [
     ],
   },
   {
-    name: "ASUS ROG Zephyrus G14", brand: "ASUS", category: "Laptop",
+    name: "ASUS ROG Zephyrus G14", brand: "ASUS", categorySlug: "laptop",
     description: "Laptop gaming 14 inch mạnh mẽ, RTX 4060.",
     specs: [["CPU", "Ryzen 9 8945HS", "Cấu hình"], ["GPU", "RTX 4060 8GB", "Cấu hình"], ["Màn hình", "14 inch 2.8K OLED 120Hz", "Màn hình"]],
     variants: [
@@ -139,7 +138,7 @@ const products = [
     ],
   },
   {
-    name: "Lenovo ThinkPad X1 Carbon Gen 12", brand: "Lenovo", category: "Laptop",
+    name: "Lenovo ThinkPad X1 Carbon Gen 12", brand: "Lenovo", categorySlug: "laptop",
     description: "Laptop doanh nhân siêu nhẹ, bàn phím ThinkPad huyền thoại.",
     specs: [["CPU", "Intel Core Ultra 7 155U", "Cấu hình"], ["Trọng lượng", "1.09 kg", "Thiết kế"]],
     variants: [
@@ -148,358 +147,7 @@ const products = [
     ],
   },
   {
-    name: "iPhone 15 Pro Max", brand: "Apple", category: "Điện thoại",
-    description: "Khung titan, chip A17 Pro, camera tele 5x.",
-    specs: [["Chip", "A17 Pro", "Cấu hình"], ["Màn hình", "6.7 inch Super Retina XDR", "Màn hình"], ["Camera", "48MP + 12MP + 12MP", "Camera"]],
-    variants: [
-      ["IP15PM-256-NT", 29990000, 30, { "Phiên bản": "256GB", "Màu sắc": "Natural Titanium" }],
-      ["IP15PM-256-BT", 29990000, 25, { "Phiên bản": "256GB", "Màu sắc": "Blue Titanium" }],
-      ["IP15PM-512-NT", 35990000, 18, { "Phiên bản": "512GB", "Màu sắc": "Natural Titanium" }],
-      ["IP15PM-512-BT", 35990000, 20, { "Phiên bản": "512GB", "Màu sắc": "Blue Titanium" }],
-    ],
-  },
-  {
-    name: "Samsung Galaxy S24 Ultra", brand: "Samsung", category: "Điện thoại",
-    description: "Galaxy AI, bút S Pen, camera 200MP.",
-    specs: [["Chip", "Snapdragon 8 Gen 3", "Cấu hình"], ["Màn hình", "6.8 inch Dynamic AMOLED 2X", "Màn hình"], ["Camera", "200MP + 50MP + 12MP + 10MP", "Camera"]],
-    variants: [
-      ["S24U-256-GRY", 28990000, 25, { "Phiên bản": "12GB - 256GB", "Màu sắc": "Titanium Gray" }],
-      ["S24U-256-BLK", 28990000, 22, { "Phiên bản": "12GB - 256GB", "Màu sắc": "Titanium Black" }],
-      ["S24U-512-GRY", 32990000, 16, { "Phiên bản": "12GB - 512GB", "Màu sắc": "Titanium Gray" }],
-      ["S24U-512-BLK", 32990000, 18, { "Phiên bản": "12GB - 512GB", "Màu sắc": "Titanium Black" }],
-    ],
-  },
-  {
-    name: "Xiaomi 14T Pro", brand: "Xiaomi", category: "Điện thoại",
-    description: "Camera Leica, sạc nhanh 120W.",
-    specs: [["Chip", "Dimensity 9300+", "Cấu hình"], ["Sạc", "120W HyperCharge", "Pin"]],
-    variants: [
-      ["X14TP-12-256-BLK", 14990000, 40, { "Phiên bản": "12GB - 256GB", "Màu sắc": "Titan Black" }],
-      ["X14TP-12-256-BLU", 14990000, 30, { "Phiên bản": "12GB - 256GB", "Màu sắc": "Titan Blue" }],
-      ["X14TP-12-512-BLK", 16990000, 22, { "Phiên bản": "12GB - 512GB", "Màu sắc": "Titan Black" }],
-      ["X14TP-12-512-BLU", 16990000, 25, { "Phiên bản": "12GB - 512GB", "Màu sắc": "Titan Blue" }],
-    ],
-  },
-  {
-    name: "iPhone 16 Pro Max Chính hãng VN/A", brand: "Apple", category: "Điện thoại",
-    description: "Chip A18 Pro mạnh mẽ, nút Điều khiển Camera mới, màn hình 6.9 inch viền siêu mỏng.",
-    specs: [["Chip", "Apple A18 Pro", "Cấu hình"], ["Màn hình", "6.9 inch Super Retina XDR", "Màn hình"]],
-    variants: [
-      ["IP16PM-256-DT", 34990000, 30, { "Phiên bản": "256GB", "Màu sắc": "Titan Sa Mạc" }],
-      ["IP16PM-256-NT", 34990000, 25, { "Phiên bản": "256GB", "Màu sắc": "Titan Tự Nhiên" }],
-      ["IP16PM-512-DT", 40990000, 18, { "Phiên bản": "512GB", "Màu sắc": "Titan Sa Mạc" }],
-      ["IP16PM-512-NT", 40990000, 15, { "Phiên bản": "512GB", "Màu sắc": "Titan Tự Nhiên" }],
-    ],
-  },
-  {
-    name: "iPhone 16 Pro 128GB Chính hãng VN/A", brand: "Apple", category: "Điện thoại",
-    description: "Thiết kế Titan cấp độ 5, quay video 4K 120fps Dolby Vision.",
-    specs: [["Chip", "Apple A18 Pro", "Cấu hình"], ["Màn hình", "6.3 inch ProMotion 120Hz", "Màn hình"]],
-    variants: [
-      ["IP16P-128-DT", 28990000, 28, { "Phiên bản": "128GB", "Màu sắc": "Titan Sa Mạc" }],
-      ["IP16P-256-DT", 31990000, 20, { "Phiên bản": "256GB", "Màu sắc": "Titan Sa Mạc" }],
-    ],
-  },
-  {
-    name: "iPhone 15 128GB Chính hãng VN/A", brand: "Apple", category: "Điện thoại",
-    description: "Dynamic Island, camera chính 48MP, cổng kết nối USB-C tiện lợi.",
-    specs: [["Chip", "Apple A16 Bionic", "Cấu hình"], ["Màn hình", "6.1 inch Super Retina XDR", "Màn hình"]],
-    variants: [
-      ["IP15-128-PNK", 19490000, 32, { "Phiên bản": "128GB", "Màu sắc": "Hồng" }],
-      ["IP15-128-BLU", 19490000, 30, { "Phiên bản": "128GB", "Màu sắc": "Xanh Dương" }],
-    ],
-  },
-  {
-    name: "Samsung Galaxy Z Fold6 5G", brand: "Samsung", category: "Điện thoại",
-    description: "Điện thoại gập đỉnh cao tích hợp quyền năng Galaxy AI, mỏng nhẹ bền bỉ.",
-    specs: [["Chip", "Snapdragon 8 Gen 3 for Galaxy", "Cấu hình"], ["Màn hình", "7.6 inch Dynamic AMOLED 2X", "Màn hình"]],
-    variants: [
-      ["ZFOLD6-256-SLV", 39990000, 15, { "Phiên bản": "12GB - 256GB", "Màu sắc": "Xám ánh kim" }],
-      ["ZFOLD6-512-SLV", 43990000, 10, { "Phiên bản": "12GB - 512GB", "Màu sắc": "Xám ánh kim" }],
-    ],
-  },
-  {
-    name: "Xiaomi 14 Ultra 5G (16GB - 512GB)", brand: "Xiaomi", category: "Điện thoại",
-    description: "Hệ thống 4 camera Leica Summilux cảm biến 1 inch, Snapdragon 8 Gen 3.",
-    specs: [["Chip", "Snapdragon 8 Gen 3", "Cấu hình"], ["Camera", "4 Camera Leica 50MP", "Camera"]],
-    variants: [
-      ["X14U-16-512-BLK", 27990000, 18, { "Phiên bản": "16GB - 512GB", "Màu sắc": "Đen" }],
-      ["X14U-16-512-WHT", 27990000, 16, { "Phiên bản": "16GB - 512GB", "Màu sắc": "Trắng" }],
-    ],
-  },
-  {
-    name: "iPad Air M2 11 inch", brand: "Apple", category: "Máy tính bảng",
-    description: "iPad Air chip M2, hỗ trợ Apple Pencil Pro.",
-    specs: [["Chip", "Apple M2", "Cấu hình"], ["Màn hình", "11 inch Liquid Retina", "Màn hình"]],
-    variants: [
-      ["IPA-M2-11-128-BLU", 16990000, 20, { "Phiên bản": "128GB WiFi", "Màu sắc": "Blue" }],
-      ["IPA-M2-11-128-STL", 16990000, 18, { "Phiên bản": "128GB WiFi", "Màu sắc": "Starlight" }],
-      ["IPA-M2-11-256-BLU", 19990000, 15, { "Phiên bản": "256GB WiFi", "Màu sắc": "Blue" }],
-      ["IPA-M2-11-256-STL", 19990000, 14, { "Phiên bản": "256GB WiFi", "Màu sắc": "Starlight" }],
-    ],
-  },
-  {
-    name: "Samsung Galaxy Tab S9", brand: "Samsung", category: "Máy tính bảng",
-    description: "Màn hình Dynamic AMOLED 2X 11 inch, kháng nước IP68.",
-    specs: [["Chip", "Snapdragon 8 Gen 2", "Cấu hình"], ["Màn hình", "11 inch AMOLED 120Hz", "Màn hình"]],
-    variants: [
-      ["TABS9-8-128-GRA", 17990000, 16, { "Phiên bản": "8GB - 128GB", "Màu sắc": "Graphite" }],
-    ],
-  },
-  {
-    name: "Dell UltraSharp U2723QE", brand: "Dell", category: "Màn hình",
-    description: "Màn hình 27 inch 4K IPS Black, USB-C hub.",
-    specs: [["Kích thước", "27 inch", "Màn hình"], ["Độ phân giải", "4K UHD (3840x2160)", "Màn hình"], ["Tấm nền", "IPS Black", "Màn hình"]],
-    variants: [
-      ["U2723QE-BLK", 14990000, 12, { "Phiên bản": "27 inch 4K IPS", "Màu sắc": "Black" }],
-    ],
-  },
-  {
-    name: "Màn hình Gaming LG UltraGear 27GR75Q-B 27 inch 2K 165Hz", brand: "LG", category: "Màn hình",
-    description: "Màn hình Gaming 27 inch QHD IPS 165Hz 1ms, tương thích G-SYNC & FreeSync.",
-    specs: [["Kích thước", "27 inch 165Hz", "Màn hình"], ["Độ phân giải", "2K QHD IPS 1ms", "Màn hình"]],
-    variants: [
-      ["MON-LG-27GR75Q", 6490000, 22, { "Phiên bản": "27 inch 2K 165Hz", "Màu sắc": "Đen" }],
-    ],
-  },
-  {
-    name: "Màn hình Gaming ASUS TUF VG27AQ3A 27 inch 2K 180Hz", brand: "ASUS", category: "Màn hình",
-    description: "Màn hình Gaming Fast IPS 2K 180Hz 1ms GTG, sRGB 130%.",
-    specs: [["Kích thước", "27 inch 180Hz", "Màn hình"], ["Độ phân giải", "2K Fast IPS 1ms", "Màn hình"]],
-    variants: [
-      ["MON-ASUS-VG27AQ3A", 5990000, 20, { "Phiên bản": "27 inch 2K 180Hz", "Màu sắc": "Đen" }],
-    ],
-  },
-  {
-    name: "Màn hình Samsung Odyssey G5 G50D 27 inch 2K 180Hz IPS", brand: "Samsung", category: "Màn hình",
-    description: "Màn hình phẳng Odyssey G5 tấm nền Fast IPS 180Hz, chân đế xoay dọc Ergonomic.",
-    specs: [["Kích thước", "27 inch 180Hz", "Màn hình"], ["Độ phân giải", "2K QHD IPS", "Màn hình"]],
-    variants: [
-      ["MON-SS-G50D-27", 5690000, 18, { "Phiên bản": "27 inch 2K 180Hz", "Màu sắc": "Đen" }],
-    ],
-  },
-  {
-    name: "Màn hình MSI PRO MP251 24.5 inch FHD IPS 100Hz", brand: "MSI", category: "Màn hình",
-    description: "Màn hình văn phòng 24.5 inch IPS 100Hz chống chói bảo vệ mắt EyesErgo.",
-    specs: [["Kích thước", "24.5 inch 100Hz", "Màn hình"], ["Độ phân giải", "Full HD IPS", "Màn hình"]],
-    variants: [
-      ["MON-MSI-MP251", 2390000, 35, { "Phiên bản": "24.5 inch 100Hz", "Màu sắc": "Đen" }],
-    ],
-  },
-  {
-    name: "Màn hình Gaming Acer Nitro VG240Y M3 24 inch FHD IPS 180Hz", brand: "Acer", category: "Màn hình",
-    description: "Màn hình Gaming 24 inch tần số quét 180Hz, phản hồi 0.5ms cực mượt.",
-    specs: [["Kích thước", "24 inch 180Hz", "Màn hình"], ["Độ phân giải", "Full HD IPS 0.5ms", "Màn hình"]],
-    variants: [
-      ["MON-ACER-VG240Y", 2890000, 30, { "Phiên bản": "24 inch 180Hz", "Màu sắc": "Đen" }],
-    ],
-  },
-  {
-    name: "Màn hình Đồ họa ASUS ProArt PA278CV 27 inch 2K 75Hz USB-C", brand: "ASUS", category: "Màn hình",
-    description: "Màn hình chuẩn màu Calman Verified Delta E < 2, 100% sRGB & Rec.709.",
-    specs: [["Kích thước", "27 inch USB-C", "Màn hình"], ["Độ chuẩn màu", "Delta E < 2 100% sRGB", "Màn hình"]],
-    variants: [
-      ["MON-ASUS-PA278CV", 8990000, 14, { "Phiên bản": "27 inch 2K ProArt", "Màu sắc": "Đen Bạc" }],
-    ],
-  },
-  {
-    name: "Màn hình LG 24MR400-B 24 inch FHD IPS 100Hz", brand: "LG", category: "Màn hình",
-    description: "Màn hình 24 inch viền mỏng 3 cạnh, tấm nền IPS 100Hz sắc nét.",
-    specs: [["Kích thước", "24 inch 100Hz", "Màn hình"], ["Độ phân giải", "Full HD IPS", "Màn hình"]],
-    variants: [
-      ["MON-LG-24MR400", 2190000, 40, { "Phiên bản": "24 inch 100Hz", "Màu sắc": "Đen" }],
-    ],
-  },
-  {
-    name: "Sony WH-1000XM5", brand: "Sony", category: "Tai nghe",
-    description: "Tai nghe chống ồn hàng đầu, pin 30 giờ.",
-    specs: [["Kết nối", "Bluetooth 5.2", "Kết nối"], ["Pin", "30 giờ", "Pin"]],
-    variants: [
-      ["WH1000XM5-BLK", 7990000, 35, { "Màu sắc": "Black" }],
-      ["WH1000XM5-SLV", 7990000, 28, { "Màu sắc": "Silver" }],
-    ],
-  },
-  {
-    name: "AirPods Pro 2 USB-C", brand: "Apple", category: "Tai nghe",
-    description: "Chống ồn chủ động, âm thanh không gian.",
-    specs: [["Kết nối", "Bluetooth 5.3", "Kết nối"], ["Chip", "H2", "Cấu hình"]],
-    variants: [
-      ["APP2-USBC-WHT", 5990000, 50, { "Phiên bản": "USB-C MagSafe", "Màu sắc": "White" }],
-    ],
-  },
-  {
-    name: "Logitech MX Master 3S", brand: "Logitech", category: "Phụ kiện",
-    description: "Chuột không dây cao cấp, cảm biến 8000 DPI, click êm.",
-    specs: [["Kết nối", "Bluetooth / Logi Bolt", "Kết nối"], ["DPI", "8000", "Cấu hình"]],
-    variants: [
-      ["MXM3S-GRA", 2490000, 60, { "Màu sắc": "Graphite" }],
-      ["MXM3S-PAL", 2490000, 40, { "Màu sắc": "Pale Gray" }],
-    ],
-  },
-  {
-    name: "Logitech MX Keys S", brand: "Logitech", category: "Phụ kiện",
-    description: "Bàn phím không dây có đèn nền thông minh.",
-    specs: [["Kết nối", "Bluetooth / Logi Bolt", "Kết nối"], ["Pin", "Đến 10 ngày", "Pin"]],
-    variants: [
-      ["MXKS-GRA", 2790000, 45, { "Màu sắc": "Graphite" }],
-    ],
-  },
-  // --- Linh kiện máy tính ---
-  {
-    name: "CPU Intel Core i7-14700K (20 Nhân 28 Luồng)", brand: "Intel", category: "CPU",
-    description: "Bộ vi xử lý Intel thế hệ 14 hiệu năng cao cho Gaming và Đồ họa.",
-    specs: [["Socket", "LGA1700", "Cấu hình"], ["Số nhân / luồng", "20 nhân / 28 luồng", "Cấu hình"], ["Xung nhịp", "Lên đến 5.6 GHz", "Cấu hình"]],
-    variants: [
-      ["CPU-I7-14700K", 10490000, 20, { "Phiên bản": "Fullbox Chính hãng" }],
-    ],
-  },
-  {
-    name: "CPU AMD Ryzen 7 7800X3D (8 Nhân 16 Luồng)", brand: "AMD", category: "CPU",
-    description: "CPU Gaming mạnh mẽ nhất với công nghệ 3D V-Cache.",
-    specs: [["Socket", "AM5", "Cấu hình"], ["Bộ nhớ đệm", "96MB L3 Cache", "Cấu hình"]],
-    variants: [
-      ["CPU-R7-7800X3D", 10990000, 15, { "Phiên bản": "Fullbox Chính hãng" }],
-    ],
-  },
-  {
-    name: "Mainboard ASUS ROG Strix B760-F Gaming WiFi DDR5", brand: "ASUS", category: "Mainboard",
-    description: "Bo mạch chủ ATX cao cấp hỗ trợ CPU Intel Gen 12/13/14.",
-    specs: [["Chipset", "Intel B760", "Cấu hình"], ["Chuẩn RAM", "DDR5 (4 khe)", "Cấu hình"]],
-    variants: [
-      ["MB-B760F-WIFI", 6290000, 18, { "Phiên bản": "ATX DDR5" }],
-    ],
-  },
-  {
-    name: "Mainboard MSI MAG B650 Tomahawk WiFi", brand: "MSI", category: "Mainboard",
-    description: "Bo mạch chủ AM5 bền bỉ cho CPU AMD Ryzen 7000/9000 Series.",
-    specs: [["Chipset", "AMD B650", "Cấu hình"], ["Kết nối", "Wi-Fi 6E, 2.5G LAN", "Kết nối"]],
-    variants: [
-      ["MB-B650-TOMAHAWK", 5890000, 14, { "Phiên bản": "ATX DDR5" }],
-    ],
-  },
-  {
-    name: "RAM Kingston Fury Beast RGB 32GB (2x16GB) DDR5 6000MHz", brand: "Kingston", category: "RAM",
-    description: "Kit RAM DDR5 tốc độ cao tích hợp đèn LED RGB rực rỡ.",
-    specs: [["Dung lượng", "32GB (2x16GB)", "Cấu hình"], ["Bus RAM", "6000MHz DDR5", "Cấu hình"]],
-    variants: [
-      ["RAM-KF-32G-6000", 3190000, 30, { "Phiên bản": "32GB (2x16GB) 6000MHz", "Màu sắc": "Đen RGB" }],
-    ],
-  },
-  {
-    name: "Ổ cứng SSD Samsung 990 PRO 1TB PCIe Gen 4.0 NVMe M.2", brand: "Samsung", category: "Ổ cứng",
-    description: "SSD NVMe tốc độ đọc lên đến 7450 MB/s chuyên cho Gaming & Đồ họa.",
-    specs: [["Dung lượng", "1TB", "Cấu hình"], ["Tốc độ đọc", "7450 MB/s", "Hiệu năng"]],
-    variants: [
-      ["SSD-990PRO-1TB", 2890000, 40, { "Phiên bản": "1TB NVMe Gen 4" }],
-      ["SSD-990PRO-2TB", 4990000, 20, { "Phiên bản": "2TB NVMe Gen 4" }],
-    ],
-  },
-  {
-    name: "Nguồn Corsair RM850e 850W 80 Plus Gold Full Modular ATX 3.0", brand: "Corsair", category: "Nguồn máy tính",
-    description: "Nguồn máy tính chuẩn ATX 3.0 & PCIe 5.0 công suất thực 850W.",
-    specs: [["Công suất", "850W", "Cấu hình"], ["Chứng nhận", "80 Plus Gold", "Hiệu năng"]],
-    variants: [
-      ["PSU-RM850E", 3290000, 22, { "Phiên bản": "850W 80 Plus Gold", "Màu sắc": "Đen" }],
-    ],
-  },
-  {
-    name: "VGA ASUS TUF Gaming GeForce RTX 4070 Super 12GB GDDR6X", brand: "ASUS", category: "VGA - Card màn hình",
-    description: "Card đồ họa RTX 4070 Super 3 quạt tản nhiệt mát mẻ, chiến mượt 2K/4K.",
-    specs: [["VRAM", "12GB GDDR6X", "Cấu hình"], ["Xung nhịp", "2595 MHz", "Hiệu năng"]],
-    variants: [
-      ["VGA-TUF-4070S-12G", 18490000, 10, { "Phiên bản": "OC Edition 12GB" }],
-    ],
-  },
-  {
-    name: "Tản nhiệt nước AIO Corsair iCUE LINK H150i RGB 360mm", brand: "Corsair", category: "Tản nhiệt",
-    description: "Tản nhiệt nước AIO 360mm thế hệ mới chỉ dùng 1 dây kết nối thông minh.",
-    specs: [["Kích thước Rad", "360mm (3 quạt 120mm)", "Thiết kế"]],
-    variants: [
-      ["COOL-H150I-BLK", 4690000, 12, { "Phiên bản": "Rad 360mm", "Màu sắc": "Đen" }],
-    ],
-  },
-  {
-    name: "Case NZXT / Corsair 4000D Airflow Tempered Glass", brand: "Corsair", category: "Case - Vỏ máy tính",
-    description: "Vỏ case Mid-Tower mặt lưới thoáng khí tối ưu nhiệt độ linh kiện.",
-    specs: [["Chuẩn Main", "ATX / Micro-ATX / Mini-ITX", "Thiết kế"]],
-    variants: [
-      ["CASE-4000D-BLK", 2190000, 16, { "Phiên bản": "Mid-Tower Airflow", "Màu sắc": "Đen" }],
-      ["CASE-4000D-WHT", 2290000, 12, { "Phiên bản": "Mid-Tower Airflow", "Màu sắc": "Trắng" }],
-    ],
-  },
-  // --- Chuột, Bàn phím, Lót chuột ---
-  {
-    name: "Chuột Gaming Logitech G Pro X Superlight 2 Wireless", brand: "Logitech", category: "Chuột máy tính",
-    description: "Chuột Esports siêu nhẹ 60g, cảm biến HERO 2 32.000 DPI, Polling Rate 4000Hz.",
-    specs: [["Trọng lượng", "60g", "Thiết kế"], ["DPI", "32.000 DPI", "Cấu hình"]],
-    variants: [
-      ["MOUSE-GPX2-BLK", 3590000, 35, { "Phiên bản": "Superlight 2 Wireless", "Màu sắc": "Đen" }],
-      ["MOUSE-GPX2-WHT", 3590000, 30, { "Phiên bản": "Superlight 2 Wireless", "Màu sắc": "Trắng" }],
-    ],
-  },
-  {
-    name: "Chuột Gaming Razer DeathAdder V3 Pro Wireless", brand: "Razer", category: "Chuột máy tính",
-    description: "Chuột công thái học siêu nhẹ 63g chuyên FPS.",
-    specs: [["Cảm biến", "Focus Pro 30K", "Cấu hình"]],
-    variants: [
-      ["MOUSE-DAV3P-BLK", 3390000, 25, { "Phiên bản": "Wireless 30K DPI", "Màu sắc": "Đen" }],
-    ],
-  },
-  {
-    name: "Bàn phím cơ không dây Akko MonsGeek M1W V3 Nhôm CNC", brand: "Akko", category: "Bàn phím",
-    description: "Bàn phím cơ Custom khung nhôm CNC nguyên khối, 3 chế độ kết nối, mạch xuôi Hotswap.",
-    specs: [["Layout", "75% (82 phím)", "Thiết kế"], ["Kết nối", "Bluetooth / 2.4G / Type-C", "Kết nối"]],
-    variants: [
-      ["KB-M1WV3-SLV", 2590000, 28, { "Phiên bản": "Switch Piano Pro", "Màu sắc": "Bạc" }],
-      ["KB-M1WV3-BLK", 2590000, 25, { "Phiên bản": "Switch Piano Pro", "Màu sắc": "Đen" }],
-    ],
-  },
-  {
-    name: "Bàn phím cơ không dây Akko 3098B Plus World Tour Tokyo", brand: "Akko", category: "Bàn phím",
-    description: "Bàn phím cơ 98 phím PBT Dye-Sub chủ đề Tokyo, Hotswap 5 pin, LED RGB.",
-    specs: [["Layout", "98 phím (96%)", "Thiết kế"], ["Switch", "Akko CS Jelly Pink", "Cấu hình"]],
-    variants: [
-      ["KB-3098B-TKY", 1990000, 32, { "Phiên bản": "Switch Jelly Pink", "Màu sắc": "Hồng Trắng" }],
-    ],
-  },
-  {
-    name: "Bàn phím cơ Akko 5075B Plus Dragon Ball Super Goku", brand: "Akko", category: "Bàn phím",
-    description: "Bàn phím cơ 75% có núm xoay âm lượng, đệm Gasket Mount êm ái.",
-    specs: [["Layout", "75% + Núm xoay", "Thiết kế"], ["Kết nối", "3 Mode Không dây", "Kết nối"]],
-    variants: [
-      ["KB-5075B-GOKU", 2290000, 20, { "Phiên bản": "Switch Cream Yellow Pro", "Màu sắc": "Cam Goku" }],
-    ],
-  },
-  {
-    name: "Bàn phím cơ Gaming Corsair K70 RGB TKL Champion Series", brand: "Corsair", category: "Bàn phím",
-    description: "Bàn phím cơ Esports TKL tần số phản hồi 8000Hz Axon, khung nhôm máy bay.",
-    specs: [["Layout", "TKL (87 phím)", "Thiết kế"], ["Polling Rate", "8000Hz Hyper-Polling", "Hiệu năng"]],
-    variants: [
-      ["KB-K70-TKL-BLK", 3490000, 18, { "Phiên bản": "Switch CORSAIR OPX", "Màu sắc": "Đen" }],
-    ],
-  },
-  {
-    name: "Bàn phím Apple Magic Keyboard 2024 Touch ID", brand: "Apple", category: "Bàn phím",
-    description: "Bàn phím không dây chính hãng Apple tích hợp cảm biến vân tay Touch ID cho Mac.",
-    specs: [["Kết nối", "Bluetooth / USB-C", "Kết nối"], ["Bảo mật", "Touch ID", "Tính năng"]],
-    variants: [
-      ["KB-MAGIC-TID-SLV", 3690000, 22, { "Phiên bản": "Touch ID USB-C", "Màu sắc": "Bạc" }],
-      ["KB-MAGIC-TID-USBC-BLK", 3690000, 18, { "Phiên bản": "Touch ID USB-C", "Màu sắc": "Đen" }],
-      ["KB-MAGIC-TID-NUM-SLV", 4190000, 15, { "Phiên bản": "Touch ID Numeric", "Màu sắc": "Bạc" }],
-      ["KB-MAGIC-TID-BLK", 4190000, 15, { "Phiên bản": "Touch ID Numeric", "Màu sắc": "Đen" }],
-    ],
-  },
-  {
-    name: "Chuột Gaming Không Dây ASUS ROG Harpe Ace Aim Lab Edition", brand: "ASUS", category: "Chuột máy tính",
-    description: "Chuột Esports siêu nhẹ 54g hợp tác cùng Aim Lab, cảm biến ROG AimPoint 36.000 DPI.",
-    specs: [["Trọng lượng", "54g", "Thiết kế"], ["Cảm biến", "36.000 DPI", "Cấu hình"]],
-    variants: [
-      ["MOUSE-ROG-HARPE-BLK", 2890000, 24, { "Phiên bản": "Aim Lab Edition", "Màu sắc": "Đen" }],
-      ["MOUSE-ROG-HARPE-WHT", 2990000, 18, { "Phiên bản": "Aim Lab Edition", "Màu sắc": "Trắng" }],
-    ],
-  },
-  {
-    name: "Laptop ASUS Vivobook 15 OLED A1505VA-L1114W", brand: "ASUS", category: "Laptop",
+    name: "Laptop ASUS Vivobook 15 OLED A1505VA-L1114W", brand: "ASUS", categorySlug: "laptop",
     description: "Laptop văn phòng màn hình OLED rực rỡ, vi xử lý Intel Core i5 Gen 13.",
     specs: [["CPU", "Core i5-13500H", "Cấu hình"], ["GPU", "Intel Iris Xe", "Cấu hình"], ["Màn hình", "15.6 inch FHD OLED", "Màn hình"]],
     variants: [
@@ -510,7 +158,7 @@ const products = [
     ],
   },
   {
-    name: "Laptop ASUS TUF Gaming A15 FA506NC-HN017W", brand: "ASUS", category: "Laptop",
+    name: "Laptop ASUS TUF Gaming A15 FA506NC-HN017W", brand: "ASUS", categorySlug: "laptop",
     description: "Laptop Gaming quốc dân bền bỉ chuẩn quân đội, màn hình 144Hz mượt mà.",
     specs: [["CPU", "Ryzen 5 7535HS", "Cấu hình"], ["GPU", "RTX 3050 4GB", "Cấu hình"], ["Màn hình", "15.6 inch FHD 144Hz", "Màn hình"]],
     variants: [
@@ -519,7 +167,7 @@ const products = [
     ],
   },
   {
-    name: "Laptop Acer Gaming Nitro V ANV15-51-58AN", brand: "Acer", category: "Laptop",
+    name: "Laptop Acer Gaming Nitro V ANV15-51-58AN", brand: "Acer", categorySlug: "laptop",
     description: "Laptop Gaming Acer Nitro V tản nhiệt 2 quạt, chiến mọi tựa game eSports & AAA.",
     specs: [["CPU", "Core i5-13420H", "Cấu hình"], ["GPU", "RTX 4050 6GB", "Cấu hình"], ["Màn hình", "15.6 inch FHD 144Hz", "Màn hình"]],
     variants: [
@@ -527,7 +175,7 @@ const products = [
     ],
   },
   {
-    name: "Laptop HP Pavilion 15-eg3091TU", brand: "HP", category: "Laptop",
+    name: "Laptop HP Pavilion 15-eg3091TU", brand: "HP", categorySlug: "laptop",
     description: "Laptop văn phòng cao cấp vỏ kim loại sang trọng, âm thanh B&O.",
     specs: [["CPU", "Core i7-1355U", "Cấu hình"], ["GPU", "Intel Iris Xe", "Cấu hình"], ["Màn hình", "15.6 inch FHD IPS", "Màn hình"]],
     variants: [
@@ -536,7 +184,7 @@ const products = [
     ],
   },
   {
-    name: "Laptop MSI Gaming Katana 15 B13VFK", brand: "MSI", category: "Laptop",
+    name: "Laptop MSI Gaming Katana 15 B13VFK", brand: "MSI", categorySlug: "laptop",
     description: "Laptop Gaming MSI Katana trang bị card đồ họa RTX 4060 8GB mạnh mẽ.",
     specs: [["CPU", "Core i7-13620H", "Cấu hình"], ["GPU", "RTX 4060 8GB", "Cấu hình"], ["Màn hình", "15.6 inch FHD 144Hz", "Màn hình"]],
     variants: [
@@ -544,7 +192,7 @@ const products = [
     ],
   },
   {
-    name: "Laptop GIGABYTE Gaming G5 MF5", brand: "GIGABYTE", category: "Laptop",
+    name: "Laptop GIGABYTE Gaming G5 MF5", brand: "GIGABYTE", categorySlug: "laptop",
     description: "Laptop Gaming mỏng nhẹ trang bị RTX 4050, màn hình 144Hz.",
     specs: [["CPU", "Core i7-13620H", "Cấu hình"], ["GPU", "RTX 4050 6GB", "Cấu hình"], ["Màn hình", "15.6 inch FHD 144Hz", "Màn hình"]],
     variants: [
@@ -552,7 +200,7 @@ const products = [
     ],
   },
   {
-    name: "Laptop LG Gram 14 2026 Siêu Nhẹ", brand: "LG", category: "Laptop",
+    name: "Laptop LG Gram 14 2026 Siêu Nhẹ", brand: "LG", categorySlug: "laptop",
     description: "Laptop doanh nhân siêu nhẹ chỉ 999g, pin 72Wh dùng cả ngày.",
     specs: [["CPU", "Core Ultra 7 155H", "Cấu hình"], ["GPU", "Intel Arc", "Cấu hình"], ["Màn hình", "14 inch WUXGA IPS", "Màn hình"]],
     variants: [
@@ -560,12 +208,414 @@ const products = [
       ["LG-GRAM14-16-512-BLK", 29990000, 8, { "Phiên bản": "16GB - 512GB", "Màu sắc": "Đen" }],
     ],
   },
+
+  // --- 2. CPU ---
   {
-    name: "Lót chuột Gaming Razer Gigantus V2 Size XXL", brand: "Razer", category: "Lót chuột",
-    description: "Bàn di chuột bề mặt vải dệt mật độ cao giúp di chuột chính xác, đế cao su chống trượt.",
-    specs: [["Kích thước", "940 x 410 x 4 mm (XXL)", "Thiết kế"]],
+    name: "CPU Intel Core i7-14700K (20 Nhân 28 Luồng)", brand: "Intel", categorySlug: "cpu",
+    description: "Bộ vi xử lý Intel thế hệ 14 hiệu năng cao cho Gaming và Đồ họa.",
+    specs: [["Socket", "LGA1700", "Cấu hình"], ["Số nhân / luồng", "20 nhân / 28 luồng", "Cấu hình"], ["Xung nhịp", "Lên đến 5.6 GHz", "Cấu hình"]],
     variants: [
-      ["PAD-GIGANTUS-XXL", 790000, 50, { "Phiên bản": "Size XXL (940x410mm)", "Màu sắc": "Đen Xanh" }],
+      ["CPU-I7-14700K", 10490000, 20, { "Phiên bản": "Fullbox Chính hãng" }],
+    ],
+  },
+  {
+    name: "CPU AMD Ryzen 7 7800X3D (8 Nhân 16 Luồng)", brand: "AMD", categorySlug: "cpu",
+    description: "CPU Gaming mạnh mẽ nhất với công nghệ 3D V-Cache.",
+    specs: [["Socket", "AM5", "Cấu hình"], ["Bộ nhớ đệm", "96MB L3 Cache", "Cấu hình"]],
+    variants: [
+      ["CPU-R7-7800X3D", 10990000, 15, { "Phiên bản": "Fullbox Chính hãng" }],
+    ],
+  },
+  {
+    name: "CPU Intel Core i5-14600K (14 Nhân 20 Luồng)", brand: "Intel", categorySlug: "cpu",
+    description: "CPU tầm trung quốc dân cho Build PC Gaming & Làm việc đa nhiệm.",
+    specs: [["Socket", "LGA1700", "Cấu hình"], ["Số nhân / luồng", "14 nhân / 20 luồng", "Cấu hình"], ["Xung nhịp", "Lên đến 5.3 GHz", "Cấu hình"]],
+    variants: [
+      ["CPU-I5-14600K", 7490000, 25, { "Phiên bản": "Fullbox Chính hãng" }],
+    ],
+  },
+  {
+    name: "CPU AMD Ryzen 5 7600X (6 Nhân 12 Luồng)", brand: "AMD", categorySlug: "cpu",
+    description: "Bộ vi xử lý AMD AM5 hỗ trợ DDR5 & PCIe 5.0 xung nhịp cao.",
+    specs: [["Socket", "AM5", "Cấu hình"], ["Xung nhịp", "Lên đến 5.3 GHz", "Cấu hình"]],
+    variants: [
+      ["CPU-R5-7600X", 5490000, 22, { "Phiên bản": "Fullbox Chính hãng" }],
+    ],
+  },
+
+  // --- 3. Mainboard ---
+  {
+    name: "Mainboard ASUS ROG Strix B760-F Gaming WiFi DDR5", brand: "ASUS", categorySlug: "main",
+    description: "Bo mạch chủ ATX cao cấp hỗ trợ CPU Intel Gen 12/13/14.",
+    specs: [["Chipset", "Intel B760", "Cấu hình"], ["Chuẩn RAM", "DDR5 (4 khe)", "Cấu hình"]],
+    variants: [
+      ["MB-B760F-WIFI", 6290000, 18, { "Phiên bản": "ATX DDR5" }],
+    ],
+  },
+  {
+    name: "Mainboard MSI MAG B650 Tomahawk WiFi", brand: "MSI", categorySlug: "main",
+    description: "Bo mạch chủ AM5 bền bỉ cho CPU AMD Ryzen 7000/9000 Series.",
+    specs: [["Chipset", "AMD B650", "Cấu hình"], ["Kết nối", "Wi-Fi 6E, 2.5G LAN", "Kết nối"]],
+    variants: [
+      ["MB-B650-TOMAHAWK", 5890000, 14, { "Phiên bản": "ATX DDR5" }],
+    ],
+  },
+  {
+    name: "Mainboard GIGABYTE B760M AORUS Elite AX DDR5", brand: "GIGABYTE", categorySlug: "main",
+    description: "Bo mạch chủ mATX VRM mạnh mẽ tích hợp Wi-Fi 6E, 2 khe M.2 NVMe.",
+    specs: [["Chipset", "Intel B760", "Cấu hình"], ["Form Factor", "Micro-ATX DDR5", "Thiết kế"]],
+    variants: [
+      ["MB-GIGA-B760M-AORUS", 4490000, 20, { "Phiên bản": "mATX DDR5 WiFi" }],
+    ],
+  },
+
+  // --- 4. Card màn hình (VGA) ---
+  {
+    name: "VGA ASUS TUF Gaming GeForce RTX 4070 Super 12GB GDDR6X", brand: "ASUS", categorySlug: "vga",
+    description: "Card đồ họa RTX 4070 Super 3 quạt tản nhiệt mát mẻ, chiến mượt 2K/4K.",
+    specs: [["VRAM", "12GB GDDR6X", "Cấu hình"], ["Xung nhịp", "2595 MHz", "Hiệu năng"]],
+    variants: [
+      ["VGA-TUF-4070S-12G", 18490000, 10, { "Phiên bản": "OC Edition 12GB" }],
+    ],
+  },
+  {
+    name: "VGA MSI GeForce RTX 4060 GAMING X 8GB GDDR6", brand: "MSI", categorySlug: "vga",
+    description: "Card màn hình RTX 4060 TWIN FROZR 9 êm ái, hỗ trợ DLSS 3 Frame Generation.",
+    specs: [["VRAM", "8GB GDDR6", "Cấu hình"], ["Kiến trúc", "NVIDIA Ada Lovelace", "Hiệu năng"]],
+    variants: [
+      ["VGA-MSI-4060-GX", 8690000, 18, { "Phiên bản": "GAMING X 8GB" }],
+    ],
+  },
+  {
+    name: "VGA GIGABYTE GeForce RTX 4070 Ti Super Eagle OC 16GB", brand: "GIGABYTE", categorySlug: "vga",
+    description: "Card đồ họa 16GB VRAM chuyên dụng cho Render 3D, AI và Gaming 4K.",
+    specs: [["VRAM", "16GB GDDR6X", "Cấu hình"], ["Tản nhiệt", "WINDFORCE 3X", "Thiết kế"]],
+    variants: [
+      ["VGA-GIGA-4070TIS-16G", 23990000, 8, { "Phiên bản": "Eagle OC 16GB" }],
+    ],
+  },
+
+  // --- 5. RAM ---
+  {
+    name: "RAM Kingston Fury Beast RGB 32GB (2x16GB) DDR5 6000MHz", brand: "Kingston", categorySlug: "ram",
+    description: "Kit RAM DDR5 tốc độ cao tích hợp đèn LED RGB rực rỡ.",
+    specs: [["Dung lượng", "32GB (2x16GB)", "Cấu hình"], ["Bus RAM", "6000MHz DDR5", "Cấu hình"]],
+    variants: [
+      ["RAM-KF-32G-6000", 3190000, 30, { "Phiên bản": "32GB (2x16GB) 6000MHz", "Màu sắc": "Đen RGB" }],
+    ],
+  },
+  {
+    name: "RAM Corsair Vengeance RGB 32GB (2x16GB) DDR5 6000MHz", brand: "Corsair", categorySlug: "ram",
+    description: "RAM DDR5 hỗ trợ Intel XMP 3.0 & AMD EXPO, đồng bộ LED iCUE.",
+    specs: [["Dung lượng", "32GB (2x16GB)", "Cấu hình"], ["Bus RAM", "6000MHz DDR5", "Cấu hình"]],
+    variants: [
+      ["RAM-COR-VENG-32G-BLK", 3490000, 24, { "Phiên bản": "32GB (2x16GB) 6000MHz", "Màu sắc": "Đen" }],
+      ["RAM-COR-VENG-32G-WHT", 3590000, 18, { "Phiên bản": "32GB (2x16GB) 6000MHz", "Màu sắc": "Trắng" }],
+    ],
+  },
+
+  // --- 6. Ổ cứng SSD ---
+  {
+    name: "Ổ cứng SSD Samsung 990 PRO 1TB PCIe Gen 4.0 NVMe M.2", brand: "Samsung", categorySlug: "o-cung-ssd",
+    description: "SSD NVMe tốc độ đọc lên đến 7450 MB/s chuyên cho Gaming & Đồ họa.",
+    specs: [["Dung lượng", "1TB", "Cấu hình"], ["Tốc độ đọc", "7450 MB/s", "Hiệu năng"]],
+    variants: [
+      ["SSD-990PRO-1TB", 2890000, 40, { "Phiên bản": "1TB NVMe Gen 4" }],
+      ["SSD-990PRO-2TB", 4990000, 20, { "Phiên bản": "2TB NVMe Gen 4" }],
+    ],
+  },
+  {
+    name: "Ổ cứng SSD Kingston NV2 1TB M.2 2280 PCIe 4.0 NVMe", brand: "Kingston", categorySlug: "o-cung-ssd",
+    description: "SSD NVMe Gen 4 giá tốt, nâng cấp tốc độ cho PC và Laptop.",
+    specs: [["Dung lượng", "1TB", "Cấu hình"], ["Tốc độ đọc", "3500 MB/s", "Hiệu năng"]],
+    variants: [
+      ["SSD-KING-NV2-1TB", 1590000, 45, { "Phiên bản": "1TB NVMe Gen 4" }],
+      ["SSD-KING-NV2-500G", 990000, 50, { "Phiên bản": "500GB NVMe Gen 4" }],
+    ],
+  },
+
+  // --- 7. Ổ cứng HDD ---
+  {
+    name: "Ổ cứng HDD Seagate Barracuda 2TB 3.5 inch SATA III 7200RPM", brand: "Seagate", categorySlug: "o-cung-hdd",
+    description: "Ổ cứng HDD lưu trữ dung lượng lớn ổn định cho PC để bàn.",
+    specs: [["Dung lượng", "2TB", "Cấu hình"], ["Tốc độ vòng quay", "7200 RPM • 256MB Cache", "Hiệu năng"]],
+    variants: [
+      ["HDD-SG-2TB-7200", 1690000, 30, { "Phiên bản": "2TB 3.5 inch" }],
+      ["HDD-SG-4TB-5400", 2590000, 20, { "Phiên bản": "4TB 3.5 inch" }],
+    ],
+  },
+  {
+    name: "Ổ cứng HDD Seagate IronWolf 4TB 3.5 inch SATA III", brand: "Seagate", categorySlug: "o-cung-hdd",
+    description: "Ổ cứng chuyên dụng cho Workstation và hệ thống lưu trữ dữ liệu 24/7.",
+    specs: [["Dung lượng", "4TB", "Cấu hình"], ["Chuẩn kết nối", "SATA III 6Gb/s", "Kết nối"]],
+    variants: [
+      ["HDD-SG-IW-4TB", 3290000, 15, { "Phiên bản": "4TB IronWolf" }],
+    ],
+  },
+
+  // --- 8. Case máy tính ---
+  {
+    name: "Case NZXT / Corsair 4000D Airflow Tempered Glass", brand: "Corsair", categorySlug: "case",
+    description: "Vỏ case Mid-Tower mặt lưới thoáng khí tối ưu nhiệt độ linh kiện.",
+    specs: [["Chuẩn Main", "ATX / Micro-ATX / Mini-ITX", "Thiết kế"]],
+    variants: [
+      ["CASE-4000D-BLK", 2190000, 16, { "Phiên bản": "Mid-Tower Airflow", "Màu sắc": "Đen" }],
+      ["CASE-4000D-WHT", 2290000, 12, { "Phiên bản": "Mid-Tower Airflow", "Màu sắc": "Trắng" }],
+    ],
+  },
+  {
+    name: "Case ASUS TUF Gaming GT301 Mid-Tower ARGB", brand: "ASUS", categorySlug: "case",
+    description: "Vỏ máy tính tặng kèm 4 quạt tản nhiệt và mặt kính cường lực bền bỉ.",
+    specs: [["Chuẩn Main", "ATX / Micro-ATX", "Thiết kế"], ["Quạt kèm sẵn", "3 quạt ARGB + 1 quạt sau", "Thiết kế"]],
+    variants: [
+      ["CASE-ASUS-GT301", 1990000, 20, { "Phiên bản": "Mid-Tower ARGB", "Màu sắc": "Đen" }],
+    ],
+  },
+
+  // --- 9. Nguồn máy tính ---
+  {
+    name: "Nguồn Corsair RM850e 850W 80 Plus Gold Full Modular ATX 3.0", brand: "Corsair", categorySlug: "nguon",
+    description: "Nguồn máy tính chuẩn ATX 3.0 & PCIe 5.0 công suất thực 850W.",
+    specs: [["Công suất", "850W", "Cấu hình"], ["Chứng nhận", "80 Plus Gold", "Hiệu năng"]],
+    variants: [
+      ["PSU-RM850E", 3290000, 22, { "Phiên bản": "850W 80 Plus Gold", "Màu sắc": "Đen" }],
+    ],
+  },
+  {
+    name: "Nguồn MSI MAG A750GL PCIE5 750W 80 Plus Gold Full Modular", brand: "MSI", categorySlug: "nguon",
+    description: "Nguồn 750W chuẩn ATX 3.0 tích hợp cáp 12VHPWR cho VGA RTX 40 Series.",
+    specs: [["Công suất", "750W", "Cấu hình"], ["Chứng nhận", "80 Plus Gold Full Modular", "Hiệu năng"]],
+    variants: [
+      ["PSU-MSI-A750GL", 2590000, 26, { "Phiên bản": "750W ATX 3.0", "Màu sắc": "Đen" }],
+    ],
+  },
+
+  // --- 10. Tản nhiệt CPU ---
+  {
+    name: "Tản nhiệt nước AIO Corsair iCUE LINK H150i RGB 360mm", brand: "Corsair", categorySlug: "tan-nhiet-cpu",
+    description: "Tản nhiệt nước AIO 360mm thế hệ mới chỉ dùng 1 dây kết nối thông minh.",
+    specs: [["Kích thước Rad", "360mm (3 quạt 120mm)", "Thiết kế"]],
+    variants: [
+      ["COOL-H150I-BLK", 4690000, 12, { "Phiên bản": "Rad 360mm", "Màu sắc": "Đen" }],
+    ],
+  },
+  {
+    name: "Tản nhiệt nước AIO ASUS ROG Strix LC II 240 ARGB", brand: "ASUS", categorySlug: "tan-nhiet-cpu",
+    description: "Tản nhiệt nước CPU 240mm bơm Asetek thế hệ 7, tương thích Intel & AMD.",
+    specs: [["Kích thước Rad", "240mm (2 quạt 120mm)", "Thiết kế"], ["Hỗ trợ Socket", "LGA1700 / AM5", "Cấu hình"]],
+    variants: [
+      ["COOL-ASUS-LC240", 3490000, 16, { "Phiên bản": "Rad 240mm ARGB", "Màu sắc": "Đen" }],
+    ],
+  },
+
+  // --- 11. Tản nhiệt Case ---
+  {
+    name: "Tản nhiệt Case Corsair iCUE AR120 RGB 120mm (Pack 3 Quạt)", brand: "Corsair", categorySlug: "tan-nhiet-case",
+    description: "Bộ 3 quạt tản nhiệt vỏ case 120mm lưu lượng gió cao, 8 LED ARGB.",
+    specs: [["Kích thước", "120mm x 3 Quạt", "Thiết kế"], ["Tốc độ", "400 - 1850 RPM PWM", "Hiệu năng"]],
+    variants: [
+      ["FAN-COR-AR120-3PK", 1190000, 30, { "Phiên bản": "Pack 3 Quạt 120mm", "Màu sắc": "Đen RGB" }],
+    ],
+  },
+  {
+    name: "Tản nhiệt Case ASUS TUF Gaming TF120 ARGB (Pack 3 Quạt)", brand: "ASUS", categorySlug: "tan-nhiet-case",
+    description: "Quạt Case trục FDB siêu bền áp suất tĩnh cao, kèm Controller ARGB.",
+    specs: [["Kích thước", "120mm x 3 Quạt", "Thiết kế"], ["Độ ồn", "29 dBA", "Hiệu năng"]],
+    variants: [
+      ["FAN-ASUS-TF120-3PK", 1090000, 25, { "Phiên bản": "Pack 3 Quạt + Hub", "Màu sắc": "Đen RGB" }],
+    ],
+  },
+
+  // --- 12. Màn hình ---
+  {
+    name: "Dell UltraSharp U2723QE", brand: "Dell", categorySlug: "man-hinh",
+    description: "Màn hình 27 inch 4K IPS Black, USB-C hub.",
+    specs: [["Kích thước", "27 inch", "Màn hình"], ["Độ phân giải", "4K UHD (3840x2160)", "Màn hình"], ["Tấm nền", "IPS Black", "Màn hình"]],
+    variants: [
+      ["U2723QE-BLK", 14990000, 12, { "Phiên bản": "27 inch 4K IPS", "Màu sắc": "Black" }],
+    ],
+  },
+  {
+    name: "Màn hình Gaming LG UltraGear 27GR75Q-B 27 inch 2K 165Hz", brand: "LG", categorySlug: "man-hinh",
+    description: "Màn hình Gaming 27 inch QHD IPS 165Hz 1ms, tương thích G-SYNC & FreeSync.",
+    specs: [["Kích thước", "27 inch 165Hz", "Màn hình"], ["Độ phân giải", "2K QHD IPS 1ms", "Màn hình"]],
+    variants: [
+      ["MON-LG-27GR75Q", 6490000, 22, { "Phiên bản": "27 inch 2K 165Hz", "Màu sắc": "Đen" }],
+    ],
+  },
+  {
+    name: "Màn hình Gaming ASUS TUF VG27AQ3A 27 inch 2K 180Hz", brand: "ASUS", categorySlug: "man-hinh",
+    description: "Màn hình Gaming Fast IPS 2K 180Hz 1ms GTG, sRGB 130%.",
+    specs: [["Kích thước", "27 inch 180Hz", "Màn hình"], ["Độ phân giải", "2K Fast IPS 1ms", "Màn hình"]],
+    variants: [
+      ["MON-ASUS-VG27AQ3A", 5990000, 20, { "Phiên bản": "27 inch 2K 180Hz", "Màu sắc": "Đen" }],
+    ],
+  },
+  {
+    name: "Màn hình Samsung Odyssey G5 G50D 27 inch 2K 180Hz IPS", brand: "Samsung", categorySlug: "man-hinh",
+    description: "Màn hình phẳng Odyssey G5 tấm nền Fast IPS 180Hz, chân đế xoay dọc Ergonomic.",
+    specs: [["Kích thước", "27 inch 180Hz", "Màn hình"], ["Độ phân giải", "2K QHD IPS", "Màn hình"]],
+    variants: [
+      ["MON-SS-G50D-27", 5690000, 18, { "Phiên bản": "27 inch 2K 180Hz", "Màu sắc": "Đen" }],
+    ],
+  },
+  {
+    name: "Màn hình MSI PRO MP251 24.5 inch FHD IPS 100Hz", brand: "MSI", categorySlug: "man-hinh",
+    description: "Màn hình văn phòng 24.5 inch IPS 100Hz chống chói bảo vệ mắt EyesErgo.",
+    specs: [["Kích thước", "24.5 inch 100Hz", "Màn hình"], ["Độ phân giải", "Full HD IPS", "Màn hình"]],
+    variants: [
+      ["MON-MSI-MP251", 2390000, 35, { "Phiên bản": "24.5 inch 100Hz", "Màu sắc": "Đen" }],
+    ],
+  },
+  {
+    name: "Màn hình Gaming Acer Nitro VG240Y M3 24 inch FHD IPS 180Hz", brand: "Acer", categorySlug: "man-hinh",
+    description: "Màn hình Gaming 24 inch tần số quét 180Hz, phản hồi 0.5ms cực mượt.",
+    specs: [["Kích thước", "24 inch 180Hz", "Màn hình"], ["Độ phân giải", "Full HD IPS 0.5ms", "Màn hình"]],
+    variants: [
+      ["MON-ACER-VG240Y", 2890000, 30, { "Phiên bản": "24 inch 180Hz", "Màu sắc": "Đen" }],
+    ],
+  },
+  {
+    name: "Màn hình Đồ họa ASUS ProArt PA278CV 27 inch 2K 75Hz USB-C", brand: "ASUS", categorySlug: "man-hinh",
+    description: "Màn hình chuẩn màu Calman Verified Delta E < 2, 100% sRGB & Rec.709.",
+    specs: [["Kích thước", "27 inch USB-C", "Màn hình"], ["Độ chuẩn màu", "Delta E < 2 100% sRGB", "Màn hình"]],
+    variants: [
+      ["MON-ASUS-PA278CV", 8990000, 14, { "Phiên bản": "27 inch 2K ProArt", "Màu sắc": "Đen Bạc" }],
+    ],
+  },
+  {
+    name: "Màn hình LG 24MR400-B 24 inch FHD IPS 100Hz", brand: "LG", categorySlug: "man-hinh",
+    description: "Màn hình 24 inch viền mỏng 3 cạnh, tấm nền IPS 100Hz sắc nét.",
+    specs: [["Kích thước", "24 inch 100Hz", "Màn hình"], ["Độ phân giải", "Full HD IPS", "Màn hình"]],
+    variants: [
+      ["MON-LG-24MR400", 2190000, 40, { "Phiên bản": "24 inch 100Hz", "Màu sắc": "Đen" }],
+    ],
+  },
+
+  // --- 13. Chuột ---
+  {
+    name: "Chuột Gaming Logitech G Pro X Superlight 2 Wireless", brand: "Logitech", categorySlug: "chuot",
+    description: "Chuột Esports siêu nhẹ 60g, cảm biến HERO 2 32.000 DPI, Polling Rate 4000Hz.",
+    specs: [["Trọng lượng", "60g", "Thiết kế"], ["DPI", "32.000 DPI", "Cấu hình"]],
+    variants: [
+      ["MOUSE-GPX2-BLK", 3590000, 35, { "Phiên bản": "Superlight 2 Wireless", "Màu sắc": "Đen" }],
+      ["MOUSE-GPX2-WHT", 3590000, 30, { "Phiên bản": "Superlight 2 Wireless", "Màu sắc": "Trắng" }],
+    ],
+  },
+  {
+    name: "Chuột Gaming Razer DeathAdder V3 Pro Wireless", brand: "Razer", categorySlug: "chuot",
+    description: "Chuột công thái học siêu nhẹ 63g chuyên FPS.",
+    specs: [["Cảm biến", "Focus Pro 30K", "Cấu hình"]],
+    variants: [
+      ["MOUSE-DAV3P-BLK", 3390000, 25, { "Phiên bản": "Wireless 30K DPI", "Màu sắc": "Đen" }],
+    ],
+  },
+  {
+    name: "Chuột Gaming Không Dây ASUS ROG Harpe Ace Aim Lab Edition", brand: "ASUS", categorySlug: "chuot",
+    description: "Chuột Esports siêu nhẹ 54g hợp tác cùng Aim Lab, cảm biến ROG AimPoint 36.000 DPI.",
+    specs: [["Trọng lượng", "54g", "Thiết kế"], ["Cảm biến", "36.000 DPI", "Cấu hình"]],
+    variants: [
+      ["MOUSE-ROG-HARPE-BLK", 2890000, 24, { "Phiên bản": "Aim Lab Edition", "Màu sắc": "Đen" }],
+      ["MOUSE-ROG-HARPE-WHT", 2990000, 18, { "Phiên bản": "Aim Lab Edition", "Màu sắc": "Trắng" }],
+    ],
+  },
+  {
+    name: "Logitech MX Master 3S", brand: "Logitech", categorySlug: "chuot",
+    description: "Chuột không dây cao cấp, cảm biến 8000 DPI, click êm.",
+    specs: [["Kết nối", "Bluetooth / Logi Bolt", "Kết nối"], ["DPI", "8000", "Cấu hình"]],
+    variants: [
+      ["MXM3S-GRA", 2490000, 60, { "Màu sắc": "Graphite" }],
+      ["MXM3S-PAL", 2490000, 40, { "Màu sắc": "Pale Gray" }],
+    ],
+  },
+
+  // --- 14. Bàn phím ---
+  {
+    name: "Bàn phím cơ không dây Akko MonsGeek M1W V3 Nhôm CNC", brand: "Akko", categorySlug: "ban-phim",
+    description: "Bàn phím cơ Custom khung nhôm CNC nguyên khối, 3 chế độ kết nối, mạch xuôi Hotswap.",
+    specs: [["Layout", "75% (82 phím)", "Thiết kế"], ["Kết nối", "Bluetooth / 2.4G / Type-C", "Kết nối"]],
+    variants: [
+      ["KB-M1WV3-SLV", 2590000, 28, { "Phiên bản": "Switch Piano Pro", "Màu sắc": "Bạc" }],
+      ["KB-M1WV3-BLK", 2590000, 25, { "Phiên bản": "Switch Piano Pro", "Màu sắc": "Đen" }],
+    ],
+  },
+  {
+    name: "Bàn phím cơ không dây Akko 3098B Plus World Tour Tokyo", brand: "Akko", categorySlug: "ban-phim",
+    description: "Bàn phím cơ 98 phím PBT Dye-Sub chủ đề Tokyo, Hotswap 5 pin, LED RGB.",
+    specs: [["Layout", "98 phím (96%)", "Thiết kế"], ["Switch", "Akko CS Jelly Pink", "Cấu hình"]],
+    variants: [
+      ["KB-3098B-TKY", 1990000, 32, { "Phiên bản": "Switch Jelly Pink", "Màu sắc": "Hồng Trắng" }],
+    ],
+  },
+  {
+    name: "Bàn phím cơ Akko 5075B Plus Dragon Ball Super Goku", brand: "Akko", categorySlug: "ban-phim",
+    description: "Bàn phím cơ 75% có núm xoay âm lượng, đệm Gasket Mount êm ái.",
+    specs: [["Layout", "75% + Núm xoay", "Thiết kế"], ["Kết nối", "3 Mode Không dây", "Kết nối"]],
+    variants: [
+      ["KB-5075B-GOKU", 2290000, 20, { "Phiên bản": "Switch Cream Yellow Pro", "Màu sắc": "Cam Goku" }],
+    ],
+  },
+  {
+    name: "Bàn phím cơ Gaming Corsair K70 RGB TKL Champion Series", brand: "Corsair", categorySlug: "ban-phim",
+    description: "Bàn phím cơ Esports TKL tần số phản hồi 8000Hz Axon, khung nhôm máy bay.",
+    specs: [["Layout", "TKL (87 phím)", "Thiết kế"], ["Polling Rate", "8000Hz Hyper-Polling", "Hiệu năng"]],
+    variants: [
+      ["KB-K70-TKL-BLK", 3490000, 18, { "Phiên bản": "Switch CORSAIR OPX", "Màu sắc": "Đen" }],
+    ],
+  },
+  {
+    name: "Bàn phím Apple Magic Keyboard 2024 Touch ID", brand: "Apple", categorySlug: "ban-phim",
+    description: "Bàn phím không dây chính hãng Apple tích hợp cảm biến vân tay Touch ID cho Mac.",
+    specs: [["Kết nối", "Bluetooth / USB-C", "Kết nối"], ["Bảo mật", "Touch ID", "Tính năng"]],
+    variants: [
+      ["KB-MAGIC-TID-SLV", 3690000, 22, { "Phiên bản": "Touch ID USB-C", "Màu sắc": "Bạc" }],
+      ["KB-MAGIC-TID-USBC-BLK", 3690000, 18, { "Phiên bản": "Touch ID USB-C", "Màu sắc": "Đen" }],
+      ["KB-MAGIC-TID-NUM-SLV", 4190000, 15, { "Phiên bản": "Touch ID Numeric", "Màu sắc": "Bạc" }],
+      ["KB-MAGIC-TID-BLK", 4190000, 15, { "Phiên bản": "Touch ID Numeric", "Màu sắc": "Đen" }],
+    ],
+  },
+  {
+    name: "Logitech MX Keys S", brand: "Logitech", categorySlug: "ban-phim",
+    description: "Bàn phím không dây có đèn nền thông minh.",
+    specs: [["Kết nối", "Bluetooth / Logi Bolt", "Kết nối"], ["Pin", "Đến 10 ngày", "Pin"]],
+    variants: [
+      ["MXKS-GRA", 2790000, 45, { "Màu sắc": "Graphite" }],
+    ],
+  },
+
+  // --- 15. Tai nghe ---
+  {
+    name: "Sony WH-1000XM5", brand: "Sony", categorySlug: "tai-nghe",
+    description: "Tai nghe chống ồn hàng đầu, pin 30 giờ.",
+    specs: [["Kết nối", "Bluetooth 5.2", "Kết nối"], ["Pin", "30 giờ", "Pin"]],
+    variants: [
+      ["WH1000XM5-BLK", 7990000, 35, { "Màu sắc": "Black" }],
+      ["WH1000XM5-SLV", 7990000, 28, { "Màu sắc": "Silver" }],
+    ],
+  },
+  {
+    name: "AirPods Pro 2 USB-C", brand: "Apple", categorySlug: "tai-nghe",
+    description: "Chống ồn chủ động, âm thanh không gian.",
+    specs: [["Kết nối", "Bluetooth 5.3", "Kết nối"], ["Chip", "H2", "Cấu hình"]],
+    variants: [
+      ["APP2-USBC-WHT", 5990000, 50, { "Phiên bản": "USB-C MagSafe", "Màu sắc": "White" }],
+    ],
+  },
+  {
+    name: "Tai nghe Gaming Razer BlackShark V2 Pro Wireless", brand: "Razer", categorySlug: "tai-nghe",
+    description: "Tai nghe Esports không dây driver TriForce Titanium 50mm, pin 70 giờ.",
+    specs: [["Kết nối", "HyperSpeed 2.4G / Bluetooth", "Kết nối"], ["Pin", "70 giờ", "Pin"]],
+    variants: [
+      ["HS-RAZER-BSV2P-BLK", 4290000, 20, { "Phiên bản": "Wireless 2023", "Màu sắc": "Đen" }],
+      ["HS-RAZER-BSV2P-WHT", 4290000, 15, { "Phiên bản": "Wireless 2023", "Màu sắc": "Trắng" }],
+    ],
+  },
+  {
+    name: "Tai nghe Gaming Logitech G Pro X 2 Lightspeed", brand: "Logitech", categorySlug: "tai-nghe",
+    description: "Tai nghe Gaming màng loa Graphene 50mm âm thanh vòm DTS:X 2.0.",
+    specs: [["Kết nối", "Lightspeed / Bluetooth / 3.5mm", "Kết nối"], ["Driver", "50mm Graphene", "Cấu hình"]],
+    variants: [
+      ["HS-LOGI-GPX2-BLK", 5190000, 18, { "Phiên bản": "Lightspeed Wireless", "Màu sắc": "Đen" }],
     ],
   },
 ];
@@ -580,9 +630,25 @@ async function main() {
   const brandMap = await ensureByName("brand", await api("GET", "/brands"), "name", brands,
     (b) => api("POST", "/brands", b));
 
-  console.log("Categories");
-  const categoryMap = await ensureByName("category", await api("GET", "/categories"), "name", categories,
-    (c) => api("POST", "/categories", c));
+  console.log("Categories (15 danh mục chuẩn)");
+  const existingCats = await api("GET", "/categories");
+  const categoryBySlug = new Map(existingCats.map((c) => [c.slug, c]));
+  for (const c of categories) {
+    const existing = categoryBySlug.get(c.slug);
+    if (!existing) {
+      const created = await api("POST", "/categories", c);
+      categoryBySlug.set(c.slug, created);
+      console.log(`  + category: ${c.name} (${c.slug})`);
+    } else if (existing.name !== c.name) {
+      try {
+        const updated = await api("PUT", `/categories/${existing.id}`, c);
+        categoryBySlug.set(c.slug, updated);
+        console.log(`  ~ category renamed: ${existing.name} -> ${c.name}`);
+      } catch (e) {
+        console.log(`  ! skip rename category ${existing.slug}: ${e.message}`);
+      }
+    }
+  }
 
   console.log("Suppliers");
   await ensureByName("supplier", await api("GET", "/suppliers"), "name", suppliers,
@@ -592,22 +658,37 @@ async function main() {
   await ensureByName("tier", await api("GET", "/tiers"), "tierName", tiers,
     (t) => api("POST", "/tiers", t));
 
-  console.log("Products & Variants");
-  const filterPage = await api("GET", "/products/filter-price?page=0&size=200");
-  const existingProducts = filterPage?.content || [];
-  const productMap = new Map(existingProducts.map((p) => [p.name, p]));
+  console.log("Cleanup off-scope products (Điện thoại / Máy tính bảng)");
+  const allExistingAdmin = await api("GET", "/products/admin");
+  const productMap = new Map(allExistingAdmin.map((p) => [p.name, p]));
   const variantIdBySku = new Map();
-  existingProducts.forEach((p) => (p.variants || []).forEach((v) => variantIdBySku.set(v.sku, v.id)));
+  allExistingAdmin.forEach((p) => (p.variants || []).forEach((v) => variantIdBySku.set(v.sku, v.id)));
 
+  for (const p of allExistingAdmin) {
+    const slug = (p.category?.slug || "").toLowerCase();
+    if (["dien-thoai", "may-tinh-bang"].includes(slug) && p.status !== "INACTIVE") {
+      try {
+        await api("DELETE", `/products/${p.id}`);
+        console.log(`  - deactivated off-scope product: ${p.name} (${slug})`);
+      } catch (e) {
+        console.log(`  ! could not deactivate ${p.name}: ${e.message}`);
+      }
+    }
+  }
+
+  console.log("Products & Variants");
   for (const p of products) {
+    const targetCategory = categoryBySlug.get(p.categorySlug);
+    const targetBrand = brandMap.get(p.brand);
     let currentProduct = productMap.get(p.name);
+
     if (!currentProduct) {
       currentProduct = await api("POST", "/products", {
         name: p.name,
         description: p.description,
         status: "ACTIVE",
-        categoryId: categoryMap.get(p.category).id,
-        brandId: brandMap.get(p.brand).id,
+        categoryId: targetCategory.id,
+        brandId: targetBrand.id,
       });
       productMap.set(p.name, currentProduct);
 
@@ -617,6 +698,19 @@ async function main() {
         specifications: p.specs.map(([name, value, groupName]) => ({ name, value, groupName })),
       });
       console.log(`  + product: ${p.name}`);
+    } else if (
+      currentProduct.category?.id !== targetCategory.id ||
+      currentProduct.status !== "ACTIVE"
+    ) {
+      currentProduct = await api("PUT", `/products/${currentProduct.id}`, {
+        name: p.name,
+        description: p.description,
+        status: "ACTIVE",
+        categoryId: targetCategory.id,
+        brandId: targetBrand.id,
+      });
+      productMap.set(p.name, currentProduct);
+      console.log(`  ~ synced product category/status: ${p.name} -> ${p.categorySlug}`);
     }
 
     for (const [sku, price, stock, attrs] of p.variants) {
@@ -651,14 +745,14 @@ async function main() {
       ],
     },
     {
-      name: "Ưu đãi Laptop & Điện thoại",
-      description: "Giảm giá các dòng máy bán chạy",
+      name: "Ưu đãi Laptop & Linh kiện PC",
+      description: "Giảm giá các dòng Laptop và linh kiện Build PC bán chạy",
       startDate: isoDate(-1),
       endDate: isoDate(30),
       items: [
         ["MBA13-M3-8-256-MID", "FIXED", 2000000],
-        ["S24U-256-GRY", "PERCENTAGE", 8],
-        ["X14TP-12-256-BLK", "PERCENTAGE", 12],
+        ["VGA-TUF-4070S-12G", "PERCENTAGE", 8],
+        ["CPU-I7-14700K", "PERCENTAGE", 10],
       ],
     },
   ];
