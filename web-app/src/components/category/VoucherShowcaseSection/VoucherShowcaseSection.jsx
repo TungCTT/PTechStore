@@ -3,9 +3,9 @@ import { useLocation, useNavigate } from "react-router-dom";
 import useAuth from "../../../hooks/useAuth";
 import useNotification from "../../../hooks/useNotification";
 import {
-  collectVoucherCode,
+  collectVoucher,
   getAvailableVouchers,
-  getCollectedVoucherCodes,
+  getMyVouchers,
 } from "../../../services/voucherService";
 import { formatVND } from "../categoryData";
 import "./VoucherShowcaseSection.css";
@@ -61,10 +61,29 @@ export default function VoucherShowcaseSection({ onNotify }) {
   const [loading, setLoading] = useState(true);
   const [allModalOpen, setAllModalOpen] = useState(false);
   const [collectedCodes, setCollectedCodes] = useState([]);
+  const [collectingCode, setCollectingCode] = useState("");
   const [ruleVoucher, setRuleVoucher] = useState(null);
 
   useEffect(() => {
-    setCollectedCodes(getCollectedVoucherCodes(user?.id));
+    if (!user?.id) {
+      setCollectedCodes([]);
+      return;
+    }
+    let active = true;
+    getMyVouchers()
+      .then((list) => {
+        if (!active) return;
+        const codes = (Array.isArray(list) ? list : []).map((v) =>
+          String(v.code || "").trim().toUpperCase()
+        );
+        setCollectedCodes(codes);
+      })
+      .catch(() => {
+        if (active) setCollectedCodes([]);
+      });
+    return () => {
+      active = false;
+    };
   }, [user?.id]);
 
   useEffect(() => {
@@ -103,7 +122,7 @@ export default function VoucherShowcaseSection({ onNotify }) {
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [allModalOpen, ruleVoucher]);
 
-  const handleCollect = (voucher) => {
+  const handleCollect = async (voucher) => {
     if (!user?.id) {
       showError("Vui lòng đăng nhập để thu thập mã giảm giá!");
       navigate("/login", { state: { from: location } });
@@ -111,13 +130,22 @@ export default function VoucherShowcaseSection({ onNotify }) {
     }
 
     const code = String(voucher.code || "").trim().toUpperCase();
-    const updated = collectVoucherCode(user.id, code);
-    setCollectedCodes(updated);
-    const msg = `Đã thu thập mã "${code}" vào kho voucher của bạn!`;
-    if (onNotify) {
-      onNotify(msg);
-    } else {
-      showSuccess(msg);
+    if (collectingCode === code) return;
+
+    setCollectingCode(code);
+    try {
+      await collectVoucher(code);
+      setCollectedCodes((prev) => (prev.includes(code) ? prev : [code, ...prev]));
+      const msg = `Đã thu thập mã "${code}" vào kho voucher của bạn!`;
+      if (onNotify) {
+        onNotify(msg);
+      } else {
+        showSuccess(msg);
+      }
+    } catch (err) {
+      showError(err?.message || "Không thể thu thập mã giảm giá này.");
+    } finally {
+      setCollectingCode("");
     }
   };
 
@@ -152,10 +180,14 @@ export default function VoucherShowcaseSection({ onNotify }) {
           <button
             type="button"
             className={`cat-voucher-btn ${isCollected ? "is-collected" : ""}`}
-            disabled={isCollected}
+            disabled={isCollected || collectingCode === codeUpper}
             onClick={() => handleCollect(v)}
           >
-            {isCollected ? "Đã lưu ✓" : "Thu thập"}
+            {isCollected
+              ? "Đã lưu ✓"
+              : collectingCode === codeUpper
+                ? "Đang lưu..."
+                : "Thu thập"}
           </button>
           <button
             type="button"
