@@ -1,10 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { formatVND } from "../../category/categoryData";
-import useAuth from "../../../hooks/useAuth";
 import { getToken } from "../../../services/localStorageService";
 import {
-  getAvailableVouchers,
-  getCollectedVoucherCodes,
+  getMyVouchers,
   previewVoucherDiscount,
 } from "../../../services/voucherService";
 import "./VoucherModal.css";
@@ -34,10 +32,8 @@ export default function VoucherModal({
   onClose,
   onConfirm,
 }) {
-  const { user } = useAuth();
   const [codeInput, setCodeInput] = useState("");
   const [vouchers, setVouchers] = useState([]);
-  const [collectedCodes, setCollectedCodes] = useState([]);
   const [loadingList, setLoadingList] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -49,7 +45,6 @@ export default function VoucherModal({
     setCodeInput(appliedVoucher?.code || "");
     setDraftApplied(appliedVoucher || null);
     setErrorMsg("");
-    setCollectedCodes(getCollectedVoucherCodes(user?.id));
 
     if (!getToken()) {
       setVouchers([]);
@@ -58,17 +53,10 @@ export default function VoucherModal({
 
     let active = true;
     setLoadingList(true);
-    getAvailableVouchers()
+    getMyVouchers()
       .then((list) => {
         if (active) {
-          const safeList = Array.isArray(list) ? list : [];
-          const collectedSet = new Set(getCollectedVoucherCodes(user?.id));
-          safeList.sort((a, b) => {
-            const aCol = collectedSet.has(String(a.code || "").toUpperCase()) ? 1 : 0;
-            const bCol = collectedSet.has(String(b.code || "").toUpperCase()) ? 1 : 0;
-            return bCol - aCol;
-          });
-          setVouchers(safeList);
+          setVouchers(Array.isArray(list) ? list : []);
         }
       })
       .catch(() => {
@@ -85,7 +73,7 @@ export default function VoucherModal({
     return () => {
       active = false;
     };
-  }, [open, appliedVoucher, user?.id]);
+  }, [open, appliedVoucher]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -239,7 +227,9 @@ export default function VoucherModal({
           {loadingList ? (
             <p className="voucher-modal__empty">Đang tải mã khuyến mãi...</p>
           ) : vouchers.length === 0 ? (
-            <p className="voucher-modal__empty">Bạn chưa có mã khuyến mãi nào.</p>
+            <p className="voucher-modal__empty">
+              Bạn chưa thu thập mã khuyến mãi nào. Hãy thu thập mã tại trang danh mục sản phẩm hoặc nhập mã trực tiếp ở ô phía trên.
+            </p>
           ) : (
             <div className="voucher-modal__list">
               {vouchers.map((voucher) => {
@@ -261,23 +251,6 @@ export default function VoucherModal({
                     <div className="voucher-card__main">
                       <div className="voucher-card__top">
                         <span className="voucher-card__code">{voucher.code}</span>
-                        {collectedCodes.includes(
-                          String(voucher.code || "").toUpperCase()
-                        ) && (
-                          <span
-                            style={{
-                              fontSize: "10.5px",
-                              fontWeight: 700,
-                              padding: "2px 7px",
-                              borderRadius: "999px",
-                              background: "#ecfdf5",
-                              color: "#059669",
-                              border: "1px solid #a7f3d0",
-                            }}
-                          >
-                            Đã thu thập
-                          </span>
-                        )}
                         <span className="voucher-card__benefit">
                           {formatVoucherBenefit(voucher)}
                         </span>
