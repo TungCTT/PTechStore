@@ -14,6 +14,7 @@ import Cart from "../pages/Cart/Cart";
 import Checkout from "../pages/Checkout/Checkout";
 import OrderResult from "../pages/OrderResult/OrderResult";
 import BuildPc from "../pages/BuildPc/BuildPc";
+import Search from "../pages/Search/Search";
 
 const AppRoutes = () => {
   return (
@@ -28,6 +29,7 @@ const AppRoutes = () => {
 
         <Route element={<MainLayout />}>
           <Route path="/" element={<Home />} />
+          <Route path="/search" element={<Search />} />
           <Route path="/category" element={<Category />} />
           <Route path="/category/:categorySlug" element={<Category />} />
           <Route path="/category/:categorySlug/:brandSlug" element={<CategoryBrand />} />

@@ -1,9 +1,11 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import Dropdown from "../../components/common/Dropdown/Dropdown";
 import MegaMenu, { MegaMenuFlyout } from "../../components/home/MegaMenu/MegaMenu";
+import { formatVND, resolveProductImage } from "../../components/category/categoryData";
 import useClickOutside from "../../hooks/useClickOutside";
 import { useAppSelector } from "../../redux/hooks";
+import { esSuggestProducts } from "../../services/productService";
 import {
   CallIcon,
   CartIcon,
@@ -63,79 +65,70 @@ export default function Header() {
   const [province, setProvince] = useState("Hồ Chí Minh");
   const [megaOpen, setMegaOpen] = useState(false);
   const [activeMegaItem, setActiveMegaItem] = useState("laptop");
+  const [suggestions, setSuggestions] = useState([]);
+  const [suggestLoading, setSuggestLoading] = useState(false);
+  const [suggestOpen, setSuggestOpen] = useState(false);
   const megaRef = useRef(null);
+  const searchWrapRef = useRef(null);
   const totalCartItems = useAppSelector((state) => state.cart?.totalItems || 0);
 
   useClickOutside(megaRef, () => setMegaOpen(false));
+  useClickOutside(searchWrapRef, () => setSuggestOpen(false));
+
+  useEffect(() => {
+    const q = keyword.trim();
+    if (!q) {
+      setSuggestions([]);
+      setSuggestLoading(false);
+      return;
+    }
+
+    let cancelled = false;
+    setSuggestLoading(true);
+    const timer = setTimeout(async () => {
+      try {
+        const list = await esSuggestProducts(q, 6);
+        if (!cancelled) {
+          setSuggestions(Array.isArray(list) ? list : []);
+        }
+      } catch {
+        if (!cancelled) {
+          setSuggestions([]);
+        }
+      } finally {
+        if (!cancelled) {
+          setSuggestLoading(false);
+        }
+      }
+    }, 250);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [keyword]);
 
   const handleSearch = (event) => {
     event.preventDefault();
     const q = keyword.trim();
-    const lower = q.toLowerCase();
+    setSuggestOpen(false);
 
     if (!q) {
-      navigate("/category/laptop");
+      navigate("/search");
       return;
     }
 
-    if (lower.includes("build")) {
+    if (q.toLowerCase() === "build pc") {
       navigate("/build-pc");
       return;
     }
-    if (lower.includes("cpu") || lower.includes("intel") || lower.includes("ryzen")) {
-      navigate(`/category/cpu?keyword=${encodeURIComponent(q)}`);
-      return;
-    }
-    if (lower.includes("main")) {
-      navigate(`/category/main?keyword=${encodeURIComponent(q)}`);
-      return;
-    }
-    if (lower.includes("vga") || lower.includes("rtx") || lower.includes("card")) {
-      navigate(`/category/vga?keyword=${encodeURIComponent(q)}`);
-      return;
-    }
-    if (lower.includes("ram")) {
-      navigate(`/category/ram?keyword=${encodeURIComponent(q)}`);
-      return;
-    }
-    if (lower.includes("hdd")) {
-      navigate(`/category/o-cung-hdd?keyword=${encodeURIComponent(q)}`);
-      return;
-    }
-    if (lower.includes("ssd") || lower.includes("ổ cứng")) {
-      navigate(`/category/o-cung-ssd?keyword=${encodeURIComponent(q)}`);
-      return;
-    }
-    if (lower.includes("case")) {
-      navigate(`/category/case?keyword=${encodeURIComponent(q)}`);
-      return;
-    }
-    if (lower.includes("nguồn") || lower.includes("psu")) {
-      navigate(`/category/nguon?keyword=${encodeURIComponent(q)}`);
-      return;
-    }
-    if (lower.includes("tản nhiệt")) {
-      navigate(`/category/tan-nhiet-cpu?keyword=${encodeURIComponent(q)}`);
-      return;
-    }
-    if (lower.includes("màn hình") || lower.includes("monitor")) {
-      navigate(`/category/man-hinh?keyword=${encodeURIComponent(q)}`);
-      return;
-    }
-    if (lower.includes("chuột") || lower.includes("mouse")) {
-      navigate(`/category/chuot?keyword=${encodeURIComponent(q)}`);
-      return;
-    }
-    if (lower.includes("bàn phím") || lower.includes("keyboard")) {
-      navigate(`/category/ban-phim?keyword=${encodeURIComponent(q)}`);
-      return;
-    }
-    if (lower.includes("tai nghe")) {
-      navigate(`/category/tai-nghe?keyword=${encodeURIComponent(q)}`);
-      return;
-    }
 
-    navigate(`/category/laptop?keyword=${encodeURIComponent(q)}`);
+    navigate(`/search?keyword=${encodeURIComponent(q)}`);
+  };
+
+  const handleSelectSuggestion = (productId) => {
+    setSuggestOpen(false);
+    navigate(`/products/${productId}`);
   };
 
   return (
@@ -269,16 +262,104 @@ export default function Header() {
             </div>
           </Dropdown>
 
-          <form className="header__search" onSubmit={handleSearch} role="search">
-            <SearchIcon size={18} className="header__search-icon" />
-            <input
-              type="text"
-              value={keyword}
-              onChange={(event) => setKeyword(event.target.value)}
-              placeholder="Tìm kiếm Laptop, CPU, RTX, Bàn phím cơ, Chuột Gaming..."
-              aria-label="Tìm kiếm sản phẩm"
-            />
-          </form>
+          <div className="header__search-wrap" ref={searchWrapRef}>
+            <form className="header__search" onSubmit={handleSearch} role="search">
+              <SearchIcon size={18} className="header__search-icon" />
+              <input
+                type="text"
+                value={keyword}
+                onChange={(event) => {
+                  setKeyword(event.target.value);
+                  setSuggestOpen(true);
+                }}
+                onFocus={() => {
+                  if (keyword.trim()) setSuggestOpen(true);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") setSuggestOpen(false);
+                }}
+                placeholder="Tìm kiếm Laptop, CPU, RTX, Bàn phím cơ, Chuột Gaming..."
+                aria-label="Tìm kiếm sản phẩm"
+                autoComplete="off"
+              />
+              {keyword && (
+                <button
+                  type="button"
+                  className="header__search-clear"
+                  aria-label="Xóa từ khóa"
+                  onClick={() => {
+                    setKeyword("");
+                    setSuggestions([]);
+                    setSuggestOpen(false);
+                  }}
+                >
+                  ✕
+                </button>
+              )}
+            </form>
+
+            {suggestOpen && keyword.trim().length > 0 && (
+              <div className="header__search-dropdown" role="listbox">
+                <div className="header__search-dropdown-head">
+                  <span>
+                    {suggestLoading ? "Đang tìm gợi ý..." : "Sản phẩm gợi ý"}
+                  </span>
+                </div>
+
+                {!suggestLoading && suggestions.length === 0 ? (
+                  <div className="header__search-empty">
+                    Không tìm thấy sản phẩm phù hợp cho &ldquo;{keyword.trim()}&rdquo;
+                  </div>
+                ) : (
+                  <div className="header__search-list">
+                    {suggestions.map((item, idx) => {
+                      const imgUrl = resolveProductImage(
+                        {
+                          name: item.name,
+                          category: { slug: item.categorySlug },
+                          images: item.thumbnailUrl ? [{ url: item.thumbnailUrl }] : [],
+                        },
+                        idx
+                      );
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          className="header__search-item"
+                          onClick={() => handleSelectSuggestion(item.id)}
+                        >
+                          <img
+                            src={imgUrl}
+                            alt={item.name}
+                            className="header__search-thumb"
+                          />
+                          <div className="header__search-info">
+                            <div className="header__search-name">{item.name}</div>
+                            <div className="header__search-meta">
+                              {item.brandName && <span>{item.brandName}</span>}
+                              {item.brandName && item.categoryName && <span>•</span>}
+                              {item.categoryName && <span>{item.categoryName}</span>}
+                            </div>
+                            <div className="header__search-price">
+                              {formatVND(item.minPrice)}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  className="header__search-view-all"
+                  onClick={handleSearch}
+                >
+                  Xem tất cả kết quả cho &ldquo;{keyword.trim()}&rdquo; →
+                </button>
+              </div>
+            )}
+          </div>
 
           <div className="header__actions">
             <Link to="/cart" className="header__btn header__btn--cart">

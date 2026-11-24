@@ -1,10 +1,14 @@
 package com.ptechstore.backend_service.controller;
 
+import com.ptechstore.backend_service.common.annotation.RateLimit;
+import com.ptechstore.backend_service.common.type.RateLimitType;
+import com.ptechstore.backend_service.document.ProductDocument;
 import com.ptechstore.backend_service.dto.custom.ApiResponse;
 import com.ptechstore.backend_service.dto.request.ProductCreationRequest;
 import com.ptechstore.backend_service.dto.request.ProductUpdateRequest;
 import com.ptechstore.backend_service.dto.response.ProductResponse;
 import com.ptechstore.backend_service.service.product.IProductService;
+import com.ptechstore.backend_service.service.product.ProductSearchService;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +28,7 @@ import java.util.List;
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class ProductController {
     IProductService productService;
+    ProductSearchService productSearchService;
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
@@ -57,6 +62,7 @@ public class ProductController {
     }
 
     @GetMapping("/search")
+    @RateLimit(requests = 60, duration = 60, type = RateLimitType.IP)
     ApiResponse<Page<ProductResponse>> search(
             @RequestParam(required = false) String keyword,
             @RequestParam(required = false) String categoryId,
@@ -64,6 +70,39 @@ public class ProductController {
             @PageableDefault(size = 20) Pageable pageable) {
         return ApiResponse.<Page<ProductResponse>>builder()
                 .result(productService.search(keyword, categoryId, brandId, pageable))
+                .build();
+    }
+
+    @GetMapping("/es/search")
+    @RateLimit(requests = 60, duration = 60, type = RateLimitType.IP)
+    ApiResponse<Page<ProductDocument>> esSearch(
+            @RequestParam(required = false) String keyword,
+            @RequestParam(required = false) String categoryId,
+            @RequestParam(required = false) String brandId,
+            @RequestParam(required = false) BigDecimal minPrice,
+            @RequestParam(required = false) BigDecimal maxPrice,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "20") int size) {
+        return ApiResponse.<Page<ProductDocument>>builder()
+                .result(productSearchService.search(keyword, categoryId, brandId, minPrice, maxPrice, page, size))
+                .build();
+    }
+
+    @GetMapping("/es/suggest")
+    @RateLimit(requests = 60, duration = 60, type = RateLimitType.IP)
+    ApiResponse<List<ProductDocument>> esSuggest(
+            @RequestParam String keyword,
+            @RequestParam(defaultValue = "6") int limit) {
+        return ApiResponse.<List<ProductDocument>>builder()
+                .result(productSearchService.suggest(keyword, limit))
+                .build();
+    }
+
+    @PostMapping("/es/reindex")
+    @PreAuthorize("hasRole('ADMIN')")
+    ApiResponse<Long> esReindex() {
+        return ApiResponse.<Long>builder()
+                .result(productSearchService.reindexAll())
                 .build();
     }
 
