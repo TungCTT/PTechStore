@@ -41,7 +41,8 @@ public class SecurityConfig {
             "/product-images/**",
             "/product-specifications/**",
             "/variant-attributes/**",
-            "/promotions/active"
+            "/promotions/active",
+            "/vouchers/available"
     };
 
     @Autowired

@@ -5,8 +5,100 @@
 .cat-chips-row {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
   margin-bottom: 10px;
+}
+
+.cat-chip-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+.cat-chip-badge {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #d70018;
+  color: #ffffff;
+  font-size: 11px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cat-filter-reset-btn {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px dashed #fca5a5;
+  background: #fef2f2;
+  color: #dc2626;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cat-filter-reset-btn:hover {
+  background: #fee2e2;
+  border-color: #d70018;
+}
+
+.cat-filter-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  left: 0;
+  z-index: 80;
+  min-width: 280px;
+  padding: 12px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14);
+}
+
+.cat-filter-popover--brand {
+  min-width: 300px;
+  max-width: 380px;
+}
+
+.cat-filter-popover__title {
+  margin-bottom: 10px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.cat-filter-popover__grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cat-popover-option {
+  padding: 7px 12px;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #1e293b;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cat-popover-option:hover {
+  border-color: #cbd5e1;
+  background: #f1f5f9;
+}
+
+.cat-popover-option.is-active {
+  border-color: #d70018;
+  background: #fef2f2;
+  color: #d70018;
 }
 
 .cat-filter-chip {
