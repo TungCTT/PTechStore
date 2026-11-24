@@ -7,8 +7,10 @@ import com.ptechstore.backend_service.dto.response.VoucherResponse;
 import com.ptechstore.backend_service.exception.AppException;
 import com.ptechstore.backend_service.exception.ErrorCode;
 import com.ptechstore.backend_service.model.User;
+import com.ptechstore.backend_service.model.UserVoucher;
 import com.ptechstore.backend_service.model.Voucher;
 import com.ptechstore.backend_service.repository.UserRepository;
+import com.ptechstore.backend_service.repository.UserVoucherRepository;
 import com.ptechstore.backend_service.repository.VoucherRepository;
 import com.ptechstore.backend_service.repository.VoucherUsageRepository;
 import lombok.AccessLevel;
@@ -16,10 +18,12 @@ import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Service
@@ -28,6 +32,7 @@ import java.util.List;
 public class VoucherService implements IVoucherService {
     VoucherRepository voucherRepository;
     VoucherUsageRepository voucherUsageRepository;
+    UserVoucherRepository userVoucherRepository;
     UserRepository userRepository;
 
     @Override
@@ -55,6 +60,48 @@ public class VoucherService implements IVoucherService {
     }
 
     @Override
+    @Transactional
+    public VoucherResponse collectVoucher(String code) {
+        User currentUser = getCurrentUser();
+        Voucher voucher = voucherRepository.findByCodeIgnoreCase(code.trim())
+                .orElseThrow(() -> new AppException(ErrorCode.VOUCHER_NOT_EXISTED));
+
+        if (Boolean.FALSE.equals(voucher.getIsActive()))
+            throw new AppException(ErrorCode.VOUCHER_INACTIVE);
+
+        LocalDate today = LocalDate.now();
+        if (voucher.getStartDate() != null && today.isBefore(voucher.getStartDate()))
+            throw new AppException(ErrorCode.VOUCHER_EXPIRED_OR_NOT_STARTED);
+        if (voucher.getEndDate() != null && today.isAfter(voucher.getEndDate()))
+            throw new AppException(ErrorCode.VOUCHER_EXPIRED_OR_NOT_STARTED);
+
+        long usedCount = voucherUsageRepository.countByVoucher_Id(voucher.getId());
+        if (voucher.getUsageLimit() != null && usedCount >= voucher.getUsageLimit())
+            throw new AppException(ErrorCode.VOUCHER_USAGE_LIMIT_EXCEEDED);
+
+        if (!userVoucherRepository.existsByUser_IdAndVoucher_Id(currentUser.getId(), voucher.getId())) {
+            userVoucherRepository.save(UserVoucher.builder()
+                    .user(currentUser)
+                    .voucher(voucher)
+                    .collectedAt(LocalDateTime.now())
+                    .build());
+        }
+
+        return toResponse(voucher);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<VoucherResponse> getMyVouchers() {
+        User currentUser = getCurrentUser();
+        return userVoucherRepository.findAllByUser_IdOrderByCollectedAtDesc(currentUser.getId())
+                .stream()
+                .map(uv -> toResponse(uv.getVoucher()))
+                .filter(VoucherResponse::isValid)
+                .toList();
+    }
+
+    @Override
     public VoucherResponse getById(String id) {
         return toResponse(findVoucher(id));
     }
@@ -76,11 +123,13 @@ public class VoucherService implements IVoucherService {
     }
 
     @Override
+    @Transactional
     public void delete(String id) {
         findVoucher(id);
         if (voucherUsageRepository.existsByVoucher_Id(id))
             throw new AppException(ErrorCode.VOUCHER_IN_USE);
 
+        userVoucherRepository.deleteAllByVoucher_Id(id);
         voucherRepository.deleteById(id);
     }
 
