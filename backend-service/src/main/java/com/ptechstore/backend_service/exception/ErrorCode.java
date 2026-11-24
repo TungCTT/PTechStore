@@ -60,7 +60,7 @@ public enum ErrorCode {
     OUT_OF_STOCK(1051, "Product variant is out of stock or insufficient quantity", HttpStatus.BAD_REQUEST),
     INVALID_ORDER_STATUS_TRANSITION(1052, "Invalid order status transition", HttpStatus.BAD_REQUEST),
     ORDER_CANNOT_BE_CANCELLED(1053, "Order can only be cancelled when in PENDING status", HttpStatus.BAD_REQUEST),
-    ORDER_CANNOT_BE_RETURNED(1067, "Order can only be returned when in DELIVERED status", HttpStatus.BAD_REQUEST),
+    ORDER_CANNOT_BE_RETURNED(1071, "Order can only be returned when in DELIVERED status", HttpStatus.BAD_REQUEST),
     PROMOTION_EXISTED(1054, "Promotion existed", HttpStatus.BAD_REQUEST),
     PROMOTION_NOT_EXISTED(1055, "Promotion not existed", HttpStatus.NOT_FOUND),
     PROMOTION_ITEMS_EMPTY(1056, "Promotion must contain at least one item", HttpStatus.BAD_REQUEST),
@@ -78,6 +78,14 @@ public enum ErrorCode {
     FILE_EMPTY(1068, "File must not be empty", HttpStatus.BAD_REQUEST),
     FILE_UPLOAD_FAILED(1069, "Failed to upload file to S3", HttpStatus.INTERNAL_SERVER_ERROR),
     FILE_NOT_EXISTED(1070, "File not existed", HttpStatus.NOT_FOUND),
+    REFUND_REQUEST_NOT_EXISTED(1072, "Refund request not existed", HttpStatus.NOT_FOUND),
+    REFUND_ORDER_NOT_ELIGIBLE(1073, "Only delivered and paid orders are eligible for refund", HttpStatus.BAD_REQUEST),
+    REFUND_WINDOW_EXPIRED(1074, "Refund request period has expired since delivery date", HttpStatus.BAD_REQUEST),
+    REFUND_REQUEST_ALREADY_EXISTS(1075, "An active refund request already exists for this order", HttpStatus.BAD_REQUEST),
+    REFUND_REASON_REQUIRED(1076, "Refund reason must not be blank", HttpStatus.BAD_REQUEST),
+    REFUND_DELIVERY_DATE_MISSING(1077, "Delivery date is not recorded for this order", HttpStatus.BAD_REQUEST),
+    INVALID_REFUND_STATUS_TRANSITION(1078, "Invalid refund status transition", HttpStatus.BAD_REQUEST),
+    REFUND_ORDER_ALREADY_REFUNDED(1079, "Order has already been refunded", HttpStatus.BAD_REQUEST),
     ;
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {

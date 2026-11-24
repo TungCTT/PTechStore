@@ -7,14 +7,23 @@ from google import genai
 from google.genai import types
 
 from app.config import get_settings
-from app.schemas.chat_schema import IntentType, RouterDecision
+from app.schemas.chat_schema import (
+    IntentType,
+    RefundAction,
+    RefundStep,
+    RefundTurnExtraction,
+    RouterDecision,
+)
 
 logger = logging.getLogger(__name__)
+
+_ORDER_CODE_RE = re.compile(r"\b(ORD-\d{8}-\d+)\b", re.IGNORECASE)
+_PHONE_RE = re.compile(r"(\+84[\d\s.\-]{8,12}|0[\d\s.\-]{8,12})")
 
 
 class GeminiClient:
     """
-    Wrapper quản lý 2 cấu hình LLM Google Gemini cho MVP v1 (Gợi ý sản phẩm):
+    Wrapper quản lý cấu hình LLM Google Gemini:
     - Router Model (`GEMINI_ROUTER_MODEL`, temperature=0.0, Structured JSON Output)
     - Generator Model (`GEMINI_GENERATOR_MODEL`, tổng hợp lời tư vấn sản phẩm)
     - Embedding Model (`gemini-embedding-001`, 768 chiều lưu vào pgvector)
@@ -95,6 +104,53 @@ class GeminiClient:
 
         return self._fallback_rule_router(user_message)
 
+    async def extract_refund_turn(
+        self,
+        user_message: str,
+        history: List[Dict[str, str]],
+        flow_state: Dict[str, Any],
+        extractor_system_prompt: str,
+    ) -> RefundTurnExtraction:
+        client = self._get_client()
+        if not client:
+            return self._fallback_refund_extractor(user_message, flow_state)
+
+        history_str = "\n".join(
+            [f"- {msg.get('role', 'user')}: {msg.get('content', '')}" for msg in history[-6:]]
+        )
+        safe_state = {
+            "step": flow_state.get("step"),
+            "order_code": flow_state.get("order_code"),
+            "candidate_orders": flow_state.get("candidate_orders", []),
+            "suggested_phone": (flow_state.get("eligibility_data") or {}).get("suggestedPhone"),
+            "reason": flow_state.get("reason"),
+            "contact_phone": flow_state.get("contact_phone"),
+            "phone_confirmed": flow_state.get("phone_confirmed"),
+        }
+        prompt = (
+            f"TRẠNG THÁI LUỒNG HIỆN TẠI:\n{json.dumps(safe_state, ensure_ascii=False, indent=2)}\n\n"
+            f"Lịch sử hội thoại gần đây:\n{history_str or '(Chưa có)'}\n\n"
+            f"Tin nhắn mới nhất của khách hàng: \"{user_message}\"\n"
+        )
+
+        try:
+            response = await client.aio.models.generate_content(
+                model=self.settings.GEMINI_ROUTER_MODEL,
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    system_instruction=extractor_system_prompt,
+                    temperature=0.0,
+                    response_mime_type="application/json",
+                    response_schema=RefundTurnExtraction,
+                ),
+            )
+            if response.text:
+                return RefundTurnExtraction.model_validate_json(response.text)
+        except Exception as exc:
+            logger.error("Gemini refund extractor failed, using fallback: %s", exc)
+
+        return self._fallback_refund_extractor(user_message, flow_state)
+
     async def generate_answer(
         self,
         system_prompt: str,
@@ -134,7 +190,31 @@ class GeminiClient:
         return self._fallback_template_generator(user_message, context_payload)
 
     def _fallback_rule_router(self, user_message: str) -> RouterDecision:
-        msg_lower = user_message.lower()
+        msg_lower = user_message.lower().strip()
+
+        status_keywords = [
+            "trạng thái hoàn", "tiến độ hoàn", "phiếu hoàn của tôi",
+            "kiểm tra phiếu hoàn", "đơn hoàn tiền của tôi", "xem yêu cầu hoàn",
+        ]
+        if any(kw in msg_lower for kw in status_keywords) or "ref-" in msg_lower:
+            return RouterDecision(intent=IntentType.REFUND_STATUS, semantic_query=user_message)
+
+        refund_keywords = [
+            "hoàn tiền", "refund", "trả hàng", "phiếu hoàn",
+            "tạo đơn hoàn", "yêu cầu hoàn", "đổi trả",
+        ]
+        order_match = _ORDER_CODE_RE.search(user_message)
+        if any(kw in msg_lower for kw in refund_keywords) or order_match:
+            order_code = order_match.group(1).upper() if order_match else None
+            reason_match = re.search(r"(?:vì|do|lý do)\s+(.+)", user_message, re.IGNORECASE)
+            refund_reason = reason_match.group(1).strip() if reason_match else None
+            return RouterDecision(
+                intent=IntentType.REFUND_REQUEST,
+                order_code=order_code,
+                refund_reason=refund_reason,
+                semantic_query=user_message,
+            )
+
         prod_keywords = [
             "laptop", "pc", "máy tính", "vga", "card", "rtx", "cpu", "ram", "ssd",
             "màn hình", "nguồn", "mainboard", "tư vấn", "gợi ý", "mua", "tầm giá",
@@ -169,6 +249,79 @@ class GeminiClient:
             )
 
         return RouterDecision(intent=IntentType.CHITCHAT, semantic_query=user_message)
+
+    def _fallback_refund_extractor(self, user_message: str, flow_state: Dict[str, Any]) -> RefundTurnExtraction:
+        msg = user_message.strip()
+        msg_lower = msg.lower()
+        step = flow_state.get("step", RefundStep.AWAIT_ORDER_CODE.value)
+
+        cancel_phrases = ["hủy", "thôi không", "không hoàn nữa", "bỏ qua", "dừng lại", "cancel"]
+        if any(p in msg_lower for p in cancel_phrases):
+            return RefundTurnExtraction(action=RefundAction.CANCEL)
+
+        switch_phrases = ["tư vấn mua", "gợi ý laptop", "mua laptop", "tìm vga", "tìm màn hình", "xem sản phẩm"]
+        if any(p in msg_lower for p in switch_phrases):
+            return RefundTurnExtraction(action=RefundAction.SWITCH_TOPIC)
+
+        order_match = _ORDER_CODE_RE.search(msg)
+        order_code = order_match.group(1).upper() if order_match else None
+
+        phone_match = _PHONE_RE.search(msg)
+        new_phone = re.sub(r"[\s.\-]", "", phone_match.group(1)) if phone_match else None
+
+        confirm_words = {"ok", "đồng ý", "xác nhận", "đúng rồi", "tạo đi", "gửi đi", "confirm", "chốt"}
+        use_suggested = None
+        if any(w in msg_lower for w in ["dùng số cũ", "số cũ", "giữ nguyên", "đúng số", "số trên", "dùng số đó"]):
+            use_suggested = True
+
+        if step == RefundStep.AWAIT_FINAL_CONFIRM.value:
+            if any(w in msg_lower for w in ["sửa", "đổi lại", "thay đổi"]):
+                cleaned_reason = None
+                if not new_phone and not order_code:
+                    cleaned_reason = re.sub(r"^(?:sửa|đổi lại|thay đổi)\s*(?:lý do)?\s*[:\-]?\s*", "", msg, flags=re.IGNORECASE).strip() or None
+                return RefundTurnExtraction(
+                    action=RefundAction.EDIT,
+                    order_code=order_code,
+                    new_phone=new_phone,
+                    reason=cleaned_reason,
+                )
+            if msg_lower in confirm_words or any(w in msg_lower for w in ["đồng ý", "xác nhận", "tạo phiếu", "gửi yêu cầu", "ok"]):
+                return RefundTurnExtraction(action=RefundAction.CONFIRM)
+
+        selected_idx = None
+        if step == RefundStep.AWAIT_ORDER_CODE.value and not order_code:
+            idx_match = re.fullmatch(r"(?:đơn\s*(?:số)?\s*)?(\d)", msg_lower)
+            if idx_match:
+                selected_idx = int(idx_match.group(1))
+            elif "đầu tiên" in msg_lower:
+                selected_idx = 1
+
+        reason = None
+        if step == RefundStep.AWAIT_REASON_AND_PHONE.value:
+            remaining = msg
+            if phone_match:
+                remaining = remaining.replace(phone_match.group(0), " ")
+            remaining = re.sub(
+                r"\b(dùng số cũ|số cũ|giữ nguyên|đúng số|số trên|dùng số đó|ok|đồng ý|xác nhận|sđt|số điện thoại|liên hệ)\b",
+                " ",
+                remaining,
+                flags=re.IGNORECASE,
+            )
+            remaining = re.sub(r"^[\s,.:;\-]+|[\s,.:;\-]+$", "", remaining)
+            if len(remaining) >= 4:
+                reason = remaining
+            elif flow_state.get("reason") and not new_phone and use_suggested is None:
+                if msg_lower in confirm_words:
+                    use_suggested = True
+
+        return RefundTurnExtraction(
+            action=RefundAction.CONTINUE,
+            order_code=order_code,
+            selected_order_index=selected_idx,
+            reason=reason,
+            new_phone=new_phone,
+            use_suggested_phone=use_suggested,
+        )
 
     def _fallback_template_generator(self, user_message: str, context_payload: str) -> str:
         return (

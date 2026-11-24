@@ -70,3 +70,6 @@ google:
 
 frontend:
   url: ${FRONTEND_URL:http://localhost:3000}
+
+refund:
+  window-days: ${REFUND_WINDOW_DAYS:7}

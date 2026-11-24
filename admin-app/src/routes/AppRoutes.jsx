@@ -8,6 +8,7 @@ import Products from "../pages/Products/Products";
 import CategoriesBrands from "../pages/CategoriesBrands/CategoriesBrands";
 import StockEntry from "../pages/StockEntry/StockEntry";
 import Orders from "../pages/Orders/Orders";
+import RefundRequests from "../pages/RefundRequests/RefundRequests";
 
 function AppRoutes() {
   return (
@@ -27,6 +28,7 @@ function AppRoutes() {
         <Route path="categories-brands" element={<CategoriesBrands />} />
         <Route path="stock-entries" element={<StockEntry />} />
         <Route path="orders" element={<Orders />} />
+        <Route path="refund-requests" element={<RefundRequests />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -5,6 +5,7 @@ import com.ptechstore.backend_service.common.type.PaymentMethod;
 import com.ptechstore.backend_service.common.type.PaymentStatus;
 import com.ptechstore.backend_service.common.type.PredefinedRole;
 import com.ptechstore.backend_service.common.type.ProductStatus;
+import com.ptechstore.backend_service.common.type.ShipmentStatus;
 import com.ptechstore.backend_service.dto.request.OrderCreationRequest;
 import com.ptechstore.backend_service.dto.request.OrderItemRequest;
 import com.ptechstore.backend_service.dto.request.OrderReturnRequest;
@@ -17,6 +18,7 @@ import com.ptechstore.backend_service.model.CartItem;
 import com.ptechstore.backend_service.model.Order;
 import com.ptechstore.backend_service.model.OrderItem;
 import com.ptechstore.backend_service.model.ProductVariant;
+import com.ptechstore.backend_service.model.Shipment;
 import com.ptechstore.backend_service.model.User;
 import com.ptechstore.backend_service.model.Voucher;
 import com.ptechstore.backend_service.model.VoucherUsage;
@@ -26,6 +28,7 @@ import com.ptechstore.backend_service.repository.OrderItemRepository;
 import com.ptechstore.backend_service.repository.OrderRepository;
 import com.ptechstore.backend_service.repository.ProductRepository;
 import com.ptechstore.backend_service.repository.ProductVariantRepository;
+import com.ptechstore.backend_service.repository.ShipmentRepository;
 import com.ptechstore.backend_service.repository.UserRepository;
 import com.ptechstore.backend_service.repository.UserTierRepository;
 import com.ptechstore.backend_service.repository.VoucherRepository;
@@ -51,6 +54,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.TreeMap;
 
@@ -58,10 +62,18 @@ import java.util.TreeMap;
 @RequiredArgsConstructor
 @FieldDefaults(level = AccessLevel.PRIVATE, makeFinal = true)
 public class OrderService implements IOrderService {
+    static final String CARRIER_STORE_PICKUP = "STORE_PICKUP";
+    static final String CARRIER_STANDARD_DELIVERY = "STANDARD_DELIVERY";
+    static final List<ShipmentStatus> DELIVERED_SHIPMENT_STATUSES = List.of(
+            ShipmentStatus.DELIVERED,
+            ShipmentStatus.RETURNED
+    );
+
     OrderRepository orderRepository;
     OrderItemRepository orderItemRepository;
     ProductVariantRepository productVariantRepository;
     ProductRepository productRepository;
+    ShipmentRepository shipmentRepository;
     UserRepository userRepository;
     UserTierRepository userTierRepository;
     CartRepository cartRepository;
@@ -244,7 +256,9 @@ public class OrderService implements IOrderService {
             order.setPaymentStatus(PaymentStatus.PAID);
         }
 
-        return toResponse(orderRepository.save(order), orderItems);
+        Order savedOrder = orderRepository.save(order);
+        syncShipmentOnStatusChange(savedOrder, targetStatus, request.getCarrier(), request.getTrackingCode());
+        return toResponse(savedOrder, orderItems);
     }
 
     @Override
@@ -264,7 +278,9 @@ public class OrderService implements IOrderService {
         releaseVoucherUsage(id);
 
         order.setStatus(OrderStatus.CANCELLED);
-        return toResponse(orderRepository.save(order), orderItems);
+        Order savedOrder = orderRepository.save(order);
+        syncShipmentOnStatusChange(savedOrder, OrderStatus.CANCELLED, null, null);
+        return toResponse(savedOrder, orderItems);
     }
 
     @Override
@@ -289,7 +305,9 @@ public class OrderService implements IOrderService {
         }
 
         order.setStatus(OrderStatus.RETURNED);
-        return toResponse(orderRepository.save(order), orderItems);
+        Order savedOrder = orderRepository.save(order);
+        syncShipmentOnStatusChange(savedOrder, OrderStatus.RETURNED, null, null);
+        return toResponse(savedOrder, orderItems);
     }
 
     private Order findOrder(String id) {
@@ -429,6 +447,97 @@ public class OrderService implements IOrderService {
                 .ifPresent(voucherUsageRepository::delete);
     }
 
+    private boolean isStorePickup(Order order) {
+        return order.getShippingAddress() != null
+                && order.getShippingAddress().trim().toLowerCase(Locale.ROOT).startsWith("nhận tại cửa hàng");
+    }
+
+    private String resolveCarrier(String requestedCarrier, String existingCarrier, Order order) {
+        if (StringUtils.hasText(requestedCarrier)) {
+            return requestedCarrier.trim();
+        }
+        if (StringUtils.hasText(existingCarrier)) {
+            return existingCarrier;
+        }
+        return isStorePickup(order) ? CARRIER_STORE_PICKUP : CARRIER_STANDARD_DELIVERY;
+    }
+
+    private Shipment initActiveShipment(Order order, Shipment latestShipment) {
+        if (latestShipment != null && latestShipment.getStatus() != ShipmentStatus.FAILED) {
+            return latestShipment;
+        }
+        Shipment shipment = new Shipment();
+        shipment.setOrder(order);
+        return shipment;
+    }
+
+    private void applyCarrierAndTracking(Shipment shipment, String carrier, String trackingCode, Order order) {
+        shipment.setCarrier(resolveCarrier(carrier, shipment.getCarrier(), order));
+        if (StringUtils.hasText(trackingCode)) {
+            shipment.setTrackingCode(trackingCode.trim());
+        }
+    }
+
+    private void syncShipmentOnStatusChange(Order order, OrderStatus targetStatus, String carrier, String trackingCode) {
+        Shipment latestShipment = shipmentRepository.findFirstByOrder_IdOrderByCreatedAtDesc(order.getId())
+                .orElse(null);
+
+        switch (targetStatus) {
+            case PROCESSING -> {
+                if (latestShipment == null || latestShipment.getStatus() == ShipmentStatus.FAILED) {
+                    Shipment shipment = initActiveShipment(order, latestShipment);
+                    shipment.setStatus(ShipmentStatus.PREPARING);
+                    applyCarrierAndTracking(shipment, carrier, trackingCode, order);
+                    shipmentRepository.save(shipment);
+                } else if (latestShipment.getStatus() == ShipmentStatus.PREPARING
+                        && (StringUtils.hasText(carrier) || StringUtils.hasText(trackingCode))) {
+                    applyCarrierAndTracking(latestShipment, carrier, trackingCode, order);
+                    shipmentRepository.save(latestShipment);
+                }
+            }
+            case SHIPPED -> {
+                Shipment shipment = initActiveShipment(order, latestShipment);
+                applyCarrierAndTracking(shipment, carrier, trackingCode, order);
+                shipment.setStatus(ShipmentStatus.SHIPPED);
+                if (shipment.getShippedAt() == null) {
+                    shipment.setShippedAt(LocalDateTime.now());
+                }
+                shipmentRepository.save(shipment);
+            }
+            case DELIVERED -> {
+                Shipment shipment = initActiveShipment(order, latestShipment);
+                applyCarrierAndTracking(shipment, carrier, trackingCode, order);
+                shipment.setStatus(ShipmentStatus.DELIVERED);
+                LocalDateTime now = LocalDateTime.now();
+                if (shipment.getShippedAt() == null) {
+                    shipment.setShippedAt(now);
+                }
+                // Preserve initial delivery timestamp if the order is updated again later (e.g., paymentStatus change)
+                if (shipment.getDeliveredAt() == null) {
+                    shipment.setDeliveredAt(now);
+                }
+                shipmentRepository.save(shipment);
+            }
+            case RETURNED -> {
+                if (latestShipment != null) {
+                    latestShipment.setStatus(ShipmentStatus.RETURNED);
+                    shipmentRepository.save(latestShipment);
+                }
+            }
+            case CANCELLED -> {
+                if (latestShipment != null
+                        && latestShipment.getStatus() != ShipmentStatus.DELIVERED
+                        && latestShipment.getStatus() != ShipmentStatus.RETURNED) {
+                    latestShipment.setStatus(ShipmentStatus.FAILED);
+                    shipmentRepository.save(latestShipment);
+                }
+            }
+            default -> {
+                // PENDING, CONFIRMED do not create or modify Shipment records
+            }
+        }
+    }
+
     private OrderResponse toResponse(Order order, List<OrderItem> items) {
         List<OrderItemResponse> itemResponses = items.stream()
                 .map(this::toItemResponse)
@@ -436,6 +545,15 @@ public class OrderService implements IOrderService {
 
         String voucherCode = voucherUsageRepository.findByOrder_Id(order.getId())
                 .map(vu -> vu.getVoucher().getCode())
+                .orElse(null);
+
+        LocalDateTime deliveredAt = shipmentRepository
+                .findFirstByOrder_IdAndStatusInAndDeliveredAtIsNotNullOrderByDeliveredAtDesc(
+                        order.getId(), DELIVERED_SHIPMENT_STATUSES)
+                .map(Shipment::getDeliveredAt)
+                .orElse(null);
+
+        Shipment latestShipment = shipmentRepository.findFirstByOrder_IdOrderByCreatedAtDesc(order.getId())
                 .orElse(null);
 
         return OrderResponse.builder()
@@ -446,6 +564,11 @@ public class OrderService implements IOrderService {
                 .status(order.getStatus())
                 .paymentMethod(order.getPaymentMethod())
                 .paymentStatus(order.getPaymentStatus())
+                .shipmentStatus(latestShipment != null ? latestShipment.getStatus() : null)
+                .carrier(latestShipment != null ? latestShipment.getCarrier() : null)
+                .trackingCode(latestShipment != null ? latestShipment.getTrackingCode() : null)
+                .shippedAt(latestShipment != null ? latestShipment.getShippedAt() : null)
+                .deliveredAt(deliveredAt)
                 .voucherCode(voucherCode)
                 .discountAmount(order.getDiscountAmount())
                 .shippingFee(order.getShippingFee())

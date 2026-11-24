@@ -2,6 +2,7 @@ import { createAsyncThunk, createSlice } from "@reduxjs/toolkit";
 import catalogService from "../../services/catalogService";
 import inventoryService from "../../services/inventoryService";
 import orderService from "../../services/orderService";
+import refundService from "../../services/refundService";
 import userService from "../../services/userService";
 import { loadCacheSnapshot, saveCacheSnapshot } from "../../services/localStorageService";
 
@@ -22,6 +23,7 @@ export const fetchAllAdminData = createAsyncThunk(
         orderService.getVouchers(),
         orderService.getPromotions(),
         userService.getUsers(),
+        refundService.getRefundRequests(),
       ]);
 
       const unwrap = (res, fallback = []) =>
@@ -55,6 +57,7 @@ export const fetchAllAdminData = createAsyncThunk(
         vouchers: unwrap(results[7]),
         promotions: unwrap(results[8]),
         users: unwrap(results[9]),
+        refundRequests: unwrap(results[10]),
         syncedAt: now,
         lastSyncedAt: now,
       };
@@ -89,6 +92,7 @@ const initialState = {
   vouchers: initialCache.data?.vouchers || [],
   promotions: initialCache.data?.promotions || [],
   users: initialCache.data?.users || [],
+  refundRequests: initialCache.data?.refundRequests || [],
   syncedAt: initialCache.data?.syncedAt || initialCache.updatedAt || null,
   lastSyncedAt: initialCache.data?.lastSyncedAt || initialCache.updatedAt || null,
   loading: false,
@@ -143,6 +147,9 @@ const adminDataSlice = createSlice({
     upsertOrder(state, action) {
       state.orders = upsertById(state.orders, action.payload);
     },
+    upsertRefundRequest(state, action) {
+      state.refundRequests = upsertById(state.refundRequests || [], action.payload);
+    },
     upsertVoucher(state, action) {
       state.vouchers = upsertById(state.vouchers, action.payload);
     },
@@ -191,6 +198,7 @@ export const {
   upsertStockEntry,
   removeStockEntryLocal,
   upsertOrder,
+  upsertRefundRequest,
   upsertVoucher,
   removeVoucherLocal,
   upsertPromotion,

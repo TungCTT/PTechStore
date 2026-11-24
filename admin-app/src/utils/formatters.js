@@ -100,6 +100,14 @@ export const PAYMENT_METHOD_LABELS = {
   OTHER: "Khác",
 };
 
+export const REFUND_STATUS_META = {
+  PENDING: { label: "Chờ duyệt", tone: "warning" },
+  APPROVED: { label: "Đã duyệt", tone: "info" },
+  REFUNDED: { label: "Đã hoàn tiền", tone: "success" },
+  REJECTED: { label: "Từ chối", tone: "danger" },
+  CANCELLED: { label: "Đã hủy", tone: "muted" },
+};
+
 export const getOrderStatusMeta = (status) =>
   ORDER_STATUS_META[status] || { label: status || "—", tone: "muted" };
 
@@ -108,5 +116,8 @@ export const getPaymentStatusMeta = (paymentStatus) =>
     label: paymentStatus || "—",
     tone: "muted",
   };
+
+export const getRefundStatusMeta = (status) =>
+  REFUND_STATUS_META[status] || { label: status || "—", tone: "muted" };
 
 export const shortId = (id) => (id ? String(id).slice(0, 8).toUpperCase() : "—");

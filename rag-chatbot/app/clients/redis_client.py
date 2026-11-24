@@ -7,10 +7,13 @@ from app.config import get_settings
 
 logger = logging.getLogger(__name__)
 
+_UNSET = object()
+
 
 class RedisSessionStore:
     """
-    Quản lý Lịch sử hội thoại (Conversation Memory) và danh sách sản phẩm vừa gợi ý trên Redis.
+    Quản lý Lịch sử hội thoại (Conversation Memory), danh sách sản phẩm vừa gợi ý
+    và trạng thái luồng hoàn tiền (refund_flow) trên Redis.
     Tự động fallback sang In-Memory Dictionary nếu Redis chưa bật.
     """
 
@@ -41,7 +44,11 @@ class RedisSessionStore:
             try:
                 raw = await self._get_redis().get(key)
                 if raw:
-                    return json.loads(raw)
+                    data = json.loads(raw)
+                    data.setdefault("messages", [])
+                    data.setdefault("recent_products", [])
+                    data.setdefault("refund_flow", None)
+                    return data
             except Exception as exc:
                 logger.warning("Redis read failed, using memory session: %s", exc)
 
@@ -50,6 +57,7 @@ class RedisSessionStore:
             {
                 "messages": [],
                 "recent_products": [],
+                "refund_flow": None,
             },
         )
 
@@ -59,6 +67,7 @@ class RedisSessionStore:
         user_message: str,
         bot_answer: str,
         recommended_products: Optional[List[Dict[str, Any]]] = None,
+        refund_flow: Any = _UNSET,
     ) -> None:
         session = await self.get_session(session_id)
         messages: List[Dict[str, str]] = session.get("messages", [])
@@ -70,6 +79,12 @@ class RedisSessionStore:
 
         if recommended_products:
             session["recent_products"] = recommended_products[:5]
+
+        if refund_flow is not _UNSET:
+            if refund_flow is None:
+                session["refund_flow"] = None
+            else:
+                session["refund_flow"] = refund_flow
 
         self._memory_sessions[session_id] = session
 
