@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import Dropdown from "../../components/common/Dropdown/Dropdown";
 import MegaMenu, { MegaMenuFlyout } from "../../components/home/MegaMenu/MegaMenu";
 import useClickOutside from "../../hooks/useClickOutside";
@@ -51,13 +51,14 @@ const UTILITY_PERKS = [
     icon: RefreshIcon,
     content: (
       <>
-        Thu cũ giá ngon - <strong>Lên đời</strong> tiết kiệm
+        Build PC theo yêu cầu - <strong>Miễn phí lắp ráp</strong>
       </>
     ),
   },
 ];
 
 export default function Header() {
+  const navigate = useNavigate();
   const [keyword, setKeyword] = useState("");
   const [province, setProvince] = useState("Hồ Chí Minh");
   const [megaOpen, setMegaOpen] = useState(false);
@@ -69,6 +70,72 @@ export default function Header() {
 
   const handleSearch = (event) => {
     event.preventDefault();
+    const q = keyword.trim();
+    const lower = q.toLowerCase();
+
+    if (!q) {
+      navigate("/category/laptop");
+      return;
+    }
+
+    if (lower.includes("build")) {
+      navigate("/build-pc");
+      return;
+    }
+    if (lower.includes("cpu") || lower.includes("intel") || lower.includes("ryzen")) {
+      navigate(`/category/cpu?keyword=${encodeURIComponent(q)}`);
+      return;
+    }
+    if (lower.includes("main")) {
+      navigate(`/category/main?keyword=${encodeURIComponent(q)}`);
+      return;
+    }
+    if (lower.includes("vga") || lower.includes("rtx") || lower.includes("card")) {
+      navigate(`/category/vga?keyword=${encodeURIComponent(q)}`);
+      return;
+    }
+    if (lower.includes("ram")) {
+      navigate(`/category/ram?keyword=${encodeURIComponent(q)}`);
+      return;
+    }
+    if (lower.includes("hdd")) {
+      navigate(`/category/o-cung-hdd?keyword=${encodeURIComponent(q)}`);
+      return;
+    }
+    if (lower.includes("ssd") || lower.includes("ổ cứng")) {
+      navigate(`/category/o-cung-ssd?keyword=${encodeURIComponent(q)}`);
+      return;
+    }
+    if (lower.includes("case")) {
+      navigate(`/category/case?keyword=${encodeURIComponent(q)}`);
+      return;
+    }
+    if (lower.includes("nguồn") || lower.includes("psu")) {
+      navigate(`/category/nguon?keyword=${encodeURIComponent(q)}`);
+      return;
+    }
+    if (lower.includes("tản nhiệt")) {
+      navigate(`/category/tan-nhiet-cpu?keyword=${encodeURIComponent(q)}`);
+      return;
+    }
+    if (lower.includes("màn hình") || lower.includes("monitor")) {
+      navigate(`/category/man-hinh?keyword=${encodeURIComponent(q)}`);
+      return;
+    }
+    if (lower.includes("chuột") || lower.includes("mouse")) {
+      navigate(`/category/chuot?keyword=${encodeURIComponent(q)}`);
+      return;
+    }
+    if (lower.includes("bàn phím") || lower.includes("keyboard")) {
+      navigate(`/category/ban-phim?keyword=${encodeURIComponent(q)}`);
+      return;
+    }
+    if (lower.includes("tai nghe")) {
+      navigate(`/category/tai-nghe?keyword=${encodeURIComponent(q)}`);
+      return;
+    }
+
+    navigate(`/category/laptop?keyword=${encodeURIComponent(q)}`);
   };
 
   return (
@@ -208,7 +275,7 @@ export default function Header() {
               type="text"
               value={keyword}
               onChange={(event) => setKeyword(event.target.value)}
-              placeholder="Bạn muốn mua gì hôm nay?"
+              placeholder="Tìm kiếm Laptop, CPU, RTX, Bàn phím cơ, Chuột Gaming..."
               aria-label="Tìm kiếm sản phẩm"
             />
           </form>

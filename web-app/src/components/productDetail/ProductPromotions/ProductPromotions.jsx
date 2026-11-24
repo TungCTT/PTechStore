@@ -29,8 +29,7 @@ export default function ProductPromotions({ paymentPromos = PAYMENT_PROMOS }) {
           <li>
             <span className="pdp-promo-num">1</span>
             <div>
-              Nhận Voucher 500K - mua ngay Robot hút bụi lau nhà, Tivi, Tủ lạnh, Máy giặt
-              (Voucher phát ngay về tin nhắn sau khi mua điện thoại, laptop){" "}
+              Nhận Voucher 500K khi Build PC trọn bộ hoặc mua kèm Màn hình, Gaming Gear tại PTechStore{" "}
               <a href="#promo1">Xem chi tiết</a>
             </div>
           </li>

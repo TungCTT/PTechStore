@@ -28,7 +28,7 @@ export default function CategoryBanners({ banners = PROMO_BANNERS }) {
               </div>
               <div className="cat-banner-deal-sep" />
               <div className="cat-banner-deal-item">
-                <span>S-Student | S-Teacher</span>
+                <span>P-Student | P-Teacher</span>
                 <strong>Giảm thêm đến {banner.studentAmount}</strong>
               </div>
             </div>

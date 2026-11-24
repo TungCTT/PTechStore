@@ -54,12 +54,16 @@ export default function CategoryProductGrid({
               )}
             </div>
 
-            <div className="cat-member-pill cat-member-pill--blue">
-              {item.smemberText}
-            </div>
-            <div className="cat-member-pill cat-member-pill--purple">
-              {item.studentText}
-            </div>
+            {false && (
+              <>
+                <div className="cat-member-pill cat-member-pill--blue">
+                  {item.smemberText}
+                </div>
+                <div className="cat-member-pill cat-member-pill--purple">
+                  {item.studentText}
+                </div>
+              </>
+            )}
 
             <div className="cat-prod-promo-box">{item.promoNote}</div>
 
