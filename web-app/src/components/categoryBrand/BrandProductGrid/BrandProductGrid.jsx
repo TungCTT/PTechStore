@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { formatVND } from "../categoryBrandData";
 import "./BrandProductGrid.css";
@@ -6,13 +7,22 @@ export default function BrandProductGrid({
   products = [],
   likedIds = {},
   onToggleLike,
-  totalRemaining = 143,
-  onLoadMore,
+  pageSize = 15,
 }) {
+  const [visibleCount, setVisibleCount] = useState(pageSize);
+
+  const firstId = products[0]?.id || "";
+  useEffect(() => {
+    setVisibleCount(pageSize);
+  }, [firstId, products.length, pageSize]);
+
+  const visibleProducts = products.slice(0, visibleCount);
+  const remaining = Math.max(0, products.length - visibleProducts.length);
+
   return (
     <div className="cb-grid-section">
       <div className="cb-products-grid">
-        {products.map((item) => (
+        {visibleProducts.map((item) => (
           <div key={item.id} className="cb-prod-card">
             <div className="cb-prod-badges">
               <span className="cb-badge-red">Giảm {item.discountPercent}%</span>
@@ -106,12 +116,18 @@ export default function BrandProductGrid({
         ))}
       </div>
 
-      <div className="cb-load-more-wrap">
-        <button type="button" className="cb-load-more-btn" onClick={onLoadMore}>
-          <span>Xem thêm {totalRemaining} sản phẩm</span>
-          <span>∨</span>
-        </button>
-      </div>
+      {remaining > 0 && (
+        <div className="cb-load-more-wrap">
+          <button
+            type="button"
+            className="cb-load-more-btn"
+            onClick={() => setVisibleCount((prev) => prev + pageSize)}
+          >
+            <span>Xem thêm {remaining} sản phẩm</span>
+            <span>∨</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

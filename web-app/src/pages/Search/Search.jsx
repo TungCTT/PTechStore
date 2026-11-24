@@ -3,7 +3,10 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import CategoryFilterAndSort from "../../components/category/CategoryFilterAndSort/CategoryFilterAndSort";
 import CategoryProductGrid from "../../components/category/CategoryProductGrid/CategoryProductGrid";
 import CategoryTopNav from "../../components/category/CategoryTopNav/CategoryTopNav";
-import { resolveProductImage } from "../../components/category/categoryData";
+import {
+  PRICE_RANGE_OPTIONS,
+  resolveProductImage,
+} from "../../components/category/categoryData";
 import useNotification from "../../hooks/useNotification";
 import { esSearchProducts } from "../../services/productService";
 import "./Search.css";
@@ -77,12 +80,17 @@ export default function Search() {
   const [totalElements, setTotalElements] = useState(0);
   const [loading, setLoading] = useState(false);
   const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedBrand, setSelectedBrand] = useState("all");
+  const [selectedPriceRange, setSelectedPriceRange] = useState("all");
   const [activeFilters, setActiveFilters] = useState({});
   const [activeSort, setActiveSort] = useState("popular");
   const [likedIds, setLikedIds] = useState({});
 
   useEffect(() => {
     setSelectedCategory("all");
+    setSelectedBrand("all");
+    setSelectedPriceRange("all");
+    setActiveFilters({});
     setActiveSort("popular");
   }, [keyword]);
 
@@ -134,6 +142,22 @@ export default function Search() {
     return Array.from(map.values());
   }, [cards]);
 
+  const brandOptions = useMemo(() => {
+    const map = new Map();
+    cards.forEach((item) => {
+      if (!item.brand) return;
+      if (!map.has(item.brand)) {
+        map.set(item.brand, {
+          id: item.brand,
+          label: item.brandName || item.brand,
+        });
+      }
+    });
+    const list = Array.from(map.values());
+    if (list.length === 0) return [];
+    return [{ id: "all", label: "Tất cả" }, ...list];
+  }, [cards]);
+
   const displayedProducts = useMemo(() => {
     let list = [...cards];
 
@@ -141,7 +165,23 @@ export default function Search() {
       list = list.filter((item) => item.categorySlug === selectedCategory);
     }
 
-    if (activeSort === "hot-promo") {
+    if (selectedBrand !== "all") {
+      list = list.filter(
+        (item) => item.brand?.toLowerCase() === selectedBrand.toLowerCase()
+      );
+    }
+
+    if (selectedPriceRange && selectedPriceRange !== "all") {
+      const range = PRICE_RANGE_OPTIONS.find((r) => r.id === selectedPriceRange);
+      if (range) {
+        if (range.min != null) list = list.filter((item) => item.price >= range.min);
+        if (range.max != null) list = list.filter((item) => item.price <= range.max);
+      }
+    }
+
+    if (activeFilters["new-arrival"] && activeSort === "popular") {
+      list.sort((a, b) => String(b.id).localeCompare(String(a.id)));
+    } else if (activeSort === "hot-promo") {
       list.sort((a, b) => (b.discountPercent || 0) - (a.discountPercent || 0));
     } else if (activeSort === "price-asc") {
       list.sort((a, b) => a.price - b.price);
@@ -150,7 +190,14 @@ export default function Search() {
     }
 
     return list;
-  }, [cards, selectedCategory, activeSort]);
+  }, [
+    cards,
+    selectedCategory,
+    selectedBrand,
+    selectedPriceRange,
+    activeFilters,
+    activeSort,
+  ]);
 
   const handleToggleFilter = (filterId) => {
     setActiveFilters((prev) => ({ ...prev, [filterId]: !prev[filterId] }));
@@ -216,6 +263,18 @@ export default function Search() {
           onToggleFilter={handleToggleFilter}
           activeSort={activeSort}
           onSelectSort={setActiveSort}
+          selectedPriceRange={selectedPriceRange}
+          onSelectPriceRange={setSelectedPriceRange}
+          brandOptions={brandOptions}
+          selectedBrand={selectedBrand}
+          onSelectBrand={setSelectedBrand}
+          hideInStock
+          onResetFilters={() => {
+            setActiveFilters({});
+            setSelectedPriceRange("all");
+            setSelectedBrand("all");
+            setSelectedCategory("all");
+          }}
         />
 
         {loading ? (

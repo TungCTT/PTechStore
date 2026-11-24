@@ -8,15 +8,467 @@ import { ALL_15_CATEGORIES } from "../megaMenuData";
 import { getAllProducts } from "../../../services/productService";
 import "./HomeCategoryShowcases.css";
 
-const TOP_PARTS_SLUGS = ["cpu", "vga", "ram", "o-cung-ssd"];
-const TOP_PARTS_SUBCATS = TOP_PARTS_SLUGS.map((slug) =>
-  ALL_15_CATEGORIES.find((c) => c.slug === slug)
-).filter(Boolean);
+const PARTS_TABS = [
+  { id: "cpu", label: "CPU" },
+  { id: "main", label: "MAINBOARD" },
+  { id: "vga", label: "CARD MÀN HÌNH" },
+  { id: "ram", label: "RAM" },
+  { id: "o-cung-ssd", label: "Ổ CỨNG SSD" },
+  { id: "o-cung-hdd", label: "Ổ CỨNG HDD" },
+  { id: "case", label: "CASE MÁY TÍNH" },
+  { id: "nguon", label: "NGUỒN PSU" },
+  { id: "tan-nhiet-cpu", label: "TẢN NHIỆT CPU" },
+  { id: "tan-nhiet-case", label: "TẢN NHIỆT CASE" },
+];
 
-const BOTTOM_PERIPHERAL_SLUGS = ["man-hinh", "chuot", "ban-phim", "tai-nghe"];
-const BOTTOM_PERIPHERAL_SUBCATS = BOTTOM_PERIPHERAL_SLUGS.map((slug) =>
-  ALL_15_CATEGORIES.find((c) => c.slug === slug)
-).filter(Boolean);
+const PARTS_BANNERS = {
+  cpu: [
+    {
+      to: "/category/cpu",
+      theme: "hcs-vbanner--dark",
+      titleClass: "hcs-vbanner__cyber-title",
+      priceClass: "hcs-vbanner__cyber-price",
+      title: "CPU INTEL & AMD",
+      pricePrefix: "Chỉ từ",
+      priceValue: "3.29",
+      priceUnit: "Triệu",
+      subtitle: "Hiệu năng vượt trội • Bảo hành 36 tháng",
+      image:
+        "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=400&q=80",
+      alt: "CPU Intel AMD",
+    },
+    {
+      to: "/build-pc",
+      theme: "hcs-vbanner--dark-purple",
+      titleClass: "hcs-vbanner__cyber-title hcs-vbanner__cyber-title--yellow",
+      priceClass: "hcs-vbanner__cyber-price hcs-vbanner__cyber-price--yellow",
+      title: "BUILD PC GAMING",
+      pricePrefix: "Miễn phí",
+      priceValue: "100%",
+      priceUnit: "Lắp ráp",
+      subtitle: "Tư vấn cấu hình tối ưu theo ngân sách",
+      image:
+        "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=400&q=80",
+      alt: "Build PC Gaming",
+    },
+  ],
+  main: [
+    {
+      to: "/category/main",
+      theme: "hcs-vbanner--dark",
+      titleClass: "hcs-vbanner__cyber-title",
+      priceClass: "hcs-vbanner__cyber-price",
+      title: "MAINBOARD GAMING",
+      pricePrefix: "Chỉ từ",
+      priceValue: "2.49",
+      priceUnit: "Triệu",
+      subtitle: "ASUS • MSI • GIGABYTE chính hãng",
+      image:
+        "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=400&q=80",
+      alt: "Mainboard Gaming",
+    },
+    {
+      to: "/build-pc",
+      theme: "hcs-vbanner--dark-purple",
+      titleClass: "hcs-vbanner__cyber-title hcs-vbanner__cyber-title--yellow",
+      priceClass: "hcs-vbanner__cyber-price hcs-vbanner__cyber-price--yellow",
+      title: "COMBO MAIN + CPU",
+      pricePrefix: "Giảm thêm",
+      priceValue: "500K",
+      priceUnit: "Build PC",
+      subtitle: "Hỗ trợ cập nhật BIOS & lắp đặt miễn phí",
+      image:
+        "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=400&q=80",
+      alt: "Combo Main CPU",
+    },
+  ],
+  vga: [
+    {
+      to: "/category/vga",
+      theme: "hcs-vbanner--dark",
+      titleClass: "hcs-vbanner__cyber-title",
+      priceClass: "hcs-vbanner__cyber-price",
+      title: "CARD MÀN HÌNH RTX",
+      pricePrefix: "Chỉ từ",
+      priceValue: "8.69",
+      priceUnit: "Triệu",
+      subtitle: "Bảo hành chính hãng 36 tháng",
+      image:
+        "https://images.unsplash.com/photo-1591488320449-011701bb6704?auto=format&fit=crop&w=400&q=80",
+      alt: "Card màn hình RTX",
+    },
+    {
+      to: "/category/vga/asus",
+      theme: "hcs-vbanner--dark-purple",
+      titleClass: "hcs-vbanner__cyber-title hcs-vbanner__cyber-title--yellow",
+      priceClass: "hcs-vbanner__cyber-price hcs-vbanner__cyber-price--yellow",
+      title: "RTX 40 SERIES",
+      pricePrefix: "Trả góp",
+      priceValue: "0%",
+      priceUnit: "Lãi suất",
+      subtitle: "ASUS • MSI • GIGABYTE chính hãng",
+      image:
+        "https://images.unsplash.com/photo-1587202372634-32705e3bf49c?auto=format&fit=crop&w=400&q=80",
+      alt: "RTX 40 Series",
+    },
+  ],
+  ram: [
+    {
+      to: "/category/ram",
+      theme: "hcs-vbanner--dark-purple",
+      titleClass: "hcs-vbanner__cyber-title hcs-vbanner__cyber-title--yellow",
+      priceClass: "hcs-vbanner__cyber-price hcs-vbanner__cyber-price--yellow",
+      title: "RAM DDR4 & DDR5",
+      pricePrefix: "Chỉ từ",
+      priceValue: "990",
+      priceUnit: "Nghìn",
+      subtitle: "Kingston • Corsair • Bus cao ổn định",
+      image:
+        "https://images.unsplash.com/photo-1562976540-1502c2145186?auto=format&fit=crop&w=400&q=80",
+      alt: "RAM DDR5",
+    },
+    {
+      to: "/build-pc",
+      theme: "hcs-vbanner--dark",
+      titleClass: "hcs-vbanner__cyber-title",
+      priceClass: "hcs-vbanner__cyber-price",
+      title: "NÂNG CẤP PC",
+      pricePrefix: "Hỗ trợ",
+      priceValue: "0đ",
+      priceUnit: "Công lắp",
+      subtitle: "Lắp đặt trực tiếp tại PTechStore",
+      image:
+        "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=400&q=80",
+      alt: "Nâng cấp PC",
+    },
+  ],
+  "o-cung-ssd": [
+    {
+      to: "/category/o-cung-ssd",
+      theme: "hcs-vbanner--dark",
+      titleClass: "hcs-vbanner__cyber-title",
+      priceClass: "hcs-vbanner__cyber-price",
+      title: "SSD NVMe GEN 4",
+      pricePrefix: "Chỉ từ",
+      priceValue: "1.29",
+      priceUnit: "Triệu",
+      subtitle: "Samsung • Kingston • Tốc độ 7450MB/s",
+      image:
+        "https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=400&q=80",
+      alt: "SSD NVMe Gen 4",
+    },
+    {
+      to: "/category/o-cung-hdd",
+      theme: "hcs-vbanner--dark-purple",
+      titleClass: "hcs-vbanner__cyber-title hcs-vbanner__cyber-title--yellow",
+      priceClass: "hcs-vbanner__cyber-price hcs-vbanner__cyber-price--yellow",
+      title: "LƯU TRỮ TỐC ĐỘ CAO",
+      pricePrefix: "Bảo hành",
+      priceValue: "60",
+      priceUnit: "Tháng",
+      subtitle: "Hỗ trợ cài Windows & chuyển dữ liệu",
+      image:
+        "https://images.unsplash.com/photo-1531492746076-161ca9bcad58?auto=format&fit=crop&w=400&q=80",
+      alt: "Ổ cứng lưu trữ",
+    },
+  ],
+  "o-cung-hdd": [
+    {
+      to: "/category/o-cung-hdd",
+      theme: "hcs-vbanner--dark-purple",
+      titleClass: "hcs-vbanner__cyber-title hcs-vbanner__cyber-title--yellow",
+      priceClass: "hcs-vbanner__cyber-price hcs-vbanner__cyber-price--yellow",
+      title: "Ổ CỨNG HDD 2TB - 4TB",
+      pricePrefix: "Chỉ từ",
+      priceValue: "1.49",
+      priceUnit: "Triệu",
+      subtitle: "Lưu trữ game & dữ liệu dung lượng lớn",
+      image:
+        "https://images.unsplash.com/photo-1531492746076-161ca9bcad58?auto=format&fit=crop&w=400&q=80",
+      alt: "Ổ cứng HDD",
+    },
+    {
+      to: "/category/o-cung-ssd",
+      theme: "hcs-vbanner--dark",
+      titleClass: "hcs-vbanner__cyber-title",
+      priceClass: "hcs-vbanner__cyber-price",
+      title: "NÂNG CẤP Ổ CỨNG",
+      pricePrefix: "Miễn phí",
+      priceValue: "0đ",
+      priceUnit: "Lắp đặt",
+      subtitle: "Kiểm tra sức khỏe ổ cứng miễn phí",
+      image:
+        "https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=400&q=80",
+      alt: "Nâng cấp ổ cứng",
+    },
+  ],
+  case: [
+    {
+      to: "/category/case",
+      theme: "hcs-vbanner--dark",
+      titleClass: "hcs-vbanner__cyber-title",
+      priceClass: "hcs-vbanner__cyber-price",
+      title: "CASE PC KÍNH CƯỜNG LỰC",
+      pricePrefix: "Chỉ từ",
+      priceValue: "1.19",
+      priceUnit: "Triệu",
+      subtitle: "Bể cá Panoramic • Hỗ trợ VGA dài",
+      image:
+        "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=400&q=80",
+      alt: "Case PC",
+    },
+    {
+      to: "/build-pc",
+      theme: "hcs-vbanner--dark-purple",
+      titleClass: "hcs-vbanner__cyber-title hcs-vbanner__cyber-title--yellow",
+      priceClass: "hcs-vbanner__cyber-price hcs-vbanner__cyber-price--yellow",
+      title: "ĐI DÂY GỌN ĐẸP",
+      pricePrefix: "Miễn phí",
+      priceValue: "100%",
+      priceUnit: "Lắp ráp",
+      subtitle: "Build PC chuẩn thẩm mỹ tại PTechStore",
+      image:
+        "https://images.unsplash.com/photo-1587202372634-32705e3bf49c?auto=format&fit=crop&w=400&q=80",
+      alt: "Đi dây PC",
+    },
+  ],
+  nguon: [
+    {
+      to: "/category/nguon",
+      theme: "hcs-vbanner--dark-purple",
+      titleClass: "hcs-vbanner__cyber-title hcs-vbanner__cyber-title--yellow",
+      priceClass: "hcs-vbanner__cyber-price hcs-vbanner__cyber-price--yellow",
+      title: "NGUỒN PSU 80 PLUS GOLD",
+      pricePrefix: "Chỉ từ",
+      priceValue: "1.69",
+      priceUnit: "Triệu",
+      subtitle: "Chuẩn ATX 3.0 • Full Modular ổn định",
+      image:
+        "https://images.unsplash.com/photo-1587202372616-b43abea06c2a?auto=format&fit=crop&w=400&q=80",
+      alt: "Nguồn máy tính PSU",
+    },
+    {
+      to: "/build-pc",
+      theme: "hcs-vbanner--dark",
+      titleClass: "hcs-vbanner__cyber-title",
+      priceClass: "hcs-vbanner__cyber-price",
+      title: "BẢO HÀNH CHÍNH HÃNG",
+      pricePrefix: "Lên đến",
+      priceValue: "10",
+      priceUnit: "Năm",
+      subtitle: "Corsair • Cooler Master • ASUS ROG",
+      image:
+        "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=400&q=80",
+      alt: "Bảo hành nguồn",
+    },
+  ],
+  "tan-nhiet-cpu": [
+    {
+      to: "/category/tan-nhiet-cpu",
+      theme: "hcs-vbanner--dark",
+      titleClass: "hcs-vbanner__cyber-title",
+      priceClass: "hcs-vbanner__cyber-price",
+      title: "TẢN NHIỆT NƯỚC AIO",
+      pricePrefix: "Chỉ từ",
+      priceValue: "1.59",
+      priceUnit: "Triệu",
+      subtitle: "Mát mẻ tối đa • LED ARGB cực đẹp",
+      image:
+        "https://images.unsplash.com/photo-1587202372634-32705e3bf49c?auto=format&fit=crop&w=400&q=80",
+      alt: "Tản nhiệt CPU",
+    },
+    {
+      to: "/category/tan-nhiet-case",
+      theme: "hcs-vbanner--dark-purple",
+      titleClass: "hcs-vbanner__cyber-title hcs-vbanner__cyber-title--yellow",
+      priceClass: "hcs-vbanner__cyber-price hcs-vbanner__cyber-price--yellow",
+      title: "COMBO TẢN + FAN CASE",
+      pricePrefix: "Giảm thêm",
+      priceValue: "5%",
+      priceUnit: "Mua kèm",
+      subtitle: "Tặng kèm keo tản nhiệt hiệu suất cao",
+      image:
+        "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=400&q=80",
+      alt: "Combo tản nhiệt",
+    },
+  ],
+  "tan-nhiet-case": [
+    {
+      to: "/category/tan-nhiet-case",
+      theme: "hcs-vbanner--dark-purple",
+      titleClass: "hcs-vbanner__cyber-title hcs-vbanner__cyber-title--yellow",
+      priceClass: "hcs-vbanner__cyber-price hcs-vbanner__cyber-price--yellow",
+      title: "FAN CASE ARGB SIÊU ÊM",
+      pricePrefix: "Chỉ từ",
+      priceValue: "390",
+      priceUnit: "Nghìn",
+      subtitle: "Đồng bộ LED Mainboard • Tối ưu Airflow",
+      image:
+        "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=400&q=80",
+      alt: "Quạt tản nhiệt Case",
+    },
+    {
+      to: "/category/tan-nhiet-cpu",
+      theme: "hcs-vbanner--dark",
+      titleClass: "hcs-vbanner__cyber-title",
+      priceClass: "hcs-vbanner__cyber-price",
+      title: "TỐI ƯU NHIỆT ĐỘ PC",
+      pricePrefix: "Hỗ trợ",
+      priceValue: "0đ",
+      priceUnit: "Lắp đặt",
+      subtitle: "Vệ sinh & lắp đặt tận tâm tại PTechStore",
+      image:
+        "https://images.unsplash.com/photo-1587202372634-32705e3bf49c?auto=format&fit=crop&w=400&q=80",
+      alt: "Tối ưu nhiệt độ PC",
+    },
+  ],
+};
+
+const PERIPHERAL_BANNERS = {
+  "man-hinh": [
+    {
+      to: "/category/man-hinh/lg",
+      theme: "hcs-vbanner--dark-purple",
+      titleClass: "hcs-vbanner__white-title",
+      priceClass: "hcs-vbanner__cyber-price",
+      title: "Màn Hình LG Gaming",
+      pricePrefix: "Chỉ từ",
+      priceValue: "2.19",
+      priceUnit: "Triệu",
+      subtitle: "Tần số quét 165Hz - 180Hz siêu mượt",
+      image:
+        "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=400&q=80",
+      alt: "Màn hình LG Gaming",
+    },
+    {
+      to: "/category/man-hinh/asus",
+      theme: "hcs-vbanner--dark",
+      titleClass: "hcs-vbanner__white-title",
+      priceClass: "hcs-vbanner__cyber-price",
+      title: "Màn Hình Đồ Họa & Văn Phòng",
+      pricePrefix: "Giá từ",
+      priceValue: "2.39",
+      priceUnit: "Triệu",
+      subtitle: "Giảm thêm 500K khi mua kèm PC",
+      image:
+        "https://images.unsplash.com/photo-1585792180666-f7347c490ee2?auto=format&fit=crop&w=400&q=80",
+      alt: "Màn hình Đồ họa và Văn phòng",
+    },
+  ],
+  chuot: [
+    {
+      to: "/category/chuot",
+      theme: "hcs-vbanner--dark-purple",
+      titleClass: "hcs-vbanner__cyber-title hcs-vbanner__cyber-title--yellow",
+      priceClass: "hcs-vbanner__cyber-price hcs-vbanner__cyber-price--yellow",
+      title: "CHUỘT GAMING KHÔNG DÂY",
+      pricePrefix: "Chỉ từ",
+      priceValue: "2.19",
+      priceUnit: "Triệu",
+      subtitle: "Logitech • Razer • ASUS siêu nhẹ",
+      image:
+        "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop&w=400&q=80",
+      alt: "Chuột Gaming không dây",
+    },
+    {
+      to: "/category/chuot/logitech",
+      theme: "hcs-vbanner--dark",
+      titleClass: "hcs-vbanner__cyber-title",
+      priceClass: "hcs-vbanner__cyber-price",
+      title: "LOGITECH PRO SERIES",
+      pricePrefix: "Giảm thêm",
+      priceValue: "5%",
+      priceUnit: "Mua kèm",
+      subtitle: "Cảm biến HERO 2 • Pin đến 95 giờ",
+      image:
+        "https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7?auto=format&fit=crop&w=400&q=80",
+      alt: "Logitech Pro Series",
+    },
+  ],
+  "ban-phim": [
+    {
+      to: "/category/ban-phim",
+      theme: "hcs-vbanner--dark",
+      titleClass: "hcs-vbanner__cyber-title",
+      priceClass: "hcs-vbanner__cyber-price",
+      title: "BÀN PHÍM CƠ CUSTOM",
+      pricePrefix: "Chỉ từ",
+      priceValue: "1.99",
+      priceUnit: "Triệu",
+      subtitle: "Akko • Corsair • Apple Magic",
+      image:
+        "https://images.unsplash.com/photo-1511467687858-23d96c32e4ae?auto=format&fit=crop&w=400&q=80",
+      alt: "Bàn phím cơ",
+    },
+    {
+      to: "/category/ban-phim/akko",
+      theme: "hcs-vbanner--dark-purple",
+      titleClass: "hcs-vbanner__cyber-title hcs-vbanner__cyber-title--yellow",
+      priceClass: "hcs-vbanner__cyber-price hcs-vbanner__cyber-price--yellow",
+      title: "HOTSWAP • LED RGB",
+      pricePrefix: "Trả góp",
+      priceValue: "0%",
+      priceUnit: "Lãi suất",
+      subtitle: "Đa dạng Switch • Kết nối 3 chế độ",
+      image:
+        "https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=400&q=80",
+      alt: "Bàn phím cơ Hotswap",
+    },
+  ],
+  "tai-nghe": [
+    {
+      to: "/category/tai-nghe",
+      theme: "hcs-vbanner--dark-purple",
+      titleClass: "hcs-vbanner__cyber-title hcs-vbanner__cyber-title--yellow",
+      priceClass: "hcs-vbanner__cyber-price hcs-vbanner__cyber-price--yellow",
+      title: "TAI NGHE CHỐNG ỒN & GAMING",
+      pricePrefix: "Chỉ từ",
+      priceValue: "2.49",
+      priceUnit: "Triệu",
+      subtitle: "Sony • Apple • Razer • Logitech",
+      image:
+        "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=400&q=80",
+      alt: "Tai nghe chống ồn và Gaming",
+    },
+    {
+      to: "/category/tai-nghe/sony",
+      theme: "hcs-vbanner--dark",
+      titleClass: "hcs-vbanner__cyber-title",
+      priceClass: "hcs-vbanner__cyber-price",
+      title: "ÂM THANH HI-RES",
+      pricePrefix: "Bảo hành",
+      priceValue: "24",
+      priceUnit: "Tháng",
+      subtitle: "Chống ồn chủ động ANC thế hệ mới",
+      image:
+        "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=400&q=80",
+      alt: "Âm thanh Hi-Res",
+    },
+  ],
+};
+
+function VerticalPromoBanner({ banner }) {
+  return (
+    <Link to={banner.to} className={`hcs-vbanner ${banner.theme}`}>
+      <div className="hcs-vbanner__top">
+        <span className={banner.titleClass}>{banner.title}</span>
+        <div className={banner.priceClass}>
+          <span>{banner.pricePrefix}</span>
+          <strong>{banner.priceValue}</strong>
+          <em>{banner.priceUnit}</em>
+        </div>
+        <span className="hcs-vbanner__student-light">{banner.subtitle}</span>
+      </div>
+      <img
+        src={banner.image}
+        alt={banner.alt}
+        className="hcs-vbanner__img-framed"
+        loading="lazy"
+      />
+      <span className="hcs-vbanner__dark-cta">MUA NGAY</span>
+    </Link>
+  );
+}
 
 function ShowcaseProductCard({ item, isLiked, onToggleLike }) {
   return (
@@ -142,13 +594,17 @@ export default function HomeCategoryShowcases() {
     return laptops.slice(0, 8).map((p, idx) => mapApiProductToCard(p, idx));
   }, [allProducts]);
 
-  // Khối 2 (Phần trên): CPU • CARD MÀN HÌNH • RAM • Ổ CỨNG SSD
-  const topPartsCards = useMemo(() => {
+  // Khối 2 (Full 10 linh kiện PC): CPU • Mainboard • VGA • RAM • SSD • HDD • Case • Nguồn • Tản nhiệt CPU • Tản nhiệt Case
+  const topPartsProducts = useMemo(() => {
     const matchers = {
       cpu: (p) => (p.category?.slug || "").toLowerCase() === "cpu",
+      main: (p) => {
+        const s = (p.category?.slug || "").toLowerCase();
+        return s === "main" || s === "mainboard";
+      },
       vga: (p) => {
         const s = (p.category?.slug || "").toLowerCase();
-        return s === "vga" || s === "graphics-card";
+        return s === "vga" || s === "graphics-card" || s === "card-man-hinh";
       },
       ram: (p) => (p.category?.slug || "").toLowerCase() === "ram",
       "o-cung-ssd": (p) => {
@@ -160,11 +616,83 @@ export default function HomeCategoryShowcases() {
         }
         return false;
       },
+      "o-cung-hdd": (p) => {
+        const s = (p.category?.slug || "").toLowerCase();
+        if (s === "o-cung-hdd") return true;
+        if (s === "o-cung") {
+          const name = (p.name || "").toLowerCase();
+          return name.includes("hdd");
+        }
+        return false;
+      },
+      case: (p) => {
+        const s = (p.category?.slug || "").toLowerCase();
+        return s === "case" || s === "case-may-tinh";
+      },
+      nguon: (p) => {
+        const s = (p.category?.slug || "").toLowerCase();
+        return s === "nguon" || s === "nguon-may-tinh";
+      },
+      "tan-nhiet-cpu": (p) => {
+        const s = (p.category?.slug || "").toLowerCase();
+        if (s === "tan-nhiet-cpu") return true;
+        if (s === "tan-nhiet") {
+          const name = (p.name || "").toLowerCase();
+          return !name.includes("case") && !name.includes("quạt case");
+        }
+        return false;
+      },
+      "tan-nhiet-case": (p) => {
+        const s = (p.category?.slug || "").toLowerCase();
+        if (s === "tan-nhiet-case") return true;
+        if (s === "tan-nhiet") {
+          const name = (p.name || "").toLowerCase();
+          return name.includes("case") || name.includes("quạt");
+        }
+        return false;
+      },
     };
     const matcher = matchers[activePartsTab] || matchers.cpu;
-    const list = allProducts.filter(matcher);
-    return list.slice(0, 8).map((p, idx) => mapApiProductToCard(p, idx));
+    return allProducts.filter(matcher);
   }, [allProducts, activePartsTab]);
+
+  const topPartsCards = useMemo(
+    () => topPartsProducts.slice(0, 8).map((p, idx) => mapApiProductToCard(p, idx)),
+    [topPartsProducts]
+  );
+
+  // Khi tab linh kiện chỉ có <= 4 sản phẩm (1 hàng), lấy thêm 4 linh kiện PC khác làm hàng "Gợi ý mua kèm" để cân đối 2 hàng với 2 banner trái
+  const topPartsRelatedCards = useMemo(() => {
+    if (topPartsCards.length === 0 || topPartsCards.length > 4) return [];
+    const currentIds = new Set(topPartsCards.map((c) => c.id));
+    const pcSlugs = new Set([
+      "cpu",
+      "main",
+      "mainboard",
+      "vga",
+      "graphics-card",
+      "card-man-hinh",
+      "ram",
+      "o-cung-ssd",
+      "o-cung-hdd",
+      "o-cung",
+      "case",
+      "case-may-tinh",
+      "nguon",
+      "nguon-may-tinh",
+      "tan-nhiet-cpu",
+      "tan-nhiet-case",
+      "tan-nhiet",
+    ]);
+    return allProducts
+      .filter(
+        (p) =>
+          !currentIds.has(p.id) &&
+          pcSlugs.has((p.category?.slug || "").toLowerCase())
+      )
+      .slice(0, 4)
+      .map((p, idx) => mapApiProductToCard(p, idx + 4));
+  }, [allProducts, topPartsCards]);
 
   // Khối 3 (Phần dưới): MÀN HÌNH • CHUỘT • BÀN PHÍM • TAI NGHE
   const bottomPeripheralCards = useMemo(() => {
@@ -181,31 +709,42 @@ export default function HomeCategoryShowcases() {
     return list.slice(0, 8).map((p, idx) => mapApiProductToCard(p, idx));
   }, [allProducts, activeBottomTab]);
 
+  // Khi tab phụ kiện chỉ có <= 4 sản phẩm (1 hàng), lấy thêm 4 phụ kiện/màn hình khác làm hàng "Gợi ý mua kèm"
+  const bottomRelatedCards = useMemo(() => {
+    if (bottomPeripheralCards.length === 0 || bottomPeripheralCards.length > 4) {
+      return [];
+    }
+    const currentIds = new Set(bottomPeripheralCards.map((c) => c.id));
+    const gearSlugs = new Set([
+      "man-hinh",
+      "monitor",
+      "chuot",
+      "chuot-may-tinh",
+      "ban-phim",
+      "tai-nghe",
+    ]);
+    return allProducts
+      .filter(
+        (p) =>
+          !currentIds.has(p.id) &&
+          gearSlugs.has((p.category?.slug || "").toLowerCase())
+      )
+      .slice(0, 4)
+      .map((p, idx) => mapApiProductToCard(p, idx + 4));
+  }, [allProducts, bottomPeripheralCards]);
+
   const topPartsBrands = useMemo(() => {
-    if (activePartsTab === "cpu") {
-      return [
-        { slug: "intel", label: "Intel", cat: "cpu" },
-        { slug: "amd", label: "AMD", cat: "cpu" },
-      ];
-    }
-    if (activePartsTab === "vga") {
-      return [
-        { slug: "asus", label: "ASUS", cat: "vga" },
-        { slug: "msi", label: "MSI", cat: "vga" },
-        { slug: "gigabyte", label: "GIGABYTE", cat: "vga" },
-      ];
-    }
-    if (activePartsTab === "ram") {
-      return [
-        { slug: "kingston", label: "Kingston", cat: "ram" },
-        { slug: "corsair", label: "Corsair", cat: "ram" },
-      ];
-    }
-    return [
-      { slug: "samsung", label: "Samsung", cat: "o-cung-ssd" },
-      { slug: "kingston", label: "Kingston", cat: "o-cung-ssd" },
-    ];
-  }, [activePartsTab]);
+    const brandMap = new Map();
+    topPartsProducts.forEach((p) => {
+      const name = p.brand?.name;
+      if (!name) return;
+      const slug = (p.brand?.slug || name).toLowerCase();
+      if (!brandMap.has(slug)) {
+        brandMap.set(slug, { slug, label: name, cat: activePartsTab });
+      }
+    });
+    return Array.from(brandMap.values());
+  }, [topPartsProducts, activePartsTab]);
 
   const bottomBrands = useMemo(() => {
     if (activeBottomTab === "man-hinh") {
@@ -386,64 +925,23 @@ export default function HomeCategoryShowcases() {
       </section>
 
       {/* =================================================================
-          KHỐI 2 (PHẦN TRÊN): CPU • CARD MÀN HÌNH • RAM • Ổ CỨNG SSD
+          KHỐI 2 (PHẦN TRÊN): FULL LINH KIỆN PC (10 DANH MỤC)
          ================================================================= */}
       <section className="hcs-block">
         <div className="hcs-banners-col">
-          <Link to="/category/vga" className="hcs-vbanner hcs-vbanner--dark">
-            <div className="hcs-vbanner__top">
-              <span className="hcs-vbanner__cyber-title">CARD MÀN HÌNH RTX</span>
-              <div className="hcs-vbanner__cyber-price">
-                <span>Chỉ từ</span>
-                <strong>8.69</strong>
-                <em>Triệu</em>
-              </div>
-              <span className="hcs-vbanner__student-light">
-                Bảo hành chính hãng 36 tháng
-              </span>
-            </div>
-            <img
-              src="https://images.unsplash.com/photo-1591488320449-011701bb6704?auto=format&fit=crop&w=400&q=80"
-              alt="Card màn hình RTX"
-              className="hcs-vbanner__img-framed"
-            />
-            <span className="hcs-vbanner__dark-cta">MUA NGAY</span>
-          </Link>
-
-          <Link
-            to="/category/o-cung-ssd"
-            className="hcs-vbanner hcs-vbanner--dark-purple"
-          >
-            <div className="hcs-vbanner__top">
-              <span className="hcs-vbanner__cyber-title hcs-vbanner__cyber-title--yellow">
-                CPU • RAM • SSD NVMe
-              </span>
-              <div className="hcs-vbanner__cyber-price hcs-vbanner__cyber-price--yellow">
-                <span>Chỉ từ</span>
-                <strong>990</strong>
-                <em>Nghìn</em>
-              </div>
-              <span className="hcs-vbanner__student-light">
-                Hỗ trợ Build PC miễn phí lắp ráp
-              </span>
-            </div>
-            <img
-              src="https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=400&q=80"
-              alt="CPU RAM SSD"
-              className="hcs-vbanner__img-framed"
-            />
-            <span className="hcs-vbanner__dark-cta">MUA NGAY</span>
-          </Link>
+          {(PARTS_BANNERS[activePartsTab] || PARTS_BANNERS.cpu).map(
+            (banner, idx) => (
+              <VerticalPromoBanner
+                key={`${activePartsTab}-${idx}`}
+                banner={banner}
+              />
+            )
+          )}
         </div>
 
         <div className="hcs-content-col">
-          <div className="hcs-tabs-bar hcs-tabs-bar--quad">
-            {[
-              { id: "cpu", label: "CPU" },
-              { id: "vga", label: "CARD MÀN HÌNH" },
-              { id: "ram", label: "RAM" },
-              { id: "o-cung-ssd", label: "Ổ CỨNG SSD" },
-            ].map((tab) => (
+          <div className="hcs-tabs-bar hcs-tabs-bar--parts">
+            {PARTS_TABS.map((tab) => (
               <button
                 key={tab.id}
                 type="button"
@@ -454,19 +952,6 @@ export default function HomeCategoryShowcases() {
               >
                 {tab.label}
               </button>
-            ))}
-          </div>
-
-          <div className="hcs-subcats-strip hcs-subcats-strip--4">
-            {TOP_PARTS_SUBCATS.map((sc) => (
-              <Link
-                key={sc.slug}
-                to={`/category/${sc.slug}`}
-                className="hcs-subcat-chip"
-              >
-                <img src={sc.image} alt={sc.label} loading="lazy" />
-                <span>{sc.label}</span>
-              </Link>
             ))}
           </div>
 
@@ -488,16 +973,38 @@ export default function HomeCategoryShowcases() {
           </div>
 
           {topPartsCards.length > 0 ? (
-            <div className="hcs-products-grid">
-              {topPartsCards.map((item) => (
-                <ShowcaseProductCard
-                  key={item.id}
-                  item={item}
-                  isLiked={Boolean(likedIds[item.id])}
-                  onToggleLike={toggleLike}
-                />
-              ))}
-            </div>
+            <>
+              <div className="hcs-products-grid">
+                {topPartsCards.map((item) => (
+                  <ShowcaseProductCard
+                    key={item.id}
+                    item={item}
+                    isLiked={Boolean(likedIds[item.id])}
+                    onToggleLike={toggleLike}
+                  />
+                ))}
+              </div>
+              {topPartsRelatedCards.length > 0 && (
+                <div className="hcs-related-block">
+                  <div className="hcs-related-head">
+                    <span>Linh kiện PC gợi ý mua kèm</span>
+                    <Link to="/build-pc" className="hcs-viewall-link">
+                      Build PC ngay ›
+                    </Link>
+                  </div>
+                  <div className="hcs-products-grid">
+                    {topPartsRelatedCards.map((item) => (
+                      <ShowcaseProductCard
+                        key={item.id}
+                        item={item}
+                        isLiked={Boolean(likedIds[item.id])}
+                        onToggleLike={toggleLike}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           ) : (
             <div className="hcs-empty-state">
               Chưa có sản phẩm trong nhóm này. Hãy xem danh mục hoặc Build PC ngay!
@@ -511,110 +1018,13 @@ export default function HomeCategoryShowcases() {
          ================================================================= */}
       <section className="hcs-block">
         <div className="hcs-banners-col">
-          {activeBottomTab === "man-hinh" ? (
-            <>
-              <Link
-                to="/category/man-hinh/lg"
-                className="hcs-vbanner hcs-vbanner--dark-purple"
-              >
-                <div className="hcs-vbanner__top">
-                  <span className="hcs-vbanner__white-title">
-                    Màn Hình LG Gaming
-                  </span>
-                  <div className="hcs-vbanner__cyber-price">
-                    <span>Chỉ từ</span>
-                    <strong>2.19</strong>
-                    <em>Triệu</em>
-                  </div>
-                  <span className="hcs-vbanner__student-light">
-                    Tần số quét 165Hz - 180Hz siêu mượt
-                  </span>
-                </div>
-                <img
-                  src="https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=400&q=80"
-                  alt="Màn hình LG Gaming"
-                  className="hcs-vbanner__img-framed"
-                />
-                <span className="hcs-vbanner__dark-cta">MUA NGAY</span>
-              </Link>
-
-              <Link
-                to="/category/man-hinh/asus"
-                className="hcs-vbanner hcs-vbanner--dark"
-              >
-                <div className="hcs-vbanner__top">
-                  <span className="hcs-vbanner__white-title">
-                    Màn Hình Đồ Họa &amp; Văn Phòng
-                  </span>
-                  <div className="hcs-vbanner__cyber-price">
-                    <span>Giá từ</span>
-                    <strong>2.39</strong>
-                    <em>Triệu</em>
-                  </div>
-                  <span className="hcs-vbanner__student-light">
-                    Giảm thêm 500K khi mua kèm PC
-                  </span>
-                </div>
-                <img
-                  src="https://images.unsplash.com/photo-1585792180666-f7347c490ee2?auto=format&fit=crop&w=400&q=80"
-                  alt="Màn hình Đồ họa và Văn phòng"
-                  className="hcs-vbanner__img-framed"
-                />
-                <span className="hcs-vbanner__dark-cta">MUA NGAY</span>
-              </Link>
-            </>
-          ) : (
-            <>
-              <Link
-                to="/category/ban-phim"
-                className="hcs-vbanner hcs-vbanner--dark"
-              >
-                <div className="hcs-vbanner__top">
-                  <span className="hcs-vbanner__cyber-title">
-                    BÀN PHÍM CƠ CUSTOM
-                  </span>
-                  <div className="hcs-vbanner__cyber-price">
-                    <span>Chỉ từ</span>
-                    <strong>1.99</strong>
-                    <em>Triệu</em>
-                  </div>
-                  <span className="hcs-vbanner__student-light">
-                    Akko • Corsair • Apple Magic
-                  </span>
-                </div>
-                <img
-                  src="https://images.unsplash.com/photo-1511467687858-23d96c32e4ae?auto=format&fit=crop&w=400&q=80"
-                  alt="Bàn phím cơ"
-                  className="hcs-vbanner__img-framed"
-                />
-                <span className="hcs-vbanner__dark-cta">MUA NGAY</span>
-              </Link>
-
-              <Link
-                to="/category/chuot"
-                className="hcs-vbanner hcs-vbanner--dark-purple"
-              >
-                <div className="hcs-vbanner__top">
-                  <span className="hcs-vbanner__cyber-title hcs-vbanner__cyber-title--yellow">
-                    CHUỘT &amp; TAI NGHE GAMING
-                  </span>
-                  <div className="hcs-vbanner__cyber-price hcs-vbanner__cyber-price--yellow">
-                    <span>Chỉ từ</span>
-                    <strong>2.49</strong>
-                    <em>Triệu</em>
-                  </div>
-                  <span className="hcs-vbanner__student-light">
-                    Logitech • Razer • Sony
-                  </span>
-                </div>
-                <img
-                  src="https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop&w=400&q=80"
-                  alt="Chuột và Tai nghe Gaming"
-                  className="hcs-vbanner__img-framed"
-                />
-                <span className="hcs-vbanner__dark-cta">MUA NGAY</span>
-              </Link>
-            </>
+          {(PERIPHERAL_BANNERS[activeBottomTab] || PERIPHERAL_BANNERS["man-hinh"]).map(
+            (banner, idx) => (
+              <VerticalPromoBanner
+                key={`${activeBottomTab}-${idx}`}
+                banner={banner}
+              />
+            )
           )}
         </div>
 
@@ -639,19 +1049,6 @@ export default function HomeCategoryShowcases() {
             ))}
           </div>
 
-          <div className="hcs-subcats-strip hcs-subcats-strip--4">
-            {BOTTOM_PERIPHERAL_SUBCATS.map((sc) => (
-              <Link
-                key={sc.slug}
-                to={`/category/${sc.slug}`}
-                className="hcs-subcat-chip"
-              >
-                <img src={sc.image} alt={sc.label} loading="lazy" />
-                <span>{sc.label}</span>
-              </Link>
-            ))}
-          </div>
-
           <div className="hcs-brands-row">
             <div className="hcs-brand-pills">
               {bottomBrands.map((b) => (
@@ -670,16 +1067,38 @@ export default function HomeCategoryShowcases() {
           </div>
 
           {bottomPeripheralCards.length > 0 ? (
-            <div className="hcs-products-grid">
-              {bottomPeripheralCards.map((item) => (
-                <ShowcaseProductCard
-                  key={item.id}
-                  item={item}
-                  isLiked={Boolean(likedIds[item.id])}
-                  onToggleLike={toggleLike}
-                />
-              ))}
-            </div>
+            <>
+              <div className="hcs-products-grid">
+                {bottomPeripheralCards.map((item) => (
+                  <ShowcaseProductCard
+                    key={item.id}
+                    item={item}
+                    isLiked={Boolean(likedIds[item.id])}
+                    onToggleLike={toggleLike}
+                  />
+                ))}
+              </div>
+              {bottomRelatedCards.length > 0 && (
+                <div className="hcs-related-block">
+                  <div className="hcs-related-head">
+                    <span>Gaming Gear &amp; Màn hình gợi ý mua kèm</span>
+                    <Link to="/category/man-hinh" className="hcs-viewall-link">
+                      Xem thêm ›
+                    </Link>
+                  </div>
+                  <div className="hcs-products-grid">
+                    {bottomRelatedCards.map((item) => (
+                      <ShowcaseProductCard
+                        key={item.id}
+                        item={item}
+                        isLiked={Boolean(likedIds[item.id])}
+                        onToggleLike={toggleLike}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           ) : (
             <div className="hcs-empty-state">
               Chưa có sản phẩm trong nhóm này.
