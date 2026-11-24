@@ -49,6 +49,7 @@ public class ProductService implements IProductService {
     ProductSpecificationRepository specificationRepository;
     VariantAttributeRepository attributeRepository;
     IPromotionService promotionService;
+    ProductSearchService productSearchService;
 
     @Override
     @Transactional
@@ -63,7 +64,9 @@ public class ProductService implements IProductService {
         product.setStatus(request.getStatus() == null ? ProductStatus.ACTIVE : request.getStatus());
         applyRelations(product, request.getCategoryId(), request.getBrandId());
 
-        return toResponse(productRepository.save(product));
+        Product saved = productRepository.save(product);
+        productSearchService.indexProductQuietly(saved);
+        return toResponse(saved);
     }
 
     @Override
@@ -150,7 +153,9 @@ public class ProductService implements IProductService {
             product.setStatus(request.getStatus());
         applyRelations(product, request.getCategoryId(), request.getBrandId());
 
-        return toResponse(productRepository.save(product));
+        Product saved = productRepository.save(product);
+        productSearchService.indexProductQuietly(saved);
+        return toResponse(saved);
     }
 
     @Override
@@ -159,6 +164,7 @@ public class ProductService implements IProductService {
         Product product = findProduct(id);
         product.setStatus(ProductStatus.INACTIVE);
         productRepository.save(product);
+        productSearchService.deleteProductQuietly(id);
     }
 
     private Product findProduct(String id) {
