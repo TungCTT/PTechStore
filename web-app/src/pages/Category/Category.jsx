@@ -11,6 +11,7 @@ import {
   CATEGORY_PRODUCTS,
   FEATURED_PRODUCTS,
   LAPTOP_BRANDS,
+  PRICE_RANGE_OPTIONS,
   mapApiProductToCard,
 } from "../../components/category/categoryData";
 import useNotification from "../../hooks/useNotification";
@@ -159,6 +160,7 @@ export default function Category() {
   const { showSuccess } = useNotification();
 
   const [selectedBrand, setSelectedBrand] = useState("all");
+  const [selectedPriceRange, setSelectedPriceRange] = useState("all");
   const [activeFilters, setActiveFilters] = useState({});
   const [activeSort, setActiveSort] = useState("popular");
   const [likedIds, setLikedIds] = useState({});
@@ -181,6 +183,8 @@ export default function Category() {
 
   useEffect(() => {
     setSelectedBrand("all");
+    setSelectedPriceRange("all");
+    setActiveFilters({});
   }, [categorySlug]);
 
   useEffect(() => {
@@ -339,12 +343,21 @@ export default function Category() {
       }
     }
 
+    if (activeFilters["in-stock"]) {
+      list = list.filter((item) => item.inStock !== false);
+    }
+
     if (selectedBrand && selectedBrand !== "all") {
-      const byBrand = list.filter(
+      list = list.filter(
         (item) => item.brand?.toLowerCase() === selectedBrand.toLowerCase()
       );
-      if (byBrand.length > 0) {
-        list = byBrand;
+    }
+
+    if (selectedPriceRange && selectedPriceRange !== "all") {
+      const range = PRICE_RANGE_OPTIONS.find((r) => r.id === selectedPriceRange);
+      if (range) {
+        if (range.min != null) list = list.filter((item) => item.price >= range.min);
+        if (range.max != null) list = list.filter((item) => item.price <= range.max);
       }
     }
 
@@ -362,7 +375,9 @@ export default function Category() {
       }
     }
 
-    if (activeSort === "hot-promo") {
+    if (activeFilters["new-arrival"] && activeSort === "popular") {
+      list.sort((a, b) => String(b.id).localeCompare(String(a.id)));
+    } else if (activeSort === "hot-promo") {
       list.sort((a, b) => (b.discountPercent || 0) - (a.discountPercent || 0));
     } else if (activeSort === "price-asc") {
       list.sort((a, b) => a.price - b.price);
@@ -371,7 +386,16 @@ export default function Category() {
     }
 
     return list;
-  }, [baseProducts, keywordParam, selectedBrand, minPriceParam, maxPriceParam, activeSort]);
+  }, [
+    baseProducts,
+    keywordParam,
+    activeFilters,
+    selectedBrand,
+    selectedPriceRange,
+    minPriceParam,
+    maxPriceParam,
+    activeSort,
+  ]);
 
   const currentCategoryTitle =
     CATEGORY_DISPLAY_NAMES[categorySlug.toLowerCase()] ||
@@ -424,6 +448,16 @@ export default function Category() {
           onToggleFilter={handleToggleFilter}
           activeSort={activeSort}
           onSelectSort={setActiveSort}
+          selectedPriceRange={selectedPriceRange}
+          onSelectPriceRange={setSelectedPriceRange}
+          brandOptions={availableBrands}
+          selectedBrand={selectedBrand}
+          onSelectBrand={setSelectedBrand}
+          onResetFilters={() => {
+            setActiveFilters({});
+            setSelectedPriceRange("all");
+            setSelectedBrand("all");
+          }}
         />
 
         {(minPriceParam != null || maxPriceParam != null || keywordParam) && (

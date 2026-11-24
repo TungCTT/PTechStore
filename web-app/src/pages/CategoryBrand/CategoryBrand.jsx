@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import CategoryBanners from "../../components/category/CategoryBanners/CategoryBanners";
 import CategoryFilterAndSort from "../../components/category/CategoryFilterAndSort/CategoryFilterAndSort";
-import { mapApiProductToCard } from "../../components/category/categoryData";
+import {
+  PRICE_RANGE_OPTIONS,
+  mapApiProductToCard,
+} from "../../components/category/categoryData";
 import BrandBreadcrumb from "../../components/categoryBrand/BrandBreadcrumb/BrandBreadcrumb";
 import BrandInfoAndNews from "../../components/categoryBrand/BrandInfoAndNews/BrandInfoAndNews";
 import BrandProductGrid from "../../components/categoryBrand/BrandProductGrid/BrandProductGrid";
@@ -71,6 +74,7 @@ export default function CategoryBrand() {
   const { showSuccess } = useNotification();
 
   const [activeFilters, setActiveFilters] = useState({});
+  const [selectedPriceRange, setSelectedPriceRange] = useState("all");
   const [activeSort, setActiveSort] = useState("popular");
   const [likedIds, setLikedIds] = useState({});
   const [apiBrandProducts, setApiBrandProducts] = useState([]);
@@ -175,9 +179,23 @@ export default function CategoryBrand() {
   }, [apiBrandProducts, categorySlug, brandSlug]);
 
   const displayedProducts = useMemo(() => {
-    const list = [...baseProducts];
+    let list = [...baseProducts];
 
-    if (activeSort === "hot-promo") {
+    if (activeFilters["in-stock"]) {
+      list = list.filter((item) => item.inStock !== false);
+    }
+
+    if (selectedPriceRange && selectedPriceRange !== "all") {
+      const range = PRICE_RANGE_OPTIONS.find((r) => r.id === selectedPriceRange);
+      if (range) {
+        if (range.min != null) list = list.filter((item) => item.price >= range.min);
+        if (range.max != null) list = list.filter((item) => item.price <= range.max);
+      }
+    }
+
+    if (activeFilters["new-arrival"] && activeSort === "popular") {
+      list.sort((a, b) => String(b.id).localeCompare(String(a.id)));
+    } else if (activeSort === "hot-promo") {
       list.sort((a, b) => (b.discountPercent || 0) - (a.discountPercent || 0));
     } else if (activeSort === "price-asc") {
       list.sort((a, b) => a.price - b.price);
@@ -186,7 +204,7 @@ export default function CategoryBrand() {
     }
 
     return list;
-  }, [baseProducts, activeSort]);
+  }, [baseProducts, activeFilters, selectedPriceRange, activeSort]);
 
   const handleToggleFilter = (filterId) => {
     setActiveFilters((prev) => ({ ...prev, [filterId]: !prev[filterId] }));
@@ -214,6 +232,13 @@ export default function CategoryBrand() {
           onToggleFilter={handleToggleFilter}
           activeSort={activeSort}
           onSelectSort={setActiveSort}
+          selectedPriceRange={selectedPriceRange}
+          onSelectPriceRange={setSelectedPriceRange}
+          hideBrand
+          onResetFilters={() => {
+            setActiveFilters({});
+            setSelectedPriceRange("all");
+          }}
         />
 
         <BrandProductGrid

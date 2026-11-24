@@ -1,4 +1,5 @@
-import { BrowserRouter as Router, Route, Routes } from "react-router-dom";
+import { useEffect } from "react";
+import { BrowserRouter as Router, Route, Routes, useLocation } from "react-router-dom";
 import ProtectedRoute from "../components/ProtectedRoute/ProtectedRoute";
 import AuthLayout from "../layout/AuthLayout/AuthLayout";
 import MainLayout from "../layout/MainLayout";
@@ -16,9 +17,18 @@ import OrderResult from "../pages/OrderResult/OrderResult";
 import BuildPc from "../pages/BuildPc/BuildPc";
 import Search from "../pages/Search/Search";
 
+function ScrollToTop() {
+  const { pathname, search } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname, search]);
+  return null;
+}
+
 const AppRoutes = () => {
   return (
     <Router>
+      <ScrollToTop />
       <Routes>
         <Route element={<AuthLayout />}>
           <Route path="/login" element={<Login />} />
