@@ -19,7 +19,7 @@ export default function ProductPurchasePanel({
         <div className="pdp-price-main">{formatVND(currentPrice)}</div>
         <div className="pdp-price-divider" />
         <div className="pdp-price-smember">
-          <span className="pdp-smember-badge">🎉 Smember</span>
+          <span className="pdp-smember-badge">🎉 P-Member</span>
           <span className="pdp-smember-dot">•</span>
           <span>
             Giảm thêm đến{" "}

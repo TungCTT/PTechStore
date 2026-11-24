@@ -19,40 +19,51 @@ import "./CategoryBrand.css";
 
 const CATEGORY_DISPLAY_NAMES = {
   laptop: "Laptop",
-  "dien-thoai": "Điện thoại",
-  "may-tinh-bang": "Máy tính bảng",
-  "man-hinh": "Màn hình",
   cpu: "CPU - Bộ vi xử lý",
   main: "Mainboard",
   mainboard: "Mainboard",
+  vga: "VGA - Card màn hình",
+  "card-man-hinh": "VGA - Card màn hình",
+  "graphics-card": "VGA - Card màn hình",
   ram: "RAM",
+  "o-cung-ssd": "Ổ cứng SSD",
+  "o-cung-hdd": "Ổ cứng HDD",
   "o-cung": "Ổ cứng",
+  case: "Case máy tính",
+  "case-may-tinh": "Case máy tính",
   nguon: "Nguồn máy tính",
   "nguon-may-tinh": "Nguồn máy tính",
-  vga: "VGA - Card màn hình",
+  "tan-nhiet-cpu": "Tản nhiệt CPU",
+  "tan-nhiet-case": "Tản nhiệt Case",
   "tan-nhiet": "Tản nhiệt",
-  case: "Case - Vỏ máy tính",
-  "case-may-tinh": "Case - Vỏ máy tính",
+  "man-hinh": "Màn hình",
+  monitor: "Màn hình",
   chuot: "Chuột máy tính",
   "chuot-may-tinh": "Chuột máy tính",
   "ban-phim": "Bàn phím",
-  "lot-chuot": "Lót chuột",
   "tai-nghe": "Tai nghe",
-  "phu-kien": "Phụ kiện",
 };
 
 const CATEGORY_SLUG_ALIASES = {
   mainboard: "main",
+  "card-man-hinh": "vga",
+  "graphics-card": "vga",
   "nguon-may-tinh": "nguon",
   "case-may-tinh": "case",
   "chuot-may-tinh": "chuot",
   monitor: "man-hinh",
 };
 
+const PARENT_CATEGORY_FALLBACKS = {
+  "o-cung-ssd": "o-cung",
+  "o-cung-hdd": "o-cung",
+  "tan-nhiet-cpu": "tan-nhiet",
+  "tan-nhiet-case": "tan-nhiet",
+  vga: "graphics-card",
+};
+
 const BRAND_SLUG_ALIASES = {
   macbook: "apple",
-  iphone: "apple",
-  ipad: "apple",
 };
 
 export default function CategoryBrand() {
@@ -103,19 +114,34 @@ export default function CategoryBrand() {
             b.name?.toLowerCase() === brandSlug.toLowerCase()
         );
 
-        if (!matchedCategory || !matchedBrand) {
-          if (active) setApiBrandProducts([]);
-          return;
+        let content = [];
+
+        if (matchedCategory && matchedBrand) {
+          const res = await filterProductsByPrice({
+            categoryId: matchedCategory.id,
+            brandId: matchedBrand.id,
+            page: 0,
+            size: 20,
+          });
+          content = res?.content || [];
         }
 
-        const res = await filterProductsByPrice({
-          categoryId: matchedCategory.id,
-          brandId: matchedBrand.id,
-          page: 0,
-          size: 20,
-        });
+        if (content.length === 0 && matchedBrand) {
+          const parentSlug = PARENT_CATEGORY_FALLBACKS[normalizedCatSlug];
+          const parentCategory = parentSlug
+            ? categories.find((c) => c.slug?.toLowerCase() === parentSlug)
+            : null;
+          if (parentCategory) {
+            const parentRes = await filterProductsByPrice({
+              categoryId: parentCategory.id,
+              brandId: matchedBrand.id,
+              page: 0,
+              size: 20,
+            });
+            content = parentRes?.content || [];
+          }
+        }
 
-        const content = res?.content || [];
         if (active && content.length > 0) {
           setApiBrandProducts(
             content.map((p, idx) => mapApiProductToCard(p, idx))

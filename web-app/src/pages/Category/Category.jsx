@@ -21,34 +21,135 @@ import "./Category.css";
 
 const CATEGORY_DISPLAY_NAMES = {
   laptop: "Laptop",
-  "dien-thoai": "Điện thoại",
-  "may-tinh-bang": "Máy tính bảng",
-  "man-hinh": "Màn hình",
   cpu: "CPU - Bộ vi xử lý",
   main: "Mainboard - Bo mạch chủ",
   mainboard: "Mainboard - Bo mạch chủ",
+  vga: "VGA - Card màn hình",
+  "card-man-hinh": "VGA - Card màn hình",
+  "graphics-card": "VGA - Card màn hình",
   ram: "RAM máy tính",
+  "o-cung-ssd": "Ổ cứng SSD",
+  "o-cung-hdd": "Ổ cứng HDD",
   "o-cung": "Ổ cứng SSD / HDD",
+  case: "Case máy tính",
+  "case-may-tinh": "Case máy tính",
   nguon: "Nguồn máy tính (PSU)",
   "nguon-may-tinh": "Nguồn máy tính (PSU)",
-  vga: "VGA - Card màn hình",
+  "tan-nhiet-cpu": "Tản nhiệt CPU",
+  "tan-nhiet-case": "Tản nhiệt Case",
   "tan-nhiet": "Tản nhiệt PC",
-  case: "Case - Vỏ máy tính",
-  "case-may-tinh": "Case - Vỏ máy tính",
+  "man-hinh": "Màn hình máy tính",
+  monitor: "Màn hình máy tính",
   chuot: "Chuột máy tính",
   "chuot-may-tinh": "Chuột máy tính",
   "ban-phim": "Bàn phím",
-  "lot-chuot": "Lót chuột",
   "tai-nghe": "Tai nghe",
-  "phu-kien": "Phụ kiện",
 };
 
 const CATEGORY_SLUG_ALIASES = {
   mainboard: "main",
+  "card-man-hinh": "vga",
+  "graphics-card": "vga",
   "nguon-may-tinh": "nguon",
   "case-may-tinh": "case",
   "chuot-may-tinh": "chuot",
   monitor: "man-hinh",
+};
+
+const PARENT_CATEGORY_FALLBACKS = {
+  "o-cung-ssd": "o-cung",
+  "o-cung-hdd": "o-cung",
+  "tan-nhiet-cpu": "tan-nhiet",
+  "tan-nhiet-case": "tan-nhiet",
+  vga: "graphics-card",
+};
+
+const FALLBACK_CATEGORY_PRODUCTS = {
+  cpu: [
+    {
+      id: "fb-cat-cpu-1",
+      brand: "intel",
+      name: "CPU Intel Core i7-14700K (20 Nhân 28 Luồng)",
+      cpuTag: "LGA1700",
+      gpuTag: "5.6 GHz",
+      specLine: "20 Nhân / 28 Luồng • Fullbox",
+      price: 10490000,
+      oldPrice: 11990000,
+      discountPercent: 13,
+      smemberText: "P-Member giảm đến 105.000đ",
+      studentText: "Bảo hành chính hãng 36 tháng",
+      promoNote: "Miễn phí lắp đặt khi Build PC tại PTechStore",
+      image: "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=500&q=80",
+    },
+  ],
+  "o-cung-ssd": [
+    {
+      id: "fb-cat-ssd-1",
+      brand: "samsung",
+      name: "Ổ cứng SSD Samsung 990 PRO 1TB PCIe Gen 4.0 NVMe M.2",
+      cpuTag: "1TB NVMe",
+      gpuTag: "7450 MB/s",
+      specLine: "PCIe Gen 4.0 • M.2 2280",
+      price: 2890000,
+      oldPrice: 3390000,
+      discountPercent: 15,
+      smemberText: "P-Member giảm đến 29.000đ",
+      studentText: "Bảo hành chính hãng 60 tháng",
+      promoNote: "Hỗ trợ nâng cấp SSD lấy liền tại PTechStore",
+      image: "https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=500&q=80",
+    },
+  ],
+  "o-cung-hdd": [
+    {
+      id: "fb-cat-hdd-1",
+      brand: "samsung",
+      name: "Ổ cứng HDD Seagate Barracuda 2TB 3.5 inch SATA III 7200RPM",
+      cpuTag: "2TB SATA",
+      gpuTag: "7200RPM",
+      specLine: "3.5 inch • Cache 256MB",
+      price: 1690000,
+      oldPrice: 1990000,
+      discountPercent: 15,
+      smemberText: "P-Member giảm đến 17.000đ",
+      studentText: "Bảo hành chính hãng 24 tháng",
+      promoNote: "Miễn phí lắp đặt khi Build PC tại PTechStore",
+      image: "https://images.unsplash.com/photo-1531492746076-161ca9bcad58?auto=format&fit=crop&w=500&q=80",
+    },
+  ],
+  "tan-nhiet-cpu": [
+    {
+      id: "fb-cat-cool-cpu-1",
+      brand: "corsair",
+      name: "Tản nhiệt nước AIO Corsair iCUE LINK H150i RGB 360mm",
+      cpuTag: "AIO 360mm",
+      gpuTag: "ARGB",
+      specLine: "3 Quạt 120mm • Intel / AMD",
+      price: 4690000,
+      oldPrice: 5290000,
+      discountPercent: 11,
+      smemberText: "P-Member giảm đến 47.000đ",
+      studentText: "Bảo hành chính hãng 60 tháng",
+      promoNote: "Miễn phí lắp đặt khi Build PC tại PTechStore",
+      image: "https://images.unsplash.com/photo-1587202372634-32705e3bf49c?auto=format&fit=crop&w=500&q=80",
+    },
+  ],
+  "tan-nhiet-case": [
+    {
+      id: "fb-cat-cool-case-1",
+      brand: "corsair",
+      name: "Bộ 3 Quạt Tản Nhiệt Case Corsair iCUE AR120 RGB 120mm",
+      cpuTag: "3x 120mm",
+      gpuTag: "PWM ARGB",
+      specLine: "Tốc độ 1850 RPM • Độ ồn thấp",
+      price: 1190000,
+      oldPrice: 1390000,
+      discountPercent: 14,
+      smemberText: "P-Member giảm đến 12.000đ",
+      studentText: "Bảo hành chính hãng 24 tháng",
+      promoNote: "Miễn phí lắp đặt khi Build PC tại PTechStore",
+      image: "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=500&q=80",
+    },
+  ],
 };
 
 export default function Category() {
@@ -72,6 +173,11 @@ export default function Category() {
   const minPriceParam = searchParams.get("minPrice");
   const maxPriceParam = searchParams.get("maxPrice");
   const priceLabelParam = searchParams.get("priceLabel");
+  const keywordParam = searchParams.get("keyword");
+
+  const normalizedCatSlug =
+    CATEGORY_SLUG_ALIASES[categorySlug.toLowerCase()] ||
+    categorySlug.toLowerCase();
 
   useEffect(() => {
     setSelectedBrand("all");
@@ -86,42 +192,69 @@ export default function Category() {
           getAllBrands().catch(() => []),
         ]);
 
-        const normalizedCatSlug =
-          CATEGORY_SLUG_ALIASES[categorySlug.toLowerCase()] ||
-          categorySlug.toLowerCase();
-
-        const matchedCategory = categories.find(
+        let matchedCategory = categories.find(
           (c) =>
             c.slug?.toLowerCase() === normalizedCatSlug ||
             c.slug?.toLowerCase() === categorySlug.toLowerCase() ||
             c.name?.toLowerCase() === categorySlug.toLowerCase()
         );
 
+        let allCatList = [];
+        let res = { content: [] };
+
+        if (matchedCategory?.id) {
+          const allCatRes = await filterProductsByPrice({
+            categoryId: matchedCategory.id,
+            page: 0,
+            size: 100,
+          });
+          allCatList = allCatRes?.content || [];
+          res =
+            minPriceParam != null || maxPriceParam != null
+              ? await filterProductsByPrice({
+                  categoryId: matchedCategory.id,
+                  minPrice:
+                    minPriceParam != null ? Number(minPriceParam) : undefined,
+                  maxPrice:
+                    maxPriceParam != null ? Number(maxPriceParam) : undefined,
+                  page: 0,
+                  size: 100,
+                })
+              : allCatRes;
+        }
+
+        // Fallback sang danh mục cha (vd: o-cung-ssd/o-cung-hdd -> o-cung, tan-nhiet-cpu/case -> tan-nhiet, vga -> graphics-card)
+        if (allCatList.length === 0) {
+          const parentSlug = PARENT_CATEGORY_FALLBACKS[normalizedCatSlug];
+          const parentCategory = parentSlug
+            ? categories.find((c) => c.slug?.toLowerCase() === parentSlug)
+            : null;
+          if (parentCategory?.id) {
+            matchedCategory = matchedCategory || parentCategory;
+            const parentAllRes = await filterProductsByPrice({
+              categoryId: parentCategory.id,
+              page: 0,
+              size: 100,
+            });
+            allCatList = parentAllRes?.content || [];
+            res =
+              minPriceParam != null || maxPriceParam != null
+                ? await filterProductsByPrice({
+                    categoryId: parentCategory.id,
+                    minPrice:
+                      minPriceParam != null ? Number(minPriceParam) : undefined,
+                    maxPrice:
+                      maxPriceParam != null ? Number(maxPriceParam) : undefined,
+                    page: 0,
+                    size: 100,
+                  })
+                : parentAllRes;
+          }
+        }
+
         if (active) {
           setCategoryNameFromApi(matchedCategory?.name || "");
         }
-
-        // Lấy danh sách sản phẩm thuộc category này (không lọc giá để lấy chuẩn các brand thực tế của category)
-        const allCatRes = await filterProductsByPrice({
-          categoryId: matchedCategory?.id,
-          page: 0,
-          size: 100,
-        });
-        const allCatList = allCatRes?.content || [];
-
-        // Nếu có lọc giá từ URL thì lọc tiếp hoặc gọi API với minPrice/maxPrice
-        const res =
-          minPriceParam != null || maxPriceParam != null
-            ? await filterProductsByPrice({
-              categoryId: matchedCategory?.id,
-              minPrice:
-                minPriceParam != null ? Number(minPriceParam) : undefined,
-              maxPrice:
-                maxPriceParam != null ? Number(maxPriceParam) : undefined,
-              page: 0,
-              size: 100,
-            })
-            : allCatRes;
 
         const list = res?.content || [];
         if (active) {
@@ -151,9 +284,7 @@ export default function Category() {
                   label:
                     isLaptopCategory && slugKey === "apple"
                       ? "MacBook"
-                      : normalizedCatSlug === "dien-thoai" && slugKey === "apple"
-                        ? "iPhone"
-                        : p.brand.name,
+                      : p.brand.name,
                   color: laptopStyle?.color || "#1e293b",
                   fontWeight: laptopStyle?.fontWeight || 800,
                   fontStyle: laptopStyle?.fontStyle,
@@ -182,16 +313,31 @@ export default function Category() {
     return () => {
       active = false;
     };
-  }, [categorySlug, minPriceParam, maxPriceParam, isLaptopCategory]);
+  }, [categorySlug, normalizedCatSlug, minPriceParam, maxPriceParam, isLaptopCategory]);
 
   const baseProducts = useMemo(() => {
     if (apiCards.length > 0) return apiCards;
     if (minPriceParam != null || maxPriceParam != null) return [];
-    return isLaptopCategory ? CATEGORY_PRODUCTS : [];
-  }, [apiCards, isLaptopCategory, minPriceParam, maxPriceParam]);
+    if (isLaptopCategory) return CATEGORY_PRODUCTS;
+    return FALLBACK_CATEGORY_PRODUCTS[normalizedCatSlug] || [];
+  }, [apiCards, isLaptopCategory, normalizedCatSlug, minPriceParam, maxPriceParam]);
 
   const displayedProducts = useMemo(() => {
     let list = [...baseProducts];
+
+    if (keywordParam) {
+      const q = keywordParam.trim().toLowerCase();
+      const matchedByKeyword = list.filter(
+        (item) =>
+          item.name?.toLowerCase().includes(q) ||
+          item.brand?.toLowerCase().includes(q) ||
+          item.cpuTag?.toLowerCase().includes(q) ||
+          item.gpuTag?.toLowerCase().includes(q)
+      );
+      if (matchedByKeyword.length > 0) {
+        list = matchedByKeyword;
+      }
+    }
 
     if (selectedBrand && selectedBrand !== "all") {
       const byBrand = list.filter(
@@ -225,7 +371,7 @@ export default function Category() {
     }
 
     return list;
-  }, [baseProducts, selectedBrand, minPriceParam, maxPriceParam, activeSort]);
+  }, [baseProducts, keywordParam, selectedBrand, minPriceParam, maxPriceParam, activeSort]);
 
   const currentCategoryTitle =
     CATEGORY_DISPLAY_NAMES[categorySlug.toLowerCase()] ||
@@ -280,47 +426,91 @@ export default function Category() {
           onSelectSort={setActiveSort}
         />
 
-        {(minPriceParam != null || maxPriceParam != null) && (
+        {(minPriceParam != null || maxPriceParam != null || keywordParam) && (
           <div
             style={{
               display: "flex",
               alignItems: "center",
+              flexWrap: "wrap",
               gap: "10px",
               marginBottom: "14px",
               fontSize: "13px",
               color: "#1e293b",
             }}
           >
-            <span>Đang lọc theo mức giá:</span>
-            <span
-              style={{
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "8px",
-                padding: "5px 12px",
-                borderRadius: "8px",
-                background: "#fef2f2",
-                border: "1px solid #d70018",
-                color: "#d70018",
-                fontWeight: 700,
-              }}
-            >
-              {priceLabelParam || "Theo khoảng giá"}
-              <button
-                type="button"
-                onClick={() => setSearchParams({})}
+            <span>Đang lọc:</span>
+            {(minPriceParam != null || maxPriceParam != null) && (
+              <span
                 style={{
-                  border: "none",
-                  background: "transparent",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  padding: "5px 12px",
+                  borderRadius: "8px",
+                  background: "#fef2f2",
+                  border: "1px solid #d70018",
                   color: "#d70018",
-                  fontWeight: 800,
-                  cursor: "pointer",
-                  padding: 0,
+                  fontWeight: 700,
                 }}
               >
-                ✕
-              </button>
-            </span>
+                {priceLabelParam || "Theo khoảng giá"}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = new URLSearchParams(searchParams);
+                    next.delete("minPrice");
+                    next.delete("maxPrice");
+                    next.delete("priceLabel");
+                    setSearchParams(next);
+                  }}
+                  style={{
+                    border: "none",
+                    background: "transparent",
+                    color: "#d70018",
+                    fontWeight: 800,
+                    cursor: "pointer",
+                    padding: 0,
+                  }}
+                >
+                  ✕
+                </button>
+              </span>
+            )}
+            {keywordParam && (
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  padding: "5px 12px",
+                  borderRadius: "8px",
+                  background: "#eff6ff",
+                  border: "1px solid #2563eb",
+                  color: "#1d4ed8",
+                  fontWeight: 700,
+                }}
+              >
+                Từ khóa: {keywordParam}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = new URLSearchParams(searchParams);
+                    next.delete("keyword");
+                    setSearchParams(next);
+                  }}
+                  style={{
+                    border: "none",
+                    background: "transparent",
+                    color: "#1d4ed8",
+                    fontWeight: 800,
+                    cursor: "pointer",
+                    padding: 0,
+                  }}
+                >
+                  ✕
+                </button>
+              </span>
+            )}
           </div>
         )}
 

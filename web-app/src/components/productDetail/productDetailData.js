@@ -112,7 +112,7 @@ export const FALLBACK_PRODUCT = {
       content: (
         <>
           1 ĐỔI 1 trong 30 ngày nếu có lỗi phần cứng nhà sản xuất. Bảo hành 12 tháng tại trung tâm
-          bảo hành chính hãng Apple: CareS.vn <a href="#warranty">Xem chi tiết</a>
+          bảo hành chính hãng Apple &amp; PTechStore <a href="#warranty">Xem chi tiết</a>
           <br />
           Xem thông tin kích hoạt bảo hành các sản phẩm Apple{" "}
           <a href="#warranty-info">Chi tiết tại đây</a>
@@ -265,17 +265,17 @@ export const BUNDLE_DEALS = [
 export const ACCESSORIES = [
   {
     id: "acc1",
-    name: "Khăn lau màn hình Apple - MLH74ZA/A",
-    smemberText: "Smember giảm thêm đến 13.000đ",
-    price: 269000,
-    oldPrice: null,
+    name: "Chuột không dây Logitech MX Master 3S",
+    smemberText: "P-Member giảm thêm đến 120.000đ",
+    price: 2490000,
+    oldPrice: 2790000,
     image:
-      "https://images.unsplash.com/photo-1586953208448-b95a79798f07?auto=format&fit=crop&w=200&q=80",
+      "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop&w=200&q=80",
   },
   {
     id: "acc2",
-    name: "Giá đỡ Laptop Hyper Stand Folding Alunium HTU6",
-    smemberText: "Smember giảm thêm đến 35.000đ",
+    name: "Giá đỡ Laptop Hyper Stand Folding Aluminium HTU6",
+    smemberText: "P-Member giảm thêm đến 35.000đ",
     price: 702000,
     oldPrice: 780000,
     image:
@@ -283,37 +283,37 @@ export const ACCESSORIES = [
   },
   {
     id: "acc3",
-    name: "Sạc Samsung 45W không kèm cáp T4511",
-    smemberText: "Smember giảm thêm đến 29.000đ",
-    price: 570000,
-    oldPrice: 890000,
+    name: "Bàn phím cơ không dây Akko MonsGeek M1W V3",
+    smemberText: "P-Member giảm thêm đến 150.000đ",
+    price: 2590000,
+    oldPrice: 2890000,
     image:
-      "https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=200&q=80",
+      "https://images.unsplash.com/photo-1511467687858-23d96c32e4ae?auto=format&fit=crop&w=200&q=80",
   },
 ];
 
 export const DEFAULT_RELATED = [
   {
     id: "rel-1",
-    brandName: "SAMSUNG",
-    name: "Bàn phím + Bao da AI Samsung Galaxy Tab S10 FE...",
-    price: 3133600,
-    oldPrice: 3917000,
-    discountPercent: 20,
-    promoNote: "Giảm đến 50% khi mua kèm máy",
+    brandName: "LG",
+    name: "Màn hình Gaming LG UltraGear 27GR75Q-B 27 inch 2K 165Hz",
+    price: 6490000,
+    oldPrice: 7490000,
+    discountPercent: 13,
+    promoNote: "Giảm thêm 500K khi mua kèm PC / Laptop",
     image:
-      "https://images.unsplash.com/photo-1544244015-0df4b3ffc6b0?auto=format&fit=crop&w=500&q=80",
+      "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=500&q=80",
   },
   {
     id: "rel-2",
-    brandName: "SAMSUNG",
-    name: "Bàn phím + Bao da AI Samsung Galaxy Tab S11...",
-    price: 3192000,
-    oldPrice: 3990000,
-    discountPercent: 20,
-    promoNote: "Giảm đến 50% khi mua kèm máy",
+    brandName: "ASUS",
+    name: "VGA ASUS TUF Gaming GeForce RTX 4070 Super 12GB GDDR6X",
+    price: 18490000,
+    oldPrice: 19990000,
+    discountPercent: 8,
+    promoNote: "Miễn phí lắp đặt khi Build PC tại PTechStore",
     image:
-      "https://images.unsplash.com/photo-1585790050230-5dd28404ccb9?auto=format&fit=crop&w=500&q=80",
+      "https://images.unsplash.com/photo-1591488320449-011701bb6704?auto=format&fit=crop&w=500&q=80",
   },
   {
     id: "rel-3",
@@ -454,8 +454,8 @@ export const buildProductView = (apiProduct) => {
           icon: "shield",
           content: (
             <>
-              1 ĐỔI 1 trong 30 ngày nếu có lỗi phần cứng nhà sản xuất. Bảo hành 12 - 24 tháng tại
-              trung tâm bảo hành chính hãng {brandDisplayName}: CareS.vn{" "}
+              1 ĐỔI 1 trong 30 ngày nếu có lỗi phần cứng nhà sản xuất. Bảo hành 12 - 36 tháng tại
+              trung tâm bảo hành chính hãng {brandDisplayName} &amp; PTechStore{" "}
               <a href="#warranty">Xem chi tiết</a>
             </>
           ),

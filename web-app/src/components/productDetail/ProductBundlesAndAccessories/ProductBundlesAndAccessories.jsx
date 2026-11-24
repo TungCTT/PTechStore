@@ -55,7 +55,7 @@ export default function ProductBundlesAndAccessories({
               <img src={acc.image} alt={acc.name} />
               <div className="pdp-acc-info">
                 <h4>{acc.name}</h4>
-                <p className="pdp-acc-smember">{acc.smemberText}</p>
+                {false && <p className="pdp-acc-smember">{acc.smemberText}</p>}
                 <div className="pdp-acc-foot">
                   <div className="pdp-acc-prices">
                     <span className="pdp-acc-price">{formatVND(acc.price)}</span>

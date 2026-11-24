@@ -1,23 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import {
-  LAPTOP_MEGA_DATA,
-  MOUSE_KB_MEGA_DATA,
-  PC_PARTS_MEGA_DATA,
-  PHONE_MEGA_DATA,
+  GROUP_MEGA_CONFIGS,
   SIDEBAR_MENU_ITEMS,
+  SINGLE_MEGA_CONFIGS,
 } from "../megaMenuData";
 import "./MegaMenu.css";
 
 const renderSidebarIcon = (icon) => {
   switch (icon) {
-    case "phone":
-      return (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
-          <rect x="6" y="2" width="12" height="20" rx="2.5" />
-          <path d="M12 18h.01" />
-        </svg>
-      );
     case "laptop":
       return (
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
@@ -25,12 +16,67 @@ const renderSidebarIcon = (icon) => {
           <path d="M2 20h20" />
         </svg>
       );
-    case "pc":
+    case "cpu":
       return (
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
-          <rect x="2" y="4" width="12" height="10" rx="1.5" />
-          <path d="M5 18h6M8 14v4" />
-          <rect x="17" y="4" width="5" height="14" rx="1" />
+          <rect x="6" y="6" width="12" height="12" rx="2" />
+          <rect x="9" y="9" width="6" height="6" />
+          <path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" />
+        </svg>
+      );
+    case "main":
+      return (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+          <rect x="3" y="3" width="18" height="18" rx="2" />
+          <rect x="7" y="7" width="6" height="6" rx="1" />
+          <path d="M17 7v4M17 14v3M7 17h6" />
+        </svg>
+      );
+    case "vga":
+      return (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+          <rect x="2" y="6" width="20" height="12" rx="2" />
+          <circle cx="9" cy="12" r="3" />
+          <circle cx="16" cy="12" r="2.5" />
+          <path d="M6 18v2M12 18v2" />
+        </svg>
+      );
+    case "ram":
+      return (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+          <rect x="2" y="7" width="20" height="8" rx="1.5" />
+          <path d="M6 15v3M10 15v3M14 15v3M18 15v3M6 10h2M11 10h2M16 10h2" />
+        </svg>
+      );
+    case "storage":
+      return (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+          <rect x="4" y="3" width="16" height="18" rx="2" />
+          <circle cx="12" cy="10" r="3.5" />
+          <path d="M8 17h8" />
+        </svg>
+      );
+    case "case":
+      return (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+          <rect x="6" y="2" width="12" height="20" rx="2" />
+          <path d="M10 6h4M10 10h4" />
+          <circle cx="12" cy="16" r="1.5" />
+        </svg>
+      );
+    case "cooling":
+      return (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+          <circle cx="12" cy="12" r="9" />
+          <circle cx="12" cy="12" r="2" />
+          <path d="M12 3c2 2 2 5 0 7M21 12c-2 2-5 2-7 0M12 21c-2-2-2-5 0-7M3 12c2-2 5-2 7 0" />
+        </svg>
+      );
+    case "monitor":
+      return (
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+          <rect x="2" y="4" width="20" height="13" rx="2" />
+          <path d="M8 21h8M12 17v4" />
         </svg>
       );
     case "mouse":
@@ -40,56 +86,10 @@ const renderSidebarIcon = (icon) => {
           <path d="M12 7v4" />
         </svg>
       );
-    case "audio":
+    case "build":
       return (
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
-          <path d="M3 18v-6a9 9 0 0 1 18 0v6" />
-          <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z" />
-        </svg>
-      );
-    case "watch":
-      return (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
-          <circle cx="12" cy="12" r="6" />
-          <polyline points="12 9 12 12 13.5 13.5" />
-          <path d="M9 2h6l1 4H8l1-4zM9 22h6l1-4H8l1 4z" />
-        </svg>
-      );
-    case "appliance":
-      return (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
-          <path d="M3 10l9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V10z" />
-          <path d="M9 21V12h6v9" />
-        </svg>
-      );
-    case "tv":
-      return (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
-          <rect x="2" y="5" width="20" height="13" rx="2" />
-          <path d="M8 21h8M12 18v3" />
-        </svg>
-      );
-    case "trade":
-      return (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
-          <polyline points="17 1 21 5 17 9" />
-          <path d="M3 11V9a4 4 0 0 1 4-4h14" />
-          <polyline points="7 23 3 19 7 15" />
-          <path d="M21 13v2a4 4 0 0 1-4 4H3" />
-        </svg>
-      );
-    case "used":
-      return (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
-          <path d="M21 8v13H3V8" />
-          <path d="M1 3h22v5H1zM10 12h4" />
-        </svg>
-      );
-    case "promo":
-      return (
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
-          <circle cx="12" cy="12" r="9" />
-          <path d="M9 15l6-6M9.5 9.5h.01M14.5 14.5h.01" />
+          <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
         </svg>
       );
     default:
@@ -168,46 +168,28 @@ export function MegaMenuFlyout({ activeItemId, onClose }) {
 
   if (!activeItemId) return null;
 
-  // 1. Điện thoại: Chỉ hiển thị Thương hiệu & Phân khúc giá
-  if (activeItemId === "phone") {
+  const singleConfig = SINGLE_MEGA_CONFIGS[activeItemId];
+  if (singleConfig) {
     return (
       <div className="mega-flyout">
         <BrandAndPriceSection
-          categorySlug={PHONE_MEGA_DATA.categorySlug}
-          brandTitle="Thương hiệu"
-          priceTitle="Phân khúc giá"
-          brands={PHONE_MEGA_DATA.brands}
-          priceRanges={PHONE_MEGA_DATA.priceRanges}
+          categorySlug={singleConfig.categorySlug}
+          brandTitle={singleConfig.brandTitle || "Thương hiệu"}
+          priceTitle={singleConfig.priceTitle || "Phân khúc giá"}
+          brands={singleConfig.brands}
+          priceRanges={singleConfig.priceRanges}
           onClose={onClose}
         />
       </div>
     );
   }
 
-  // 2. Laptop: Chỉ hiển thị Thương hiệu & Phân khúc giá
-  if (activeItemId === "laptop") {
-    return (
-      <div className="mega-flyout">
-        <BrandAndPriceSection
-          categorySlug={LAPTOP_MEGA_DATA.categorySlug}
-          brandTitle="Thương hiệu"
-          priceTitle="Phân khúc giá"
-          brands={LAPTOP_MEGA_DATA.brands}
-          priceRanges={LAPTOP_MEGA_DATA.priceRanges}
-          onClose={onClose}
-        />
-      </div>
-    );
-  }
-
-  // 3. & 4. Nhóm nhiều category con ("Linh kiện, Màn hình" và "Chuột, Bàn phím"):
-  // Chỉ hiển thị các category con. Khi di chuột vào từng category con thì hiện Thương hiệu & Phân khúc giá của nó.
-  if (activeItemId === "pc-parts" || activeItemId === "mouse-kb") {
-    const groupData =
-      activeItemId === "pc-parts" ? PC_PARTS_MEGA_DATA : MOUSE_KB_MEGA_DATA;
-    const hoveredChild = groupData.categories.find(
-      (c) => c.slug === hoveredChildSlug
-    );
+  const groupData = GROUP_MEGA_CONFIGS[activeItemId];
+  if (groupData) {
+    const effectiveChildSlug = hoveredChildSlug || groupData.categories[0]?.slug;
+    const hoveredChild =
+      groupData.categories.find((c) => c.slug === effectiveChildSlug) ||
+      groupData.categories[0];
 
     return (
       <div className="mega-flyout">
@@ -218,7 +200,7 @@ export function MegaMenuFlyout({ activeItemId, onClose }) {
             </h4>
             <div className="mega-parts-grid">
               {groupData.categories.map((cat) => {
-                const isChildActive = hoveredChildSlug === cat.slug;
+                const isChildActive = effectiveChildSlug === cat.slug;
                 return (
                   <Link
                     key={cat.slug}
@@ -266,6 +248,11 @@ export default function MegaMenu({
 
   const handleItemClick = (item) => {
     if (item.disabled) return;
+    if (item.customPath) {
+      navigate(item.customPath);
+      onSelectItem?.(item);
+      return;
+    }
     if (!item.isGroupOnly && item.categorySlug) {
       navigate(`/category/${item.categorySlug}`);
       onSelectItem?.(item);

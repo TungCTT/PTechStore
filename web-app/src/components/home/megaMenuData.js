@@ -1,13 +1,131 @@
-export const SIDEBAR_MENU_ITEMS = [
-  // 4 mục đầu có Mega Menu / điều hướng
+export const ALL_15_CATEGORIES = [
   {
-    id: "phone",
-    label: "Điện thoại",
-    icon: "phone",
-    categorySlug: "dien-thoai",
-    isGroupOnly: false,
-    hasMegaMenu: true,
+    slug: "laptop",
+    label: "Laptop",
+    shortLabel: "Laptop",
+    group: "laptop",
+    image:
+      "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=240&q=80",
   },
+  {
+    slug: "cpu",
+    label: "CPU",
+    shortLabel: "CPU",
+    group: "core",
+    image:
+      "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=240&q=80",
+  },
+  {
+    slug: "main",
+    label: "Mainboard",
+    shortLabel: "Mainboard",
+    group: "core",
+    image:
+      "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=240&q=80",
+  },
+  {
+    slug: "vga",
+    label: "Card màn hình",
+    shortLabel: "Card màn hình",
+    group: "core",
+    image:
+      "https://images.unsplash.com/photo-1591488320449-011701bb6704?auto=format&fit=crop&w=240&q=80",
+  },
+  {
+    slug: "ram",
+    label: "RAM",
+    shortLabel: "RAM",
+    group: "core",
+    image:
+      "https://images.unsplash.com/photo-1562976540-1502c2145186?auto=format&fit=crop&w=240&q=80",
+  },
+  {
+    slug: "o-cung-ssd",
+    fallbackSlug: "o-cung",
+    label: "Ổ cứng SSD",
+    shortLabel: "Ổ cứng SSD",
+    group: "storage-power-cool",
+    image:
+      "https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=240&q=80",
+  },
+  {
+    slug: "o-cung-hdd",
+    fallbackSlug: "o-cung",
+    label: "Ổ cứng HDD",
+    shortLabel: "Ổ cứng HDD",
+    group: "storage-power-cool",
+    image:
+      "https://images.unsplash.com/photo-1531492746076-161ca9bcad58?auto=format&fit=crop&w=240&q=80",
+  },
+  {
+    slug: "case",
+    label: "Case máy tính",
+    shortLabel: "Case máy tính",
+    group: "storage-power-cool",
+    image:
+      "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=240&q=80",
+  },
+  {
+    slug: "nguon",
+    label: "Nguồn máy tính",
+    shortLabel: "Nguồn máy tính",
+    group: "storage-power-cool",
+    image:
+      "https://images.unsplash.com/photo-1587202372616-b43abea06c2a?auto=format&fit=crop&w=240&q=80",
+  },
+  {
+    slug: "tan-nhiet-cpu",
+    fallbackSlug: "tan-nhiet",
+    label: "Tản nhiệt CPU",
+    shortLabel: "Tản nhiệt CPU",
+    group: "storage-power-cool",
+    image:
+      "https://images.unsplash.com/photo-1587202372634-32705e3bf49c?auto=format&fit=crop&w=240&q=80",
+  },
+  {
+    slug: "tan-nhiet-case",
+    fallbackSlug: "tan-nhiet",
+    label: "Tản nhiệt Case",
+    shortLabel: "Tản nhiệt Case",
+    group: "storage-power-cool",
+    image:
+      "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=240&q=80",
+  },
+  {
+    slug: "man-hinh",
+    label: "Màn hình",
+    shortLabel: "Màn hình",
+    group: "monitor",
+    image:
+      "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=240&q=80",
+  },
+  {
+    slug: "chuot",
+    label: "Chuột",
+    shortLabel: "Chuột",
+    group: "gear",
+    image:
+      "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop&w=240&q=80",
+  },
+  {
+    slug: "ban-phim",
+    label: "Bàn phím",
+    shortLabel: "Bàn phím",
+    group: "gear",
+    image:
+      "https://images.unsplash.com/photo-1511467687858-23d96c32e4ae?auto=format&fit=crop&w=240&q=80",
+  },
+  {
+    slug: "tai-nghe",
+    label: "Tai nghe",
+    shortLabel: "Tai nghe",
+    group: "gear",
+    image:
+      "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=240&q=80",
+  },
+];
+
+export const SIDEBAR_MENU_ITEMS = [
   {
     id: "laptop",
     label: "Laptop",
@@ -17,95 +135,91 @@ export const SIDEBAR_MENU_ITEMS = [
     hasMegaMenu: true,
   },
   {
-    id: "pc-parts",
-    label: "Linh kiện, Màn hình",
-    icon: "pc",
-    categorySlug: null, // Chỉ hiển thị nhóm, mở Mega Menu chọn từng category con
+    id: "cpu",
+    label: "CPU - Bộ vi xử lý",
+    icon: "cpu",
+    categorySlug: "cpu",
+    isGroupOnly: false,
+    hasMegaMenu: true,
+  },
+  {
+    id: "main",
+    label: "Mainboard - Bo mạch chủ",
+    icon: "main",
+    categorySlug: "main",
+    isGroupOnly: false,
+    hasMegaMenu: true,
+  },
+  {
+    id: "vga",
+    label: "Card màn hình (VGA)",
+    icon: "vga",
+    categorySlug: "vga",
+    isGroupOnly: false,
+    hasMegaMenu: true,
+  },
+  {
+    id: "ram",
+    label: "RAM - Bộ nhớ trong",
+    icon: "ram",
+    categorySlug: "ram",
+    isGroupOnly: false,
+    hasMegaMenu: true,
+  },
+  {
+    id: "storage",
+    label: "Ổ cứng SSD, HDD",
+    icon: "storage",
+    categorySlug: null,
     isGroupOnly: true,
     hasMegaMenu: true,
   },
   {
-    id: "mouse-kb",
-    label: "Chuột, Bàn phím",
+    id: "case-psu",
+    label: "Case, Nguồn máy tính",
+    icon: "case",
+    categorySlug: null,
+    isGroupOnly: true,
+    hasMegaMenu: true,
+  },
+  {
+    id: "cooling",
+    label: "Tản nhiệt CPU, Case",
+    icon: "cooling",
+    categorySlug: null,
+    isGroupOnly: true,
+    hasMegaMenu: true,
+  },
+  {
+    id: "monitor",
+    label: "Màn hình máy tính",
+    icon: "monitor",
+    categorySlug: "man-hinh",
+    isGroupOnly: false,
+    hasMegaMenu: true,
+  },
+  {
+    id: "gear",
+    label: "Chuột, Bàn phím, Tai nghe",
     icon: "mouse",
-    categorySlug: null, // Chỉ hiển thị nhóm, mở Mega Menu chọn từng category con
+    categorySlug: null,
     isGroupOnly: true,
     hasMegaMenu: true,
   },
-
-  // 4 mục ở giữa (hiển thị cho đẹp, chưa ấn vào được theo yêu cầu)
   {
-    id: "audio",
-    label: "Âm thanh, Mic thu âm",
-    icon: "audio",
-    disabled: true,
-  },
-  {
-    id: "watch-cam",
-    label: "Đồng hồ, Camera",
-    icon: "watch",
-    disabled: true,
-  },
-  {
-    id: "home-appliance",
-    label: "Đồ gia dụng, Làm đẹp",
-    icon: "appliance",
-    disabled: true,
-  },
-  {
-    id: "tv",
-    label: "Tivi, Điện máy",
-    icon: "tv",
-    disabled: true,
-  },
-
-  // 4 mục ở cuối (hiển thị cho đẹp, chưa ấn vào được theo yêu cầu)
-  {
-    id: "trade-in",
-    label: "Thu cũ đổi mới",
-    icon: "trade",
-    disabled: true,
-  },
-  {
-    id: "used",
-    label: "Hàng cũ",
-    icon: "used",
-    disabled: true,
-  },
-  {
-    id: "promo",
-    label: "Khuyến mãi",
-    icon: "promo",
-    disabled: true,
-  },
-  {
-    id: "tech-news",
-    label: "Tin công nghệ",
-    icon: "news",
-    disabled: true,
+    id: "build-pc",
+    label: "Xây dựng cấu hình (Build PC)",
+    icon: "build",
+    customPath: "/build-pc",
+    isGroupOnly: false,
+    hasMegaMenu: false,
   },
 ];
 
-export const PHONE_MEGA_DATA = {
-  categorySlug: "dien-thoai",
-  brandTitle: "Thương hiệu điện thoại",
-  brands: [
-    { id: "apple", label: " iPhone", color: "#111827", fontWeight: 700 },
-    { id: "samsung", label: "SAMSUNG", color: "#1d4ed8", fontWeight: 800 },
-    { id: "xiaomi", label: "Xiaomi", color: "#ea580c", fontWeight: 800 },
-  ],
-  priceRanges: [
-    { label: "Dưới 5 triệu", minPrice: 0, maxPrice: 5000000 },
-    { label: "Từ 5 - 10 triệu", minPrice: 5000000, maxPrice: 10000000 },
-    { label: "Từ 10 - 20 triệu", minPrice: 10000000, maxPrice: 20000000 },
-    { label: "Từ 20 - 30 triệu", minPrice: 20000000, maxPrice: 30000000 },
-    { label: "Trên 30 triệu", minPrice: 30000000, maxPrice: null },
-  ],
-};
-
 export const LAPTOP_MEGA_DATA = {
   categorySlug: "laptop",
-  brandTitle: "Thương hiệu laptop",
+  brandTitle: "Thương hiệu Laptop",
+  priceTitle: "Phân khúc giá Laptop",
   brands: [
     { id: "apple", label: " MacBook", color: "#111827", fontWeight: 700 },
     { id: "asus", label: "ASUS", color: "#0f172a", fontWeight: 800, letterSpacing: "0.06em" },
@@ -126,279 +240,349 @@ export const LAPTOP_MEGA_DATA = {
   ],
 };
 
-// Nhóm "Linh kiện, Màn hình": Màn hình được gộp chung làm 1 category con cùng với các linh kiện.
-// Khi di chuột vào bất kỳ category con nào sẽ hiển thị Thương hiệu & Phân khúc giá của category con đó.
-export const PC_PARTS_MEGA_DATA = {
-  title: "Linh kiện máy tính & Màn hình",
-  categories: [
-    {
-      slug: "cpu",
-      label: "CPU",
-      image: "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=160&q=80",
-      brands: [
-        { id: "intel", label: "Intel", color: "#0284c7", fontWeight: 800 },
-        { id: "amd", label: "AMD", color: "#dc2626", fontWeight: 800 },
-      ],
-      priceRanges: [
-        { label: "Dưới 5 triệu", minPrice: 0, maxPrice: 5000000 },
-        { label: "Từ 5 - 10 triệu", minPrice: 5000000, maxPrice: 10000000 },
-        { label: "Từ 10 - 15 triệu", minPrice: 10000000, maxPrice: 15000000 },
-        { label: "Trên 15 triệu", minPrice: 15000000, maxPrice: null },
-      ],
-    },
-    {
-      slug: "main",
-      label: "Main",
-      image: "https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=160&q=80",
-      brands: [
-        { id: "asus", label: "ASUS", color: "#0f172a", fontWeight: 800 },
-        { id: "msi", label: "MSI", color: "#dc2626", fontWeight: 800 },
-      ],
-      priceRanges: [
-        { label: "Dưới 3 triệu", minPrice: 0, maxPrice: 3000000 },
-        { label: "Từ 3 - 6 triệu", minPrice: 3000000, maxPrice: 6000000 },
-        { label: "Từ 6 - 10 triệu", minPrice: 6000000, maxPrice: 10000000 },
-        { label: "Trên 10 triệu", minPrice: 10000000, maxPrice: null },
-      ],
-    },
-    {
-      slug: "ram",
-      label: "RAM",
-      image: "https://images.unsplash.com/photo-1562976540-1502c2145186?auto=format&fit=crop&w=160&q=80",
-      brands: [
-        { id: "kingston", label: "Kingston", color: "#dc2626", fontWeight: 800 },
-      ],
-      priceRanges: [
-        { label: "Dưới 1.5 triệu", minPrice: 0, maxPrice: 1500000 },
-        { label: "Từ 1.5 - 3 triệu", minPrice: 1500000, maxPrice: 3000000 },
-        { label: "Từ 3 - 5 triệu", minPrice: 3000000, maxPrice: 5000000 },
-        { label: "Trên 5 triệu", minPrice: 5000000, maxPrice: null },
-      ],
-    },
-    {
-      slug: "o-cung",
-      label: "Ổ cứng",
-      image: "https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=160&q=80",
-      brands: [
-        { id: "samsung", label: "SAMSUNG", color: "#1d4ed8", fontWeight: 800 },
-      ],
-      priceRanges: [
-        { label: "Dưới 1.5 triệu", minPrice: 0, maxPrice: 1500000 },
-        { label: "Từ 1.5 - 3 triệu", minPrice: 1500000, maxPrice: 3000000 },
-        { label: "Từ 3 - 6 triệu", minPrice: 3000000, maxPrice: 6000000 },
-        { label: "Trên 6 triệu", minPrice: 6000000, maxPrice: null },
-      ],
-    },
-    {
-      slug: "nguon",
-      label: "Nguồn",
-      image: "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=160&q=80",
-      brands: [
-        { id: "corsair", label: "Corsair", color: "#0f172a", fontWeight: 800 },
-      ],
-      priceRanges: [
-        { label: "Dưới 1.5 triệu", minPrice: 0, maxPrice: 1500000 },
-        { label: "Từ 1.5 - 3 triệu", minPrice: 1500000, maxPrice: 3000000 },
-        { label: "Từ 3 - 5 triệu", minPrice: 3000000, maxPrice: 5000000 },
-        { label: "Trên 5 triệu", minPrice: 5000000, maxPrice: null },
-      ],
-    },
-    {
-      slug: "vga",
-      label: "VGA",
-      image: "https://images.unsplash.com/photo-1591488320449-011701bb6704?auto=format&fit=crop&w=160&q=80",
-      brands: [
-        { id: "asus", label: "ASUS", color: "#0f172a", fontWeight: 800 },
-      ],
-      priceRanges: [
-        { label: "Dưới 8 triệu", minPrice: 0, maxPrice: 8000000 },
-        { label: "Từ 8 - 15 triệu", minPrice: 8000000, maxPrice: 15000000 },
-        { label: "Từ 15 - 25 triệu", minPrice: 15000000, maxPrice: 25000000 },
-        { label: "Trên 25 triệu", minPrice: 25000000, maxPrice: null },
-      ],
-    },
-    {
-      slug: "tan-nhiet",
-      label: "Tản nhiệt",
-      image: "https://images.unsplash.com/photo-1587202372634-32705e3bf49c?auto=format&fit=crop&w=160&q=80",
-      brands: [
-        { id: "corsair", label: "Corsair", color: "#0f172a", fontWeight: 800 },
-      ],
-      priceRanges: [
-        { label: "Dưới 1 triệu", minPrice: 0, maxPrice: 1000000 },
-        { label: "Từ 1 - 3 triệu", minPrice: 1000000, maxPrice: 3000000 },
-        { label: "Từ 3 - 5 triệu", minPrice: 3000000, maxPrice: 5000000 },
-        { label: "Trên 5 triệu", minPrice: 5000000, maxPrice: null },
-      ],
-    },
-    {
-      slug: "case",
-      label: "Case",
-      image: "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=160&q=80",
-      brands: [
-        { id: "corsair", label: "Corsair", color: "#0f172a", fontWeight: 800 },
-      ],
-      priceRanges: [
-        { label: "Dưới 1 triệu", minPrice: 0, maxPrice: 1000000 },
-        { label: "Từ 1 - 2.5 triệu", minPrice: 1000000, maxPrice: 2500000 },
-        { label: "Từ 2.5 - 5 triệu", minPrice: 2500000, maxPrice: 5000000 },
-        { label: "Trên 5 triệu", minPrice: 5000000, maxPrice: null },
-      ],
-    },
-    {
-      slug: "man-hinh",
-      label: "Màn hình",
-      image: "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=160&q=80",
-      brands: [
-        { id: "dell", label: "DELL", color: "#0369a1", fontWeight: 800 },
-      ],
-      priceRanges: [
-        { label: "Dưới 3 triệu", minPrice: 0, maxPrice: 3000000 },
-        { label: "Từ 3 - 6 triệu", minPrice: 3000000, maxPrice: 6000000 },
-        { label: "Từ 6 - 12 triệu", minPrice: 6000000, maxPrice: 12000000 },
-        { label: "Trên 12 triệu", minPrice: 12000000, maxPrice: null },
-      ],
-    },
-  ],
+export const SINGLE_MEGA_CONFIGS = {
+  laptop: LAPTOP_MEGA_DATA,
+  cpu: {
+    categorySlug: "cpu",
+    brandTitle: "Thương hiệu CPU",
+    priceTitle: "Phân khúc giá CPU",
+    brands: [
+      { id: "intel", label: "Intel Core", color: "#0284c7", fontWeight: 800 },
+      { id: "amd", label: "AMD Ryzen", color: "#dc2626", fontWeight: 800 },
+    ],
+    priceRanges: [
+      { label: "Dưới 4 triệu", minPrice: 0, maxPrice: 4000000 },
+      { label: "Từ 4 - 8 triệu", minPrice: 4000000, maxPrice: 8000000 },
+      { label: "Từ 8 - 12 triệu", minPrice: 8000000, maxPrice: 12000000 },
+      { label: "Trên 12 triệu", minPrice: 12000000, maxPrice: null },
+    ],
+  },
+  main: {
+    categorySlug: "main",
+    brandTitle: "Thương hiệu Mainboard",
+    priceTitle: "Phân khúc giá Mainboard",
+    brands: [
+      { id: "asus", label: "ASUS", color: "#0f172a", fontWeight: 800 },
+      { id: "msi", label: "MSI", color: "#dc2626", fontWeight: 800 },
+      { id: "gigabyte", label: "GIGABYTE", color: "#1e3a8a", fontWeight: 800 },
+    ],
+    priceRanges: [
+      { label: "Dưới 3 triệu", minPrice: 0, maxPrice: 3000000 },
+      { label: "Từ 3 - 5 triệu", minPrice: 3000000, maxPrice: 5000000 },
+      { label: "Từ 5 - 8 triệu", minPrice: 5000000, maxPrice: 8000000 },
+      { label: "Trên 8 triệu", minPrice: 8000000, maxPrice: null },
+    ],
+  },
+  vga: {
+    categorySlug: "vga",
+    brandTitle: "Thương hiệu Card màn hình",
+    priceTitle: "Phân khúc giá VGA",
+    brands: [
+      { id: "asus", label: "ASUS", color: "#0f172a", fontWeight: 800 },
+      { id: "msi", label: "MSI", color: "#dc2626", fontWeight: 800 },
+      { id: "gigabyte", label: "GIGABYTE", color: "#1e3a8a", fontWeight: 800 },
+    ],
+    priceRanges: [
+      { label: "Dưới 8 triệu", minPrice: 0, maxPrice: 8000000 },
+      { label: "Từ 8 - 15 triệu", minPrice: 8000000, maxPrice: 15000000 },
+      { label: "Từ 15 - 25 triệu", minPrice: 15000000, maxPrice: 25000000 },
+      { label: "Trên 25 triệu", minPrice: 25000000, maxPrice: null },
+    ],
+  },
+  ram: {
+    categorySlug: "ram",
+    brandTitle: "Thương hiệu RAM",
+    priceTitle: "Phân khúc giá RAM",
+    brands: [
+      { id: "kingston", label: "Kingston", color: "#dc2626", fontWeight: 800 },
+      { id: "corsair", label: "Corsair", color: "#0f172a", fontWeight: 800 },
+    ],
+    priceRanges: [
+      { label: "Dưới 1.5 triệu", minPrice: 0, maxPrice: 1500000 },
+      { label: "Từ 1.5 - 3 triệu", minPrice: 1500000, maxPrice: 3000000 },
+      { label: "Từ 3 - 5 triệu", minPrice: 3000000, maxPrice: 5000000 },
+      { label: "Trên 5 triệu", minPrice: 5000000, maxPrice: null },
+    ],
+  },
+  monitor: {
+    categorySlug: "man-hinh",
+    brandTitle: "Thương hiệu Màn hình",
+    priceTitle: "Phân khúc giá Màn hình",
+    brands: [
+      { id: "dell", label: "DELL", color: "#0369a1", fontWeight: 800 },
+      { id: "lg", label: "LG", color: "#be123c", fontWeight: 800 },
+      { id: "asus", label: "ASUS", color: "#0f172a", fontWeight: 800 },
+      { id: "samsung", label: "SAMSUNG", color: "#1d4ed8", fontWeight: 800 },
+      { id: "msi", label: "MSI", color: "#dc2626", fontWeight: 800 },
+      { id: "acer", label: "Acer", color: "#65a30d", fontWeight: 800 },
+    ],
+    priceRanges: [
+      { label: "Dưới 3 triệu", minPrice: 0, maxPrice: 3000000 },
+      { label: "Từ 3 - 6 triệu", minPrice: 3000000, maxPrice: 6000000 },
+      { label: "Từ 6 - 10 triệu", minPrice: 6000000, maxPrice: 10000000 },
+      { label: "Trên 10 triệu", minPrice: 10000000, maxPrice: null },
+    ],
+  },
 };
 
-// Nhóm "Chuột, Bàn phím": Khi di chuột vào từng category con sẽ hiển thị Thương hiệu & Phân khúc giá của category con đó.
-export const MOUSE_KB_MEGA_DATA = {
-  title: "Chuột, Bàn phím & Lót chuột",
-  categories: [
-    {
-      slug: "chuot",
-      label: "Chuột máy tính",
-      image: "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop&w=160&q=80",
-      brands: [
-        { id: "logitech", label: "Logitech", color: "#0284c7", fontWeight: 800 },
-        { id: "razer", label: "Razer", color: "#16a34a", fontWeight: 800 },
-        { id: "asus", label: "ASUS ROG", color: "#dc2626", fontWeight: 800 },
-      ],
-      priceRanges: [
-        { label: "Dưới 500 nghìn", minPrice: 0, maxPrice: 500000 },
-        { label: "Từ 500 nghìn - 1.5 triệu", minPrice: 500000, maxPrice: 1500000 },
-        { label: "Từ 1.5 - 3 triệu", minPrice: 1500000, maxPrice: 3000000 },
-        { label: "Trên 3 triệu", minPrice: 3000000, maxPrice: null },
-      ],
-    },
-    {
-      slug: "ban-phim",
-      label: "Bàn phím",
-      image: "https://images.unsplash.com/photo-1511467687858-23d96c32e4ae?auto=format&fit=crop&w=160&q=80",
-      brands: [
-        { id: "akko", label: "Akko", color: "#7c3aed", fontWeight: 800 },
-        { id: "corsair", label: "Corsair", color: "#0f172a", fontWeight: 800 },
-        { id: "apple", label: " Apple", color: "#111827", fontWeight: 700 },
-      ],
-      priceRanges: [
-        { label: "Dưới 1 triệu", minPrice: 0, maxPrice: 1000000 },
-        { label: "Từ 1 - 2 triệu", minPrice: 1000000, maxPrice: 2000000 },
-        { label: "Từ 2 - 3.5 triệu", minPrice: 2000000, maxPrice: 3500000 },
-        { label: "Trên 3.5 triệu", minPrice: 3500000, maxPrice: null },
-      ],
-    },
-    {
-      slug: "lot-chuot",
-      label: "Lót chuột",
-      image: "https://images.unsplash.com/photo-1615663245857-ac93bb7c39e7?auto=format&fit=crop&w=160&q=80",
-      brands: [
-        { id: "razer", label: "Razer", color: "#16a34a", fontWeight: 800 },
-      ],
-      priceRanges: [
-        { label: "Dưới 300 nghìn", minPrice: 0, maxPrice: 300000 },
-        { label: "Từ 300 - 600 nghìn", minPrice: 300000, maxPrice: 600000 },
-        { label: "Từ 600 nghìn - 1 triệu", minPrice: 600000, maxPrice: 1000000 },
-        { label: "Trên 1 triệu", minPrice: 1000000, maxPrice: null },
-      ],
-    },
-  ],
+export const GROUP_MEGA_CONFIGS = {
+  storage: {
+    title: "Ổ cứng SSD & HDD",
+    categories: [
+      {
+        slug: "o-cung-ssd",
+        label: "Ổ cứng SSD",
+        image:
+          "https://images.unsplash.com/photo-1597872200969-2b65d56bd16b?auto=format&fit=crop&w=160&q=80",
+        brands: [
+          { id: "samsung", label: "SAMSUNG", color: "#1d4ed8", fontWeight: 800 },
+          { id: "kingston", label: "Kingston", color: "#dc2626", fontWeight: 800 },
+        ],
+        priceRanges: [
+          { label: "Dưới 1.5 triệu", minPrice: 0, maxPrice: 1500000 },
+          { label: "Từ 1.5 - 3 triệu", minPrice: 1500000, maxPrice: 3000000 },
+          { label: "Từ 3 - 6 triệu", minPrice: 3000000, maxPrice: 6000000 },
+          { label: "Trên 6 triệu", minPrice: 6000000, maxPrice: null },
+        ],
+      },
+      {
+        slug: "o-cung-hdd",
+        label: "Ổ cứng HDD",
+        image:
+          "https://images.unsplash.com/photo-1531492746076-161ca9bcad58?auto=format&fit=crop&w=160&q=80",
+        brands: [
+          { id: "samsung", label: "SAMSUNG", color: "#1d4ed8", fontWeight: 800 },
+          { id: "kingston", label: "Kingston", color: "#dc2626", fontWeight: 800 },
+        ],
+        priceRanges: [
+          { label: "Dưới 1.5 triệu", minPrice: 0, maxPrice: 1500000 },
+          { label: "Từ 1.5 - 3 triệu", minPrice: 1500000, maxPrice: 3000000 },
+          { label: "Trên 3 triệu", minPrice: 3000000, maxPrice: null },
+        ],
+      },
+    ],
+  },
+  "case-psu": {
+    title: "Case & Nguồn máy tính",
+    categories: [
+      {
+        slug: "case",
+        label: "Case máy tính",
+        image:
+          "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=160&q=80",
+        brands: [
+          { id: "corsair", label: "Corsair", color: "#0f172a", fontWeight: 800 },
+          { id: "asus", label: "ASUS", color: "#0f172a", fontWeight: 800 },
+          { id: "msi", label: "MSI", color: "#dc2626", fontWeight: 800 },
+        ],
+        priceRanges: [
+          { label: "Dưới 1.5 triệu", minPrice: 0, maxPrice: 1500000 },
+          { label: "Từ 1.5 - 3 triệu", minPrice: 1500000, maxPrice: 3000000 },
+          { label: "Trên 3 triệu", minPrice: 3000000, maxPrice: null },
+        ],
+      },
+      {
+        slug: "nguon",
+        label: "Nguồn máy tính",
+        image:
+          "https://images.unsplash.com/photo-1587202372616-b43abea06c2a?auto=format&fit=crop&w=160&q=80",
+        brands: [
+          { id: "corsair", label: "Corsair", color: "#0f172a", fontWeight: 800 },
+          { id: "asus", label: "ASUS", color: "#0f172a", fontWeight: 800 },
+          { id: "msi", label: "MSI", color: "#dc2626", fontWeight: 800 },
+        ],
+        priceRanges: [
+          { label: "Dưới 1.5 triệu", minPrice: 0, maxPrice: 1500000 },
+          { label: "Từ 1.5 - 3 triệu", minPrice: 1500000, maxPrice: 3000000 },
+          { label: "Từ 3 - 5 triệu", minPrice: 3000000, maxPrice: 5000000 },
+          { label: "Trên 5 triệu", minPrice: 5000000, maxPrice: null },
+        ],
+      },
+    ],
+  },
+  cooling: {
+    title: "Tản nhiệt CPU & Tản nhiệt Case",
+    categories: [
+      {
+        slug: "tan-nhiet-cpu",
+        label: "Tản nhiệt CPU",
+        image:
+          "https://images.unsplash.com/photo-1587202372634-32705e3bf49c?auto=format&fit=crop&w=160&q=80",
+        brands: [
+          { id: "corsair", label: "Corsair", color: "#0f172a", fontWeight: 800 },
+          { id: "asus", label: "ASUS ROG", color: "#dc2626", fontWeight: 800 },
+          { id: "msi", label: "MSI", color: "#dc2626", fontWeight: 800 },
+        ],
+        priceRanges: [
+          { label: "Dưới 1 triệu", minPrice: 0, maxPrice: 1000000 },
+          { label: "Từ 1 - 3 triệu", minPrice: 1000000, maxPrice: 3000000 },
+          { label: "Trên 3 triệu", minPrice: 3000000, maxPrice: null },
+        ],
+      },
+      {
+        slug: "tan-nhiet-case",
+        label: "Tản nhiệt Case",
+        image:
+          "https://images.unsplash.com/photo-1591799264318-7e6ef8ddb7ea?auto=format&fit=crop&w=160&q=80",
+        brands: [
+          { id: "corsair", label: "Corsair", color: "#0f172a", fontWeight: 800 },
+          { id: "asus", label: "ASUS", color: "#0f172a", fontWeight: 800 },
+        ],
+        priceRanges: [
+          { label: "Dưới 500 nghìn", minPrice: 0, maxPrice: 500000 },
+          { label: "Từ 500 nghìn - 1.5 triệu", minPrice: 500000, maxPrice: 1500000 },
+          { label: "Trên 1.5 triệu", minPrice: 1500000, maxPrice: null },
+        ],
+      },
+    ],
+  },
+  gear: {
+    title: "Chuột, Bàn phím & Tai nghe",
+    categories: [
+      {
+        slug: "chuot",
+        label: "Chuột",
+        image:
+          "https://images.unsplash.com/photo-1527864550417-7fd91fc51a46?auto=format&fit=crop&w=160&q=80",
+        brands: [
+          { id: "logitech", label: "Logitech", color: "#0284c7", fontWeight: 800 },
+          { id: "razer", label: "Razer", color: "#16a34a", fontWeight: 800 },
+          { id: "asus", label: "ASUS ROG", color: "#dc2626", fontWeight: 800 },
+        ],
+        priceRanges: [
+          { label: "Dưới 1 triệu", minPrice: 0, maxPrice: 1000000 },
+          { label: "Từ 1 - 2.5 triệu", minPrice: 1000000, maxPrice: 2500000 },
+          { label: "Trên 2.5 triệu", minPrice: 2500000, maxPrice: null },
+        ],
+      },
+      {
+        slug: "ban-phim",
+        label: "Bàn phím",
+        image:
+          "https://images.unsplash.com/photo-1511467687858-23d96c32e4ae?auto=format&fit=crop&w=160&q=80",
+        brands: [
+          { id: "akko", label: "Akko", color: "#7c3aed", fontWeight: 800 },
+          { id: "corsair", label: "Corsair", color: "#0f172a", fontWeight: 800 },
+          { id: "apple", label: " Apple", color: "#111827", fontWeight: 700 },
+        ],
+        priceRanges: [
+          { label: "Dưới 1.5 triệu", minPrice: 0, maxPrice: 1500000 },
+          { label: "Từ 1.5 - 3 triệu", minPrice: 1500000, maxPrice: 3000000 },
+          { label: "Trên 3 triệu", minPrice: 3000000, maxPrice: null },
+        ],
+      },
+      {
+        slug: "tai-nghe",
+        label: "Tai nghe",
+        image:
+          "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=160&q=80",
+        brands: [
+          { id: "sony", label: "Sony", color: "#0f172a", fontWeight: 800 },
+          { id: "apple", label: " Apple", color: "#111827", fontWeight: 700 },
+          { id: "razer", label: "Razer", color: "#16a34a", fontWeight: 800 },
+          { id: "logitech", label: "Logitech", color: "#0284c7", fontWeight: 800 },
+        ],
+        priceRanges: [
+          { label: "Dưới 2 triệu", minPrice: 0, maxPrice: 2000000 },
+          { label: "Từ 2 - 5 triệu", minPrice: 2000000, maxPrice: 5000000 },
+          { label: "Trên 5 triệu", minPrice: 5000000, maxPrice: null },
+        ],
+      },
+    ],
+  },
 };
+
+export const PC_PARTS_MEGA_DATA = {
+  title: "Linh kiện PC & Màn hình",
+  categories: ALL_15_CATEGORIES.filter((c) => c.slug !== "laptop" && !["chuot", "ban-phim", "tai-nghe"].includes(c.slug)),
+};
+
+export const MOUSE_KB_MEGA_DATA = GROUP_MEGA_CONFIGS.gear;
 
 export const HERO_SLIDES = [
   {
-    id: "slide-z8",
-    tabTop: "GALAXY Z8 SERIES",
-    tabSub: "Gập mở đẳng cấp",
-    brand: "SAMSUNG",
-    title: "Galaxy Z Fold8 Ultra | Fold8 | Flip8",
-    priceText: "Giá từ 26.99 Triệu",
-    perks: [
-      { top: "Lên đời trợ giá", big: "5 Triệu" },
-      { top: "Tặng gói Google AI pro", big: "3 Triệu" },
-      { top: "Trả Góp", big: "0% Tối đa 24 tháng" },
-    ],
-    studentNote: "S-Student | S-Teacher Giảm thêm 500.000đ",
-    ctaLink: "/category/dien-thoai/samsung",
-    image:
-      "https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?auto=format&fit=crop&w=900&q=85",
-  },
-  {
-    id: "slide-ip",
-    tabTop: "IPHONE 15 PRO MAX",
-    tabSub: "Sẵn hàng. Giao liền tay!",
-    brand: " APPLE",
-    title: "iPhone 15 Pro Max Khung Titan",
-    priceText: "Giá từ 29.99 Triệu",
-    perks: [
-      { top: "Thu cũ lên đời", big: "4 Triệu" },
-      { top: "Giảm thanh toán", big: "1 Triệu" },
-      { top: "Trả Góp", big: "0% Lãi suất" },
-    ],
-    studentNote: "Smember giảm thêm đến 500.000đ",
-    ctaLink: "/category/dien-thoai/apple",
-    image:
-      "https://images.unsplash.com/photo-1695048133142-1a20484d2569?auto=format&fit=crop&w=900&q=85",
-  },
-  {
-    id: "slide-mac",
-    tabTop: "MACBOOK PRO M6",
-    tabSub: "Hiệu năng đỉnh cao",
-    brand: " MacBook",
-    title: "MacBook Pro 14 M6 2026 Chính Hãng",
-    priceText: "Giá từ 54.99 Triệu",
-    perks: [
-      { top: "Trợ giá lên đời", big: "5 Triệu" },
-      { top: "S-Student giảm", big: "1.5 Triệu" },
-      { top: "Trả Góp", big: "0% Kỳ hạn 12T" },
-    ],
-    studentNote: "Tặng kèm Voucher phụ kiện 500.000đ",
-    ctaLink: "/product-detail",
-    image:
-      "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=900&q=85",
-  },
-  {
-    id: "slide-asus",
-    tabTop: "LAPTOP GAMING",
-    tabSub: "Quà tặng đến 12 triệu",
-    brand: "ASUS ROG",
-    title: "ASUS ROG Zephyrus G14 OLED RTX 4060",
-    priceText: "Giá từ 46.99 Triệu",
-    perks: [
-      { top: "Trợ giá lên đời", big: "4 Triệu" },
-      { top: "Quà tặng ROG", big: "3 Triệu" },
-      { top: "Trả Góp", big: "0% Lãi suất" },
-    ],
-    studentNote: "S-Student | S-Teacher Giảm thêm 1.000.000đ",
-    ctaLink: "/category/laptop/asus",
-    image:
-      "https://images.unsplash.com/photo-1603302576837-37561b2e2302?auto=format&fit=crop&w=900&q=85",
-  },
-  {
-    id: "slide-pc",
-    tabTop: "LINH KIỆN & MÀN HÌNH",
-    tabSub: "Build PC cực chất",
+    id: "slide-build-pc",
+    tabTop: "TỰ BUILD CẤU HÌNH PC",
+    tabSub: "Lắp ráp miễn phí, BH 36T",
     brand: "CUSTOM PC",
-    title: "Linh Kiện Máy Tính & Màn Hình Đồ Họa",
-    priceText: "Ưu đãi đến 25%",
+    title: "Xây Dựng Cấu Hình PC Gaming & Đồ Họa",
+    priceText: "Ưu đãi linh kiện đến 25%",
     perks: [
       { top: "Tặng tản nhiệt", big: "1.5 Triệu" },
       { top: "Miễn phí", big: "Lắp Ráp" },
       { top: "Bảo hành", big: "36 Tháng" },
     ],
     studentNote: "Giảm thêm 500K khi mua kèm Màn hình",
-    ctaLink: "/category/vga",
+    ctaLink: "/build-pc",
     image:
       "https://images.unsplash.com/photo-1587202372775-e229f172b9d7?auto=format&fit=crop&w=900&q=85",
+  },
+  {
+    id: "slide-gaming-laptop",
+    tabTop: "LAPTOP GAMING & ĐỒ HỌA",
+    tabSub: "Quà tặng đến 5 triệu",
+    brand: "ASUS ROG / MSI",
+    title: "ASUS ROG Zephyrus G14 OLED RTX 4060",
+    priceText: "Giá từ 46.99 Triệu",
+    perks: [
+      { top: "Ưu đãi P-Member", big: "2 Triệu" },
+      { top: "Quà tặng Gear", big: "3 Triệu" },
+      { top: "Trả Góp", big: "0% Lãi suất" },
+    ],
+    studentNote: "P-Student | P-Teacher Giảm thêm 1.000.000đ",
+    ctaLink: "/category/laptop",
+    image:
+      "https://images.unsplash.com/photo-1603302576837-37561b2e2302?auto=format&fit=crop&w=900&q=85",
+  },
+  {
+    id: "slide-macbook",
+    tabTop: "MACBOOK & ULTRABOOK",
+    tabSub: "Mỏng nhẹ, hiệu năng đỉnh",
+    brand: " MacBook",
+    title: "MacBook Pro 14 & MacBook Air M3 Chính Hãng",
+    priceText: "Giá từ 27.99 Triệu",
+    perks: [
+      { top: "P-Member giảm", big: "1 Triệu" },
+      { top: "P-Student giảm", big: "1.5 Triệu" },
+      { top: "Trả Góp", big: "0% Kỳ hạn 12T" },
+    ],
+    studentNote: "Tặng kèm Voucher Gear & Phụ kiện 500.000đ",
+    ctaLink: "/category/laptop/apple",
+    image:
+      "https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=900&q=85",
+  },
+  {
+    id: "slide-cpu-vga",
+    tabTop: "NÂNG CẤP CPU & VGA",
+    tabSub: "Chiến mượt mọi tựa game",
+    brand: "NVIDIA / INTEL / AMD",
+    title: "Combo Card Đồ Họa RTX 4070 Super & Core i7 / Ryzen 7",
+    priceText: "Chỉ từ 10.49 Triệu",
+    perks: [
+      { top: "Giảm combo", big: "1.2 Triệu" },
+      { top: "Miễn phí", big: "Cài đặt & Test" },
+      { top: "Bảo hành", big: "36 Tháng" },
+    ],
+    studentNote: "Hỗ trợ trả góp 0% - Bảo hành chính hãng 36 tháng",
+    ctaLink: "/category/vga",
+    image:
+      "https://images.unsplash.com/photo-1591488320449-011701bb6704?auto=format&fit=crop&w=900&q=85",
+  },
+  {
+    id: "slide-monitor-gear",
+    tabTop: "MÀN HÌNH & GAMING GEAR",
+    tabSub: "Chuột, Phím, Tai nghe -30%",
+    brand: "PRO GEAR SETUP",
+    title: "Màn Hình Gaming 180Hz & Gear Logitech / Razer / Akko",
+    priceText: "Chỉ từ 1.99 Triệu",
+    perks: [
+      { top: "Ưu đãi Gear", big: "Đến 30%" },
+      { top: "Đổi mới", big: "Trong 30 ngày" },
+      { top: "Giao nhanh", big: "Nội thành 2H" },
+    ],
+    studentNote: "Combo Chuột + Phím cơ + Tai nghe giảm thêm 15%",
+    ctaLink: "/category/man-hinh",
+    image:
+      "https://images.unsplash.com/photo-1527443224154-c4a3942d3acf?auto=format&fit=crop&w=900&q=85",
   },
 ];

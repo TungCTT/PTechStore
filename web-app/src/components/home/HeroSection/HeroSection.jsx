@@ -133,20 +133,22 @@ export default function HeroSection() {
                 {/* Bottom 3 Mini Promo Banners */}
                 <div className="hero-subbanners-grid">
                   <Link
-                    to="/category/dien-thoai/apple"
+                    to="/category/ban-phim"
                     className="hero-subbanner hero-subbanner--dark"
                   >
-                    <strong> WATCH SERIES 12</strong>
-                    <span className="hero-subbanner-pill">Mua ngay</span>
+                    <strong>⌨️ COMBO CHUỘT &amp; PHÍM CƠ</strong>
+                    <span className="hero-subbanner-pill">
+                      Giảm đến 35% • Mua ngay
+                    </span>
                   </Link>
 
                   <Link
-                    to="/category/dien-thoai/samsung"
+                    to="/category/o-cung-ssd"
                     className="hero-subbanner hero-subbanner--light"
                   >
-                    <span className="hero-sub-brand">SAMSUNG</span>
-                    <strong>Galaxy A18 | A08</strong>
-                    <span className="hero-sub-price">Giá chỉ từ 4.28 Triệu</span>
+                    <span className="hero-sub-brand">NÂNG CẤP TỐC ĐỘ</span>
+                    <strong>RAM DDR5 &amp; SSD NVMe</strong>
+                    <span className="hero-sub-price">Giá chỉ từ 790.000đ</span>
                   </Link>
 
                   <Link
@@ -160,20 +162,21 @@ export default function HeroSection() {
                 </div>
               </div>
 
-              {/* ---------- RIGHT COLUMN: SMEMBER & PRIVILEGES ---------- */}
+              {/* ---------- RIGHT COLUMN: P-MEMBER & PRIVILEGES ---------- */}
               <div className="home-hero-right">
-                {/* Smember Card */}
+                {/* P-Member Card */}
                 <div className="hero-smember-card">
                   <div className="hero-smember-top">
                     <span className="hero-smember-mascot">🤖</span>
                     <strong>
                       {isAuthenticated
-                        ? `Xin chào, ${user?.fullName || "Smember"}!`
+                        ? `Xin chào, ${user?.fullName || "P-Member"}!`
                         : "Chào mừng bạn đến với PTechStore"}
                     </strong>
                   </div>
                   <p className="hero-smember-desc">
-                    Nhập hội thành viên Smember để không bỏ lỡ các ưu đãi hấp dẫn.
+                    Đăng nhập P-Member để lưu cấu hình Build PC và nhận chiết
+                    khấu thành viên.
                   </p>
                   {!isAuthenticated && (
                     <div className="hero-smember-auth">
@@ -183,7 +186,7 @@ export default function HeroSection() {
                     </div>
                   )}
                   <Link to="/account" className="hero-smember-perks-link">
-                    <span>🎁 Xem ưu đãi Smember</span>
+                    <span>🎁 Xem đặc quyền P-Member</span>
                     <span>›</span>
                   </Link>
                 </div>
@@ -192,69 +195,73 @@ export default function HeroSection() {
                 <div className="hero-privileges-card">
                   <div className="hero-priv-scroll">
                     <div className="hero-priv-group">
-                      <div className="hero-priv-heading">Ưu đãi cho giáo dục</div>
-                      <Link to="/category/laptop" className="hero-priv-item">
-                        <span>🎓</span>
+                      <div className="hero-priv-heading">
+                        Công cụ Build PC &amp; Nâng cấp
+                      </div>
+                      <Link to="/build-pc" className="hero-priv-item">
+                        <span>🛠️</span>
                         <span>
-                          Đăng ký <strong>nhận ưu đãi</strong>
+                          Tự chọn linh kiện <strong>Build PC</strong>
                         </span>
+                        <em className="hero-priv-badge">Hot</em>
                       </Link>
-                      <Link to="/category/laptop" className="hero-priv-item">
-                        <span>🎓</span>
+                      <Link to="/category/o-cung-ssd" className="hero-priv-item">
+                        <span>⚡</span>
                         <span>
-                          Deal hot <strong>học sinh sinh viên</strong>
-                        </span>
-                      </Link>
-                      <Link to="/category/laptop" className="hero-priv-item">
-                        <span>🎓</span>
-                        <span>
-                          <strong>Laptop</strong> ưu đãi khủng
-                        </span>
-                      </Link>
-                    </div>
-
-                    <div className="hero-priv-group">
-                      <div className="hero-priv-heading">Thu cũ lên đời giá hời</div>
-                      <Link to="/category/dien-thoai" className="hero-priv-item">
-                        <span>📱</span>
-                        <span>
-                          <strong>Định giá máy</strong> chuyên sâu
-                        </span>
-                        <em className="hero-priv-badge">Mới</em>
-                      </Link>
-                      <Link to="/category/dien-thoai/apple" className="hero-priv-item">
-                        <span>🔄</span>
-                        <span>
-                          iPhone trợ giá <strong>đến 5 triệu</strong>
+                          Nâng cấp <strong>SSD &amp; RAM</strong> lấy liền
                         </span>
                       </Link>
                       <Link
-                        to="/category/dien-thoai/samsung"
+                        to="/category/tan-nhiet-cpu"
                         className="hero-priv-item"
                       >
-                        <span>🔄</span>
+                        <span>❄️</span>
                         <span>
-                          Samsung trợ giá <strong>đến 6 triệu</strong>
+                          Độ <strong>Case &amp; Tản nhiệt RGB</strong>
                         </span>
                       </Link>
                     </div>
 
                     <div className="hero-priv-group">
                       <div className="hero-priv-heading">
-                        Khách hàng doanh nghiệp (B2B)
+                        Góc Học tập &amp; Làm việc
                       </div>
                       <Link to="/category/laptop" className="hero-priv-item">
-                        <span>💼</span>
+                        <span>🎓</span>
                         <span>
-                          Đăng ký <strong>S-Business</strong> chiết khấu cao
+                          <strong>Laptop Sinh viên</strong> ưu đãi khủng
+                        </span>
+                      </Link>
+                      <Link to="/category/man-hinh" className="hero-priv-item">
+                        <span>🖥️</span>
+                        <span>
+                          <strong>Màn hình</strong> chuẩn màu &amp; Gaming
+                        </span>
+                      </Link>
+                      <Link to="/category/tai-nghe" className="hero-priv-item">
+                        <span>🎧</span>
+                        <span>
+                          <strong>Tai nghe &amp; Gear</strong> học tập, giải trí
+                        </span>
+                      </Link>
+                    </div>
+
+                    <div className="hero-priv-group">
+                      <div className="hero-priv-heading">
+                        Dành cho Game thủ &amp; Đồ họa
+                      </div>
+                      <Link to="/category/vga" className="hero-priv-item">
+                        <span>🎮</span>
+                        <span>
+                          <strong>Card đồ họa</strong> RTX 40/50 Series
                         </span>
                       </Link>
                     </div>
                   </div>
 
-                  <Link to="/category/laptop" className="hero-priv-bottom-banner">
-                    <span>HÀNG MỚI ĐỔ BỘ GIẢM ĐẾN</span>
-                    <strong>50%</strong>
+                  <Link to="/build-pc" className="hero-priv-bottom-banner">
+                    <span>BUILD PC TRỌN BỘ GIẢM ĐẾN</span>
+                    <strong>25%</strong>
                   </Link>
                 </div>
               </div>
