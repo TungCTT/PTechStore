@@ -68,6 +68,11 @@ google:
     redirect-url: ${GOOGLE_REDIRECT_URL:http://localhost:3000/authenticate}
     grant-type: ${GOOGLE_GRANT_TYPE:authorization_code}
 
+app:
+  cron:
+    evict-products-cache: "0 1 0 * * *"
+    deactivate-expired-vouchers: "0 5 0 * * *"
+
 frontend:
   url: ${FRONTEND_URL:http://localhost:3000}
 

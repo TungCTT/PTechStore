@@ -54,3 +54,23 @@ export const filterProductsByPrice = async (params = {}) => {
     throw parseApiError(err);
   }
 };
+
+export const esSearchProducts = async (params = {}) => {
+  try {
+    const response = await axiosPublic.get("/products/es/search", { params });
+    return response.data?.result;
+  } catch (err) {
+    throw parseApiError(err);
+  }
+};
+
+export const esSuggestProducts = async (keyword, limit = 6) => {
+  try {
+    const response = await axiosPublic.get("/products/es/suggest", {
+      params: { keyword, limit },
+    });
+    return response.data?.result || [];
+  } catch (err) {
+    throw parseApiError(err);
+  }
+};

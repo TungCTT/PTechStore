@@ -1,0 +1,266 @@
+import { useEffect, useMemo, useState } from "react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import CategoryFilterAndSort from "../../components/category/CategoryFilterAndSort/CategoryFilterAndSort";
+import CategoryProductGrid from "../../components/category/CategoryProductGrid/CategoryProductGrid";
+import CategoryTopNav from "../../components/category/CategoryTopNav/CategoryTopNav";
+import { resolveProductImage } from "../../components/category/categoryData";
+import useNotification from "../../hooks/useNotification";
+import { esSearchProducts } from "../../services/productService";
+import "./Search.css";
+
+const QUICK_KEYWORDS = [
+  "Laptop",
+  "Bàn phím",
+  "Chuột Gaming",
+  "Ổ cứng SSD",
+  "Tản nhiệt",
+  "Màn hình",
+  "MacBook",
+  "RTX",
+];
+
+const mapEsDocToCard = (doc, idx = 0) => {
+  const price = Number(doc.minPrice) || 0;
+  const maxPrice = Number(doc.maxPrice) || 0;
+  const oldPrice =
+    maxPrice > price
+      ? maxPrice
+      : price > 0
+        ? Math.round((price * 1.15) / 10000) * 10000
+        : 0;
+  const discountPercent =
+    oldPrice > price ? Math.round(((oldPrice - price) / oldPrice) * 100) : 12;
+
+  const catSlug = (doc.categorySlug || "").toLowerCase();
+  const catName = doc.categoryName || "Sản phẩm";
+  const isLaptop =
+    catSlug === "laptop" || catName.toLowerCase() === "laptop";
+
+  return {
+    id: doc.id,
+    brand: (doc.brandSlug || doc.brandName || "").toLowerCase(),
+    brandName: doc.brandName || "Chính hãng",
+    categorySlug: catSlug,
+    categoryName: catName,
+    isLaptop,
+    name: doc.name,
+    cpuTag: doc.brandName || "Chính hãng",
+    gpuTag: catName,
+    specLine: [doc.brandName, catName].filter(Boolean).join("  •  "),
+    price,
+    oldPrice,
+    discountPercent,
+    promoNote: isLaptop
+      ? "Tặng Balo PTech + Giảm 20% khi mua kèm Chuột, Bàn phím cơ, Tai nghe"
+      : "Giảm thêm 5% tối đa 200.000đ khi mua kèm Laptop / Build PC tại PTechStore",
+    badgeOverlay: null,
+    rating: 5,
+    image: resolveProductImage(
+      {
+        name: doc.name,
+        category: { slug: doc.categorySlug },
+        images: doc.thumbnailUrl ? [{ url: doc.thumbnailUrl }] : [],
+      },
+      idx
+    ),
+  };
+};
+
+export default function Search() {
+  const [searchParams] = useSearchParams();
+  const navigate = useNavigate();
+  const { showSuccess } = useNotification();
+
+  const keyword = (searchParams.get("keyword") || "").trim();
+
+  const [cards, setCards] = useState([]);
+  const [totalElements, setTotalElements] = useState(0);
+  const [loading, setLoading] = useState(false);
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [activeFilters, setActiveFilters] = useState({});
+  const [activeSort, setActiveSort] = useState("popular");
+  const [likedIds, setLikedIds] = useState({});
+
+  useEffect(() => {
+    setSelectedCategory("all");
+    setActiveSort("popular");
+  }, [keyword]);
+
+  useEffect(() => {
+    let active = true;
+    const fetchResults = async () => {
+      setLoading(true);
+      try {
+        const res = await esSearchProducts({
+          keyword: keyword || undefined,
+          page: 0,
+          size: 40,
+        });
+        if (!active) return;
+        const list = res?.content || [];
+        setCards(list.map((doc, idx) => mapEsDocToCard(doc, idx)));
+        setTotalElements(res?.totalElements ?? list.length);
+      } catch {
+        if (!active) return;
+        setCards([]);
+        setTotalElements(0);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    fetchResults();
+    window.scrollTo(0, 0);
+    return () => {
+      active = false;
+    };
+  }, [keyword]);
+
+  const categoryTabs = useMemo(() => {
+    const map = new Map();
+    cards.forEach((item) => {
+      const slug = item.categorySlug || "khac";
+      const existing = map.get(slug);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        map.set(slug, {
+          slug,
+          name: item.categoryName || "Khác",
+          count: 1,
+        });
+      }
+    });
+    return Array.from(map.values());
+  }, [cards]);
+
+  const displayedProducts = useMemo(() => {
+    let list = [...cards];
+
+    if (selectedCategory !== "all") {
+      list = list.filter((item) => item.categorySlug === selectedCategory);
+    }
+
+    if (activeSort === "hot-promo") {
+      list.sort((a, b) => (b.discountPercent || 0) - (a.discountPercent || 0));
+    } else if (activeSort === "price-asc") {
+      list.sort((a, b) => a.price - b.price);
+    } else if (activeSort === "price-desc") {
+      list.sort((a, b) => b.price - a.price);
+    }
+
+    return list;
+  }, [cards, selectedCategory, activeSort]);
+
+  const handleToggleFilter = (filterId) => {
+    setActiveFilters((prev) => ({ ...prev, [filterId]: !prev[filterId] }));
+  };
+
+  const handleToggleLike = (id) => {
+    setLikedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  return (
+    <div className="cat-page search-page">
+      <CategoryTopNav
+        categoryName={keyword ? `Tìm kiếm: "${keyword}"` : "Tìm kiếm sản phẩm"}
+      />
+
+      <div className="container cat-main">
+        <div className="search-page__header">
+          <h1 className="search-page__title">
+            {keyword ? (
+              <>
+                Kết quả tìm kiếm cho{" "}
+                <span className="search-page__keyword">&ldquo;{keyword}&rdquo;</span>
+              </>
+            ) : (
+              "Tất cả sản phẩm"
+            )}
+          </h1>
+          <p className="search-page__count">
+            {loading
+              ? "Đang tìm kiếm sản phẩm..."
+              : `Tìm thấy ${totalElements} sản phẩm phù hợp`}
+          </p>
+
+          {categoryTabs.length > 1 && (
+            <div className="search-page__cat-pills">
+              <button
+                type="button"
+                className={`search-page__cat-pill ${
+                  selectedCategory === "all" ? "is-active" : ""
+                }`}
+                onClick={() => setSelectedCategory("all")}
+              >
+                Tất cả ({cards.length})
+              </button>
+              {categoryTabs.map((cat) => (
+                <button
+                  key={cat.slug}
+                  type="button"
+                  className={`search-page__cat-pill ${
+                    selectedCategory === cat.slug ? "is-active" : ""
+                  }`}
+                  onClick={() => setSelectedCategory(cat.slug)}
+                >
+                  {cat.name} ({cat.count})
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <CategoryFilterAndSort
+          activeFilters={activeFilters}
+          onToggleFilter={handleToggleFilter}
+          activeSort={activeSort}
+          onSelectSort={setActiveSort}
+        />
+
+        {loading ? (
+          <div className="search-page__state">
+            <div className="search-page__spinner" />
+            <p>Đang tải kết quả tìm kiếm...</p>
+          </div>
+        ) : displayedProducts.length > 0 ? (
+          <CategoryProductGrid
+            products={displayedProducts}
+            likedIds={likedIds}
+            onToggleLike={handleToggleLike}
+            totalRemaining={displayedProducts.length}
+            onLoadMore={() =>
+              showSuccess(
+                `Đã hiển thị toàn bộ ${displayedProducts.length} kết quả tìm kiếm!`
+              )
+            }
+          />
+        ) : (
+          <div className="search-page__empty">
+            <div className="search-page__empty-icon">🔍</div>
+            <h2>Không tìm thấy sản phẩm nào phù hợp</h2>
+            <p>
+              Rất tiếc, chúng tôi không tìm thấy sản phẩm cho từ khóa{" "}
+              <strong>&ldquo;{keyword}&rdquo;</strong>. Bạn có thể thử từ khóa
+              khác hoặc chọn gợi ý bên dưới:
+            </p>
+            <div className="search-page__suggestions">
+              {QUICK_KEYWORDS.map((kw) => (
+                <button
+                  key={kw}
+                  type="button"
+                  className="search-page__suggestion-chip"
+                  onClick={() =>
+                    navigate(`/search?keyword=${encodeURIComponent(kw)}`)
+                  }
+                >
+                  {kw}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

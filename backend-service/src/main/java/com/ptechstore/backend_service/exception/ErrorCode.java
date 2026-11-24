@@ -86,6 +86,7 @@ public enum ErrorCode {
     REFUND_DELIVERY_DATE_MISSING(1077, "Delivery date is not recorded for this order", HttpStatus.BAD_REQUEST),
     INVALID_REFUND_STATUS_TRANSITION(1078, "Invalid refund status transition", HttpStatus.BAD_REQUEST),
     REFUND_ORDER_ALREADY_REFUNDED(1079, "Order has already been refunded", HttpStatus.BAD_REQUEST),
+    TOO_MANY_REQUESTS(1071, "Too many requests, please try again later", HttpStatus.TOO_MANY_REQUESTS),
     ;
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {
