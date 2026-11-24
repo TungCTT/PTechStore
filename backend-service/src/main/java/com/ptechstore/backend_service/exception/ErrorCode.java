@@ -77,6 +77,7 @@ public enum ErrorCode {
     FILE_EMPTY(1068, "File must not be empty", HttpStatus.BAD_REQUEST),
     FILE_UPLOAD_FAILED(1069, "Failed to upload file to S3", HttpStatus.INTERNAL_SERVER_ERROR),
     FILE_NOT_EXISTED(1070, "File not existed", HttpStatus.NOT_FOUND),
+    TOO_MANY_REQUESTS(1071, "Too many requests, please try again later", HttpStatus.TOO_MANY_REQUESTS),
     ;
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {
