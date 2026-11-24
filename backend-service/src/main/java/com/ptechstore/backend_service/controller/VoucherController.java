@@ -45,6 +45,20 @@ public class VoucherController {
                 .build();
     }
 
+    @GetMapping("/my-vouchers")
+    ApiResponse<List<VoucherResponse>> getMyVouchers() {
+        return ApiResponse.<List<VoucherResponse>>builder()
+                .result(voucherService.getMyVouchers())
+                .build();
+    }
+
+    @PostMapping("/{code}/collect")
+    ApiResponse<VoucherResponse> collect(@PathVariable String code) {
+        return ApiResponse.<VoucherResponse>builder()
+                .result(voucherService.collectVoucher(code))
+                .build();
+    }
+
     @GetMapping("/{voucherId}")
     ApiResponse<VoucherResponse> getById(@PathVariable String voucherId) {
         return ApiResponse.<VoucherResponse>builder()

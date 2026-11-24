@@ -134,31 +134,34 @@
 }
 
 .voucher-modal__body {
-  min-height: 230px;
-  max-height: 320px;
+  min-height: 200px;
+  max-height: 360px;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding: 20px 0;
+  justify-content: flex-start;
+  margin-top: 14px;
+  padding: 4px 4px 8px 0;
 }
 
 .voucher-modal__empty {
-  margin: 0;
+  margin: auto 0;
+  padding: 24px 12px;
   text-align: center;
   font-size: 14px;
-  color: #334155;
+  line-height: 1.5;
+  color: #475569;
 }
 
 .voucher-modal__list {
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin: auto 0;
 }
 
 .voucher-card {
   width: 100%;
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
