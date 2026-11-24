@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from "react";
 import { formatVND } from "../../category/categoryData";
+import useAuth from "../../../hooks/useAuth";
 import { getToken } from "../../../services/localStorageService";
 import {
   getAvailableVouchers,
+  getCollectedVoucherCodes,
   previewVoucherDiscount,
 } from "../../../services/voucherService";
 import "./VoucherModal.css";
@@ -32,8 +34,10 @@ export default function VoucherModal({
   onClose,
   onConfirm,
 }) {
+  const { user } = useAuth();
   const [codeInput, setCodeInput] = useState("");
   const [vouchers, setVouchers] = useState([]);
+  const [collectedCodes, setCollectedCodes] = useState([]);
   const [loadingList, setLoadingList] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
@@ -45,6 +49,7 @@ export default function VoucherModal({
     setCodeInput(appliedVoucher?.code || "");
     setDraftApplied(appliedVoucher || null);
     setErrorMsg("");
+    setCollectedCodes(getCollectedVoucherCodes(user?.id));
 
     if (!getToken()) {
       setVouchers([]);
@@ -56,7 +61,14 @@ export default function VoucherModal({
     getAvailableVouchers()
       .then((list) => {
         if (active) {
-          setVouchers(Array.isArray(list) ? list : []);
+          const safeList = Array.isArray(list) ? list : [];
+          const collectedSet = new Set(getCollectedVoucherCodes(user?.id));
+          safeList.sort((a, b) => {
+            const aCol = collectedSet.has(String(a.code || "").toUpperCase()) ? 1 : 0;
+            const bCol = collectedSet.has(String(b.code || "").toUpperCase()) ? 1 : 0;
+            return bCol - aCol;
+          });
+          setVouchers(safeList);
         }
       })
       .catch(() => {
@@ -73,7 +85,7 @@ export default function VoucherModal({
     return () => {
       active = false;
     };
-  }, [open, appliedVoucher]);
+  }, [open, appliedVoucher, user?.id]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -249,6 +261,23 @@ export default function VoucherModal({
                     <div className="voucher-card__main">
                       <div className="voucher-card__top">
                         <span className="voucher-card__code">{voucher.code}</span>
+                        {collectedCodes.includes(
+                          String(voucher.code || "").toUpperCase()
+                        ) && (
+                          <span
+                            style={{
+                              fontSize: "10.5px",
+                              fontWeight: 700,
+                              padding: "2px 7px",
+                              borderRadius: "999px",
+                              background: "#ecfdf5",
+                              color: "#059669",
+                              border: "1px solid #a7f3d0",
+                            }}
+                          >
+                            Đã thu thập
+                          </span>
+                        )}
                         <span className="voucher-card__benefit">
                           {formatVoucherBenefit(voucher)}
                         </span>

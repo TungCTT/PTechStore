@@ -44,7 +44,11 @@ import { uploadSingleFile } from "../../services/fileService";
 import { cancelMyOrder, getMyOrders } from "../../services/orderService";
 import { createVnpayPayment } from "../../services/paymentService";
 import { getAllTiers } from "../../services/tierService";
-import { getAvailableVouchers } from "../../services/voucherService";
+import {
+  collectVoucherCode,
+  getAvailableVouchers,
+  getCollectedVoucherCodes,
+} from "../../services/voucherService";
 import "./Account.css";
 
 const SIDEBAR_ITEMS = [
@@ -83,6 +87,18 @@ export default function Account() {
   const [addresses, setAddresses] = useState([]);
   const [tiers, setTiers] = useState([]);
   const [vouchers, setVouchers] = useState([]);
+  const [collectedVoucherCodes, setCollectedVoucherCodes] = useState([]);
+
+  useEffect(() => {
+    setCollectedVoucherCodes(getCollectedVoucherCodes(user?.id));
+  }, [user?.id, activeTab]);
+
+  const handleCollectVoucher = (code) => {
+    if (!user?.id) return;
+    const next = collectVoucherCode(user.id, code);
+    setCollectedVoucherCodes(next);
+    showSuccess(`Đã thu thập mã "${code}" vào kho voucher của bạn!`);
+  };
 
   const setActiveTab = (tabKey) => {
     if (tabKey === "overview") {
@@ -90,7 +106,7 @@ export default function Account() {
     } else {
       setSearchParams({ tab: tabKey });
     }
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo(0, 0);
   };
 
   const loadAccountData = useCallback(async () => {
@@ -550,6 +566,8 @@ export default function Account() {
             {activeTab === "vouchers" && (
               <AccountVouchersSection
                 vouchers={vouchers}
+                collectedCodes={collectedVoucherCodes}
+                onCollectCode={handleCollectVoucher}
                 onCopyCode={handleCopyVoucher}
               />
             )}
