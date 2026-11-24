@@ -1,0 +1,236 @@
+.refund-page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.refund-kpi-strip {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.refund-kpi-card {
+  background: var(--c-panel);
+  border: 1px solid var(--c-border);
+  border-top: 3px solid var(--c-navy);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.refund-kpi-card--warning {
+  border-top-color: var(--c-warning);
+}
+
+.refund-kpi-card--info {
+  border-top-color: var(--c-navy);
+}
+
+.refund-kpi-card--success {
+  border-top-color: var(--c-success);
+}
+
+.refund-kpi-card--crimson {
+  border-top-color: var(--c-crimson);
+}
+
+.refund-kpi-card__label {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--c-text-sub);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.refund-kpi-card__value {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--c-text);
+  line-height: 1.25;
+}
+
+.refund-detail-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.refund-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--c-border);
+}
+
+.refund-detail-head h2 {
+  margin: 0 0 4px;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--c-text);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.refund-detail-head p {
+  margin: 0;
+  font-size: 13px;
+  color: var(--c-text-sub);
+}
+
+.refund-info-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.refund-info-card {
+  background: #fafafa;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.refund-info-card__title {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--c-navy);
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--c-border-light);
+}
+
+.refund-kv-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13.5px;
+}
+
+.refund-kv-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.refund-kv-row__key {
+  color: var(--c-text-sub);
+  flex-shrink: 0;
+}
+
+.refund-kv-row__val {
+  color: var(--c-text);
+  text-align: right;
+  word-break: break-word;
+}
+
+.refund-reason-box {
+  background: #fffcf5;
+  border: 1px solid #f0dfb4;
+  border-left: 3px solid var(--c-warning);
+  border-radius: var(--radius);
+  padding: 10px 14px;
+}
+
+.refund-reason-box__label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--c-warning);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.refund-reason-box__text {
+  margin: 0;
+  font-size: 13.5px;
+  color: var(--c-text);
+  white-space: pre-wrap;
+}
+
+.refund-process-card {
+  background: #fafafa;
+  border: 1px solid var(--c-border);
+  border-left: 3px solid var(--c-navy);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.refund-process-card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.refund-process-card__head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--c-text);
+}
+
+.refund-process-meta {
+  font-size: 12.5px;
+  color: var(--c-text-sub);
+}
+
+.refund-note-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.refund-note-field label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--c-text);
+}
+
+.refund-note-textarea {
+  width: 100%;
+  min-height: 76px;
+  padding: 8px 10px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: #ffffff;
+  font-family: var(--font);
+  font-size: 13.5px;
+  resize: vertical;
+}
+
+.refund-note-textarea:focus {
+  outline: none;
+  border-color: var(--c-navy);
+}
+
+.refund-note-textarea:disabled {
+  background: #f3f3f3;
+  color: var(--c-text-sub);
+}
+
+.refund-process-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.refund-section-title {
+  margin: 2px 0 6px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--c-text);
+}

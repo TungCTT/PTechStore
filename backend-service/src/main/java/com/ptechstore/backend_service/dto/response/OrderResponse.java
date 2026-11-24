@@ -3,10 +3,12 @@ package com.ptechstore.backend_service.dto.response;
 import com.ptechstore.backend_service.common.type.OrderStatus;
 import com.ptechstore.backend_service.common.type.PaymentMethod;
 import com.ptechstore.backend_service.common.type.PaymentStatus;
+import com.ptechstore.backend_service.common.type.ShipmentStatus;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.Date;
 import java.util.List;
 
@@ -23,6 +25,11 @@ public class OrderResponse {
     OrderStatus status;
     PaymentMethod paymentMethod;
     PaymentStatus paymentStatus;
+    ShipmentStatus shipmentStatus;
+    String carrier;
+    String trackingCode;
+    LocalDateTime shippedAt;
+    LocalDateTime deliveredAt;
     String voucherCode;
     BigDecimal discountAmount;
     BigDecimal shippingFee;

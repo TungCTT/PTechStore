@@ -16,4 +16,8 @@ public class OrderStatusUpdateRequest {
     OrderStatus status;
 
     PaymentStatus paymentStatus;
+
+    String carrier;
+
+    String trackingCode;
 }

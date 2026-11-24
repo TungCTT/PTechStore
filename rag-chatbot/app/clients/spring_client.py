@@ -1,5 +1,6 @@
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
+from urllib.parse import quote
 import httpx
 
 from app.config import get_settings
@@ -10,7 +11,7 @@ logger = logging.getLogger(__name__)
 class SpringBootClient:
     """
     Async HTTP Client giao tiếp với Spring Boot Backend (http://localhost:8080/ptech)
-    để lấy danh mục sản phẩm, biến thể, giá khuyến mãi và thông số kỹ thuật.
+    cho cả danh mục sản phẩm và các thao tác đơn hàng / yêu cầu hoàn tiền của khách hàng.
     """
 
     def __init__(self) -> None:
@@ -27,6 +28,40 @@ class SpringBootClient:
             else:
                 headers["Authorization"] = f"Bearer {clean_token}"
         return headers
+
+    async def _request(
+        self,
+        method: str,
+        path: str,
+        access_token: Optional[str] = None,
+        json_body: Optional[Dict[str, Any]] = None,
+    ) -> Tuple[int, Any]:
+        url = f"{self.base_url}{path}"
+        try:
+            async with httpx.AsyncClient(timeout=self.timeout) as client:
+                resp = await client.request(
+                    method=method,
+                    url=url,
+                    headers=self._build_headers(access_token),
+                    json=json_body,
+                )
+            try:
+                payload = resp.json()
+            except Exception:
+                payload = None
+
+            if 200 <= resp.status_code < 300:
+                if isinstance(payload, dict) and "result" in payload:
+                    return resp.status_code, payload.get("result")
+                return resp.status_code, payload
+
+            err_msg = None
+            if isinstance(payload, dict):
+                err_msg = payload.get("message") or payload.get("error")
+            return resp.status_code, err_msg or resp.text or f"HTTP {resp.status_code}"
+        except Exception as exc:
+            logger.warning("Spring Boot %s %s failed: %s", method, url, exc)
+            return 503, str(exc)
 
     async def get_all_products(self, access_token: Optional[str] = None) -> List[Dict[str, Any]]:
         url = f"{self.base_url}/products"
@@ -50,6 +85,38 @@ class SpringBootClient:
         except Exception as exc:
             logger.warning("Failed to get product %s from Spring Boot: %s", product_id, exc)
         return None
+
+    async def get_my_orders(self, access_token: str) -> Tuple[int, Any]:
+        return await self._request("GET", "/orders/my-orders", access_token=access_token)
+
+    async def check_refund_eligibility(self, order_code: str, access_token: str) -> Tuple[int, Any]:
+        encoded_code = quote(order_code.strip(), safe="")
+        return await self._request(
+            "GET",
+            f"/refund-requests/eligibility/{encoded_code}",
+            access_token=access_token,
+        )
+
+    async def create_refund_request(
+        self,
+        order_code: str,
+        reason: str,
+        contact_phone: str,
+        access_token: str,
+    ) -> Tuple[int, Any]:
+        return await self._request(
+            "POST",
+            "/refund-requests",
+            access_token=access_token,
+            json_body={
+                "orderCode": order_code.strip(),
+                "reason": reason.strip(),
+                "contactPhone": contact_phone.strip(),
+            },
+        )
+
+    async def get_my_refund_requests(self, access_token: str) -> Tuple[int, Any]:
+        return await self._request("GET", "/refund-requests/my-requests", access_token=access_token)
 
 
 spring_client = SpringBootClient()

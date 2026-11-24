@@ -1,9 +1,15 @@
 package com.ptechstore.backend_service.configuration;
 
+import com.ptechstore.backend_service.common.type.OrderStatus;
 import com.ptechstore.backend_service.common.type.PredefinedRole;
+import com.ptechstore.backend_service.common.type.ShipmentStatus;
+import com.ptechstore.backend_service.model.Order;
 import com.ptechstore.backend_service.model.Role;
+import com.ptechstore.backend_service.model.Shipment;
 import com.ptechstore.backend_service.model.User;
+import com.ptechstore.backend_service.repository.OrderRepository;
 import com.ptechstore.backend_service.repository.RoleRepository;
+import com.ptechstore.backend_service.repository.ShipmentRepository;
 import com.ptechstore.backend_service.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -12,7 +18,14 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.time.Instant;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.util.ArrayList;
+import java.util.Date;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
 
 @Configuration
 @RequiredArgsConstructor
@@ -25,7 +38,12 @@ public class ApplicationInitConfig {
     private final PasswordEncoder passwordEncoder;
 
     @Bean
-    ApplicationRunner applicationRunner(UserRepository userRepository, RoleRepository roleRepository) {
+    ApplicationRunner applicationRunner(
+            UserRepository userRepository,
+            RoleRepository roleRepository,
+            OrderRepository orderRepository,
+            ShipmentRepository shipmentRepository
+    ) {
         return args -> {
             findOrCreateRole(roleRepository, PredefinedRole.USER_ROLE);
             Role adminRole = findOrCreateRole(roleRepository, PredefinedRole.ADMIN_ROLE);
@@ -43,7 +61,51 @@ public class ApplicationInitConfig {
                 userRepository.save(admin);
                 log.info("Admin user created: {} / {} - please change the password", ADMIN_EMAIL, ADMIN_PASSWORD);
             }
+
+            backfillMissingShipments(orderRepository, shipmentRepository);
         };
+    }
+
+    private void backfillMissingShipments(OrderRepository orderRepository, ShipmentRepository shipmentRepository) {
+        List<Order> completedOrders = new ArrayList<>();
+        completedOrders.addAll(orderRepository.findAllByStatusOrderByCreatedAtDesc(OrderStatus.DELIVERED));
+        completedOrders.addAll(orderRepository.findAllByStatusOrderByCreatedAtDesc(OrderStatus.RETURNED));
+
+        List<Shipment> missingShipments = new ArrayList<>();
+        for (Order order : completedOrders) {
+            if (shipmentRepository.existsByOrder_Id(order.getId())) {
+                continue;
+            }
+            LocalDateTime fallbackTime = toLocalDateTime(
+                    order.getUpdatedAt() != null ? order.getUpdatedAt() : order.getCreatedAt()
+            );
+            boolean isPickup = order.getShippingAddress() != null
+                    && order.getShippingAddress().trim().toLowerCase(Locale.ROOT).startsWith("nhận tại cửa hàng");
+
+            Shipment shipment = new Shipment();
+            shipment.setOrder(order);
+            shipment.setCarrier(isPickup ? "STORE_PICKUP" : "STANDARD_DELIVERY");
+            shipment.setStatus(order.getStatus() == OrderStatus.RETURNED
+                    ? ShipmentStatus.RETURNED
+                    : ShipmentStatus.DELIVERED);
+            shipment.setShippedAt(fallbackTime);
+            shipment.setDeliveredAt(fallbackTime);
+            missingShipments.add(shipment);
+        }
+
+        if (!missingShipments.isEmpty()) {
+            shipmentRepository.saveAll(missingShipments);
+            log.info("Backfilled {} missing shipment record(s) for DELIVERED/RETURNED orders", missingShipments.size());
+        }
+    }
+
+    private LocalDateTime toLocalDateTime(Date date) {
+        if (date == null) {
+            return LocalDateTime.now();
+        }
+        return Instant.ofEpochMilli(date.getTime())
+                .atZone(ZoneId.systemDefault())
+                .toLocalDateTime();
     }
 
     private Role findOrCreateRole(RoleRepository roleRepository, String name) {

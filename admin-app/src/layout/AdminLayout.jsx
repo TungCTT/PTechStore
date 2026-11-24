@@ -72,6 +72,11 @@ const SIDEBAR_GROUPS = [
         section: "orders",
       },
       {
+        label: "Yêu cầu hoàn tiền",
+        to: "/refund-requests",
+        matchPath: "/refund-requests",
+      },
+      {
         label: "Voucher",
         to: "/orders?section=vouchers",
         matchPath: "/orders",
@@ -96,7 +101,7 @@ function AdminLayout() {
   const isOnline = useOnlineStatus();
   const { open, type, message, hideNotification, showWarning, showSuccess } =
     useNotification();
-  const { loading, syncing, orders, variants } = useAppSelector(
+  const { loading, syncing, orders, variants, refundRequests = [] } = useAppSelector(
     (state) => state.adminData
   );
 
@@ -142,9 +147,10 @@ function AdminLayout() {
 
   const badgeCount = useMemo(() => {
     const pendingOrders = orders.filter((o) => o.status === "PENDING").length;
+    const pendingRefunds = refundRequests.filter((r) => r.status === "PENDING").length;
     const lowStock = variants.filter((v) => Number(v.stock) <= 5).length;
-    return pendingOrders + lowStock;
-  }, [orders, variants]);
+    return pendingOrders + pendingRefunds + lowStock;
+  }, [orders, refundRequests, variants]);
 
   // Xác định Breadcrumb & Main Tab theo đường dẫn hiện tại
   const pageMeta = useMemo(() => {
@@ -178,6 +184,13 @@ function AdminLayout() {
         groupId: "inventory",
         breadcrumb: "Procurement: Phiếu nhập kho",
         mainTabLabel: "#Phiếu nhập(Main)",
+      };
+    }
+    if (path.startsWith("/refund-requests")) {
+      return {
+        groupId: "sales",
+        breadcrumb: "Sales: Yêu cầu hoàn tiền",
+        mainTabLabel: "#Hoàn tiền(Main)",
       };
     }
     if (path.startsWith("/orders")) {
@@ -295,7 +308,7 @@ function AdminLayout() {
 
           <span
             className="adm-header__badge"
-            title="Tổng số đơn chờ xử lý + SKU sắp hết hàng"
+            title="Tổng số đơn chờ xử lý + phiếu hoàn tiền chờ duyệt + SKU sắp hết hàng"
           >
             {badgeCount}
           </span>
