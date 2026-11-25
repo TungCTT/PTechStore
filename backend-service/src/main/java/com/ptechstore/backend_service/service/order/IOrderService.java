@@ -16,4 +16,5 @@ public interface IOrderService {
     OrderResponse getByOrderCode(String orderCode);
     OrderResponse updateStatus(String id, OrderStatusUpdateRequest request);
     OrderResponse cancelMyOrder(String id);
+    int cancelExpiredUnpaidVnpayOrders(int expireMinutes);
 }
