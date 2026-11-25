@@ -193,8 +193,17 @@ export const FILTER_CHIPS_COMMON = [
   { id: "filter-all", label: "Bộ lọc", icon: "funnel", isPrimary: true },
   { id: "in-stock", label: "Sẵn hàng", icon: "truck" },
   { id: "new-arrival", label: "Hàng mới về", icon: "sparkles" },
-  { id: "by-price", label: "Xem theo giá", icon: "price" },
+  { id: "by-price", label: "Xem theo giá", icon: "price", hasDropdown: true },
   { id: "brand", label: "Hãng sản xuất", hasDropdown: true },
+];
+
+export const PRICE_RANGE_OPTIONS = [
+  { id: "all", label: "Tất cả mức giá", min: null, max: null },
+  { id: "under-2m", label: "Dưới 2 triệu", min: null, max: 2000000 },
+  { id: "2m-5m", label: "2 - 5 triệu", min: 2000000, max: 5000000 },
+  { id: "5m-15m", label: "5 - 15 triệu", min: 5000000, max: 15000000 },
+  { id: "15m-25m", label: "15 - 25 triệu", min: 15000000, max: 25000000 },
+  { id: "over-25m", label: "Trên 25 triệu", min: 25000000, max: null },
 ];
 
 export const SORT_OPTIONS = [
@@ -602,11 +611,21 @@ export const mapApiProductToCard = (p, index = 0) => {
   });
   const specChips = Array.from(chipSet);
 
+  const variants = Array.isArray(p.variants) ? p.variants : [];
+  const totalStock = variants.reduce(
+    (sum, v) => sum + (Number(v?.stock) || 0),
+    0
+  );
+  const inStock = variants.length > 0 ? totalStock > 0 : true;
+
   return {
     id: p.id,
     brand: (p.brand?.slug || p.brand?.name || fallback.brand).toLowerCase(),
+    brandName: p.brand?.name || fallback.brand,
     categorySlug: catSlug,
     isLaptop,
+    totalStock,
+    inStock,
     need: fallback.need,
     name: p.name,
     cpuTag,

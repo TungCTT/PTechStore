@@ -44,7 +44,11 @@ import { uploadSingleFile } from "../../services/fileService";
 import { cancelMyOrder, getMyOrders } from "../../services/orderService";
 import { createVnpayPayment } from "../../services/paymentService";
 import { getAllTiers } from "../../services/tierService";
-import { getAvailableVouchers } from "../../services/voucherService";
+import {
+  collectVoucher,
+  getAvailableVouchers,
+  getMyVouchers,
+} from "../../services/voucherService";
 import "./Account.css";
 
 const SIDEBAR_ITEMS = [
@@ -83,6 +87,21 @@ export default function Account() {
   const [addresses, setAddresses] = useState([]);
   const [tiers, setTiers] = useState([]);
   const [vouchers, setVouchers] = useState([]);
+  const [collectedVoucherCodes, setCollectedVoucherCodes] = useState([]);
+
+  const handleCollectVoucher = async (code) => {
+    if (!user?.id) return;
+    try {
+      const normalized = String(code || "").trim().toUpperCase();
+      await collectVoucher(normalized);
+      setCollectedVoucherCodes((prev) =>
+        prev.includes(normalized) ? prev : [normalized, ...prev]
+      );
+      showSuccess(`Đã thu thập mã "${normalized}" vào kho voucher của bạn!`);
+    } catch (err) {
+      showError(err?.message || "Không thể thu thập mã giảm giá này.");
+    }
+  };
 
   const setActiveTab = (tabKey) => {
     if (tabKey === "overview") {
@@ -90,18 +109,20 @@ export default function Account() {
     } else {
       setSearchParams({ tab: tabKey });
     }
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    window.scrollTo(0, 0);
   };
 
   const loadAccountData = useCallback(async () => {
     if (!user?.id) return;
     setLoadingOrders(true);
-    const [ordersRes, addrRes, tiersRes, vouchersRes] = await Promise.allSettled([
-      getMyOrders(),
-      getAddressesByUser(user.id),
-      getAllTiers(),
-      getAvailableVouchers(),
-    ]);
+    const [ordersRes, addrRes, tiersRes, vouchersRes, myVouchersRes] =
+      await Promise.allSettled([
+        getMyOrders(),
+        getAddressesByUser(user.id),
+        getAllTiers(),
+        getAvailableVouchers(),
+        getMyVouchers(),
+      ]);
 
     if (ordersRes.status === "fulfilled") {
       setOrders(Array.isArray(ordersRes.value) ? ordersRes.value : []);
@@ -114,6 +135,12 @@ export default function Account() {
     }
     if (vouchersRes.status === "fulfilled") {
       setVouchers(Array.isArray(vouchersRes.value) ? vouchersRes.value : []);
+    }
+    if (myVouchersRes.status === "fulfilled") {
+      const myCodes = (
+        Array.isArray(myVouchersRes.value) ? myVouchersRes.value : []
+      ).map((v) => String(v.code || "").trim().toUpperCase());
+      setCollectedVoucherCodes(myCodes);
     }
     setLoadingOrders(false);
   }, [user?.id]);
@@ -550,6 +577,8 @@ export default function Account() {
             {activeTab === "vouchers" && (
               <AccountVouchersSection
                 vouchers={vouchers}
+                collectedCodes={collectedVoucherCodes}
+                onCollectCode={handleCollectVoucher}
                 onCopyCode={handleCopyVoucher}
               />
             )}

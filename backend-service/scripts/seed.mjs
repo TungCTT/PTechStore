@@ -772,6 +772,10 @@ async function main() {
     { code: "WELCOME10", type: "PERCENTAGE", value: 10, minOrderValue: 1000000, maxDiscount: 500000, usageLimit: 1000, startDate: isoDate(-1), endDate: isoDate(90), isActive: true },
     { code: "GIAM200K", type: "FIXED", value: 200000, minOrderValue: 2000000, maxDiscount: 200000, usageLimit: 500, startDate: isoDate(-1), endDate: isoDate(90), isActive: true },
     { code: "VIP15", type: "PERCENTAGE", value: 15, minOrderValue: 10000000, maxDiscount: 3000000, usageLimit: 100, startDate: isoDate(-1), endDate: isoDate(90), isActive: true },
+    { code: "LAPTOP6", type: "PERCENTAGE", value: 6, minOrderValue: 10000000, maxDiscount: 600000, usageLimit: 300, startDate: isoDate(-1), endDate: isoDate(90), isActive: true },
+    { code: "BUILDPC500", type: "FIXED", value: 500000, minOrderValue: 15000000, maxDiscount: 500000, usageLimit: 200, startDate: isoDate(-1), endDate: isoDate(90), isActive: true },
+    { code: "GEAR100K", type: "FIXED", value: 100000, minOrderValue: 1000000, maxDiscount: 100000, usageLimit: 500, startDate: isoDate(-1), endDate: isoDate(90), isActive: true },
+    { code: "PTECH8", type: "PERCENTAGE", value: 8, minOrderValue: 5000000, maxDiscount: 1000000, usageLimit: 400, startDate: isoDate(-1), endDate: isoDate(90), isActive: true },
   ];
   await ensureByName("voucher", await api("GET", "/vouchers"), "code", vouchers, (v) => api("POST", "/vouchers", v));
 

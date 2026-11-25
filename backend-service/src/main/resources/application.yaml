@@ -72,9 +72,20 @@ app:
   cron:
     evict-products-cache: "0 1 0 * * *"
     deactivate-expired-vouchers: "0 5 0 * * *"
+    cancel-unpaid-vnpay-orders: "0 */5 * * * *"
+  order:
+    vnpay-expire-minutes: 15
 
 frontend:
   url: ${FRONTEND_URL:http://localhost:3000}
 
 refund:
   window-days: ${REFUND_WINDOW_DAYS:7}
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
