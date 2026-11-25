@@ -38,7 +38,13 @@ public class SecurityConfig {
             "/product-images/**",
             "/product-specifications/**",
             "/variant-attributes/**",
-            "/promotions/active"
+            "/promotions/active",
+            "/vouchers/available",
+            "/swagger-ui.html",
+            "/swagger-ui/**",
+            "/v3/api-docs/**",
+            "/actuator/health",
+            "/actuator/health/**"
     };
 
     @Autowired

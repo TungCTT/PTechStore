@@ -35,7 +35,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -70,7 +72,7 @@ public class ProductService implements IProductService {
     }
 
     @Override
-    @Cacheable(cacheNames = CacheConfig.PRODUCTS, key = "#id")
+    @Transactional(readOnly = true)
     public ProductResponse getById(String id) {
         return toResponse(findActiveProduct(id));
     }
@@ -85,14 +87,14 @@ public class ProductService implements IProductService {
     @Cacheable(cacheNames = CacheConfig.PRODUCTS, key = "'all'")
     public List<ProductResponse> getAll() {
         return productRepository.findAllByStatus(ProductStatus.ACTIVE)
-                .stream().map(this::toResponse).toList();
+                .stream().map(this::toResponse).collect(Collectors.toCollection(ArrayList::new));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ProductResponse> getAllForAdmin() {
         return productRepository.findAll()
-                .stream().map(this::toResponse).toList();
+                .stream().map(this::toResponse).collect(Collectors.toCollection(ArrayList::new));
     }
 
     @Override
@@ -193,13 +195,13 @@ public class ProductService implements IProductService {
                 .brand(toBrandResponse(product))
                 .category(toCategoryResponse(product))
                 .variants(productVariantRepository.findAllByProduct_Id(product.getId())
-                        .stream().map(this::toVariantResponse).toList())
+                        .stream().map(this::toVariantResponse).collect(Collectors.toCollection(ArrayList::new)))
                 .images(productImageRepository.findAllByProduct_Id(product.getId())
                         .stream().map(image -> ProductImageResponse.builder()
                                 .id(image.getId())
                                 .productId(product.getId())
                                 .url(image.getUrl())
-                                .build()).toList())
+                                .build()).collect(Collectors.toCollection(ArrayList::new)))
                 .specifications(specificationRepository.findAllByProduct_Id(product.getId())
                         .stream().map(specification -> ProductSpecificationResponse.builder()
                                 .id(specification.getId())
@@ -207,7 +209,7 @@ public class ProductService implements IProductService {
                                 .name(specification.getName())
                                 .value(specification.getValue())
                                 .groupName(specification.getGroupName())
-                                .build()).toList())
+                                .build()).collect(Collectors.toCollection(ArrayList::new)))
                 .build();
     }
 
@@ -243,7 +245,7 @@ public class ProductService implements IProductService {
                                 .productVariantId(variant.getId())
                                 .name(attribute.getName())
                                 .value(attribute.getValue())
-                                .build()).toList())
+                                .build()).collect(Collectors.toCollection(ArrayList::new)))
                 .build();
     }
 }

@@ -12,6 +12,8 @@ public interface IVoucherService {
     VoucherResponse create(VoucherRequest request);
     List<VoucherResponse> getAll();
     List<VoucherResponse> getAvailableVouchers();
+    VoucherResponse collectVoucher(String code);
+    List<VoucherResponse> getMyVouchers();
     VoucherResponse getById(String id);
     VoucherResponse getByCode(String code);
     VoucherResponse update(String id, VoucherRequest request);

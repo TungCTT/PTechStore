@@ -48,10 +48,13 @@ import org.springframework.util.StringUtils;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -308,6 +311,39 @@ public class OrderService implements IOrderService {
         Order savedOrder = orderRepository.save(order);
         syncShipmentOnStatusChange(savedOrder, OrderStatus.RETURNED, null, null);
         return toResponse(savedOrder, orderItems);
+    }
+
+    @Override
+    @Transactional
+    public int cancelExpiredUnpaidVnpayOrders(int expireMinutes) {
+        Date cutoff = Date.from(Instant.now().minus(Duration.ofMinutes(Math.max(expireMinutes, 1))));
+        List<Order> expiredOrders = orderRepository
+                .findAllByPaymentMethodAndStatusAndPaymentStatusAndCreatedAtBefore(
+                        PaymentMethod.VNPAY,
+                        OrderStatus.PENDING,
+                        PaymentStatus.PENDING,
+                        cutoff
+                );
+
+        int cancelledCount = 0;
+        for (Order order : expiredOrders) {
+            if (order.getStatus() != OrderStatus.PENDING || order.getPaymentStatus() != PaymentStatus.PENDING) {
+                continue;
+            }
+            List<OrderItem> orderItems = orderItemRepository.findAllByOrder_Id(order.getId());
+            restoreStock(orderItems);
+            releaseVoucherUsage(order.getId());
+
+            order.setStatus(OrderStatus.CANCELLED);
+            order.setPaymentStatus(PaymentStatus.FAILED);
+            String autoNote = "Tự động hủy do quá hạn thanh toán VNPay (" + expireMinutes + " phút)";
+            order.setNote(StringUtils.hasText(order.getNote())
+                    ? order.getNote() + " | " + autoNote
+                    : autoNote);
+            orderRepository.save(order);
+            cancelledCount++;
+        }
+        return cancelledCount;
     }
 
     private Order findOrder(String id) {

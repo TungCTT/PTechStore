@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { formatVND } from "../../category/categoryData";
 import { getToken } from "../../../services/localStorageService";
 import {
-  getAvailableVouchers,
+  getMyVouchers,
   previewVoucherDiscount,
 } from "../../../services/voucherService";
 import "./VoucherModal.css";
@@ -53,7 +53,7 @@ export default function VoucherModal({
 
     let active = true;
     setLoadingList(true);
-    getAvailableVouchers()
+    getMyVouchers()
       .then((list) => {
         if (active) {
           setVouchers(Array.isArray(list) ? list : []);
@@ -227,7 +227,9 @@ export default function VoucherModal({
           {loadingList ? (
             <p className="voucher-modal__empty">Đang tải mã khuyến mãi...</p>
           ) : vouchers.length === 0 ? (
-            <p className="voucher-modal__empty">Bạn chưa có mã khuyến mãi nào.</p>
+            <p className="voucher-modal__empty">
+              Bạn chưa thu thập mã khuyến mãi nào. Hãy thu thập mã tại trang danh mục sản phẩm hoặc nhập mã trực tiếp ở ô phía trên.
+            </p>
           ) : (
             <div className="voucher-modal__list">
               {vouchers.map((voucher) => {

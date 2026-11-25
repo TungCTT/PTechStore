@@ -1,10 +1,13 @@
 package com.ptechstore.backend_service.repository;
 
 import com.ptechstore.backend_service.common.type.OrderStatus;
+import com.ptechstore.backend_service.common.type.PaymentMethod;
+import com.ptechstore.backend_service.common.type.PaymentStatus;
 import com.ptechstore.backend_service.model.Order;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
+import java.util.Date;
 import java.util.List;
 import java.util.Optional;
 
@@ -15,4 +18,10 @@ public interface OrderRepository extends JpaRepository<Order, String> {
     List<Order> findAllByUser_IdOrderByCreatedAtDesc(String userId);
     List<Order> findAllByOrderByCreatedAtDesc();
     List<Order> findAllByStatusOrderByCreatedAtDesc(OrderStatus status);
+    List<Order> findAllByPaymentMethodAndStatusAndPaymentStatusAndCreatedAtBefore(
+            PaymentMethod paymentMethod,
+            OrderStatus status,
+            PaymentStatus paymentStatus,
+            Date cutoff
+    );
 }
