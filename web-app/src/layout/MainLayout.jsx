@@ -1,4 +1,5 @@
 import { Outlet } from "react-router-dom";
+import ChatbotWidget from "../components/common/ChatbotWidget/ChatbotWidget";
 import Footer from "./footer/Footer";
 import Header from "./header/Header";
 import "./MainLayout.css";
@@ -11,6 +12,7 @@ export default function MainLayout() {
         <Outlet />
       </main>
       <Footer />
+      <ChatbotWidget />
     </div>
   );
 }
