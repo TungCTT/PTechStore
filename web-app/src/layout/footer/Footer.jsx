@@ -61,7 +61,11 @@ export default function Footer() {
                 <span>support@ptechstore.com</span>
               </li>
             </ul>
-            <button type="button" className="footer__ai-btn">
+            <button
+              type="button"
+              className="footer__ai-btn"
+              onClick={() => window.dispatchEvent(new CustomEvent("ptech:open-chatbot"))}
+            >
               Bạn cần tư vấn?
             </button>
           </div>
