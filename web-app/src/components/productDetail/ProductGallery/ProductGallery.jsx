@@ -2,6 +2,7 @@ import "./ProductGallery.css";
 
 export default function ProductGallery({
   name,
+  subtitle,
   images = [],
   activeImageIdx,
   onSelectImage,
@@ -11,6 +12,7 @@ export default function ProductGallery({
   return (
     <div className="pdp-gallery">
       <h1 className="pdp-title">{name}</h1>
+      {subtitle && <p className="pdp-subtitle">{subtitle}</p>}
 
       <div className="pdp-quick-links">
         <button type="button" className="pdp-quick-link" onClick={onToggleLike}>
@@ -130,4 +132,3 @@ export default function ProductGallery({
     </div>
   );
 }
-

@@ -13,6 +13,7 @@ import com.ptechstore.backend_service.model.Order;
 import com.ptechstore.backend_service.model.Payment;
 import com.ptechstore.backend_service.repository.OrderRepository;
 import com.ptechstore.backend_service.repository.PaymentRepository;
+import com.ptechstore.backend_service.service.usertier.ILoyaltyPointService;
 import com.ptechstore.backend_service.utility.VNPayUtil;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.AccessLevel;
@@ -36,6 +37,7 @@ public class PaymentService implements IPaymentService {
     VNPAYConfig vnPAYConfig;
     OrderRepository orderRepository;
     PaymentRepository paymentRepository;
+    ILoyaltyPointService loyaltyPointService;
 
     @Override
     @Transactional
@@ -167,6 +169,7 @@ public class PaymentService implements IPaymentService {
         Order order = payment.getOrder();
 
         if ("00".equals(responseCode)) {
+            PaymentStatus previousOrderPaymentStatus = order != null ? order.getPaymentStatus() : null;
             payment.setStatus(PaymentStatus.PAID);
             payment.setPaidAt(LocalDateTime.now());
             paymentRepository.save(payment);
@@ -175,7 +178,10 @@ public class PaymentService implements IPaymentService {
                 if (order.getStatus() == OrderStatus.PENDING) {
                     order.setStatus(OrderStatus.CONFIRMED);
                 }
-                orderRepository.save(order);
+                Order savedOrder = orderRepository.save(order);
+                if (previousOrderPaymentStatus != PaymentStatus.PAID) {
+                    loyaltyPointService.awardPointsForOrder(savedOrder);
+                }
             }
         } else {
             payment.setStatus(PaymentStatus.FAILED);

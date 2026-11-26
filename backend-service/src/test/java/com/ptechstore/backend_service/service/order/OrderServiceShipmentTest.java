@@ -22,6 +22,7 @@ import com.ptechstore.backend_service.repository.UserTierRepository;
 import com.ptechstore.backend_service.repository.VoucherRepository;
 import com.ptechstore.backend_service.repository.VoucherUsageRepository;
 import com.ptechstore.backend_service.service.promotion.IPromotionService;
+import com.ptechstore.backend_service.service.usertier.ILoyaltyPointService;
 import com.ptechstore.backend_service.service.voucher.VoucherService;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
@@ -75,6 +76,8 @@ class OrderServiceShipmentTest {
     private IPromotionService promotionService;
     @Mock
     private VoucherService voucherService;
+    @Mock
+    private ILoyaltyPointService loyaltyPointService;
 
     @InjectMocks
     private OrderService orderService;
@@ -149,6 +152,7 @@ class OrderServiceShipmentTest {
         assertEquals("GHN-998877", response.getTrackingCode());
         assertEquals(savedShipment.getShippedAt(), response.getShippedAt());
         assertNull(response.getDeliveredAt());
+        verify(loyaltyPointService, never()).awardPointsForOrder(any());
     }
 
     @Test
@@ -188,6 +192,7 @@ class OrderServiceShipmentTest {
         assertEquals("GHTK", response.getCarrier());
         assertEquals(originalShippedAt, response.getShippedAt());
         assertEquals(existingShipment.getDeliveredAt(), response.getDeliveredAt());
+        verify(loyaltyPointService).awardPointsForOrder(order);
     }
 
     @Test
@@ -231,6 +236,7 @@ class OrderServiceShipmentTest {
         assertEquals("STORE_PICKUP", response.getCarrier());
         assertEquals(ShipmentStatus.DELIVERED, response.getShipmentStatus());
         assertEquals(savedShipment.getDeliveredAt(), response.getDeliveredAt());
+        verify(loyaltyPointService).awardPointsForOrder(order);
     }
 
     @Test
@@ -269,6 +275,7 @@ class OrderServiceShipmentTest {
         assertEquals(originalShippedAt, existingShipment.getShippedAt());
         assertEquals(PaymentStatus.PAID, response.getPaymentStatus());
         assertEquals(originalDeliveredAt, response.getDeliveredAt());
+        verify(loyaltyPointService).awardPointsForOrder(order);
     }
 
     @Test

@@ -1,0 +1,127 @@
+.pdp-info-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pdp-info-card {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 13px 15px;
+}
+
+.pdp-info-card-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 10px;
+}
+
+.pdp-delivery-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #334155;
+}
+
+.pdp-delivery-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.pdp-delivery-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: #2563eb;
+  margin-top: 7px;
+  flex-shrink: 0;
+}
+
+.pdp-delivery-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pdp-freeship-badge {
+  width: fit-content;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.pdp-payment-methods-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pdp-pm-mini-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+
+.pdp-pm-badge {
+  flex-shrink: 0;
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 4px 6px;
+  border-radius: 6px;
+  letter-spacing: 0.03em;
+}
+
+.pdp-pm-badge.is-vnpay {
+  background: #eff6ff;
+  color: #1d4ed8;
+  border: 1px solid #bfdbfe;
+}
+
+.pdp-pm-badge.is-cod {
+  background: #fef2f2;
+  color: #d70018;
+  border: 1px solid #fecaca;
+}
+
+.pdp-pm-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pdp-pm-text strong {
+  font-size: 12.5px;
+  color: #1e293b;
+  line-height: 1.3;
+}
+
+.pdp-pm-text span {
+  font-size: 11.5px;
+  color: #64748b;
+  line-height: 1.35;
+}
+
+@media (max-width: 640px) {
+  .pdp-payment-methods-grid {
+    grid-template-columns: 1fr;
+  }
+}

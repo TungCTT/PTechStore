@@ -7,16 +7,23 @@ export default function RelatedProductsSection({
   likedIds = {},
   onToggleLike,
 }) {
+  if (!relatedProducts || relatedProducts.length === 0) {
+    return null;
+  }
+
   return (
     <section className="pdp-related-section">
       <h2 className="pdp-section-heading">Có thể bạn cũng thích</h2>
       <div className="pdp-related-grid">
         {relatedProducts.map((item) => (
           <div key={item.id} className="pdp-rel-card">
-            <div className="pdp-rel-badges">
-              <span className="pdp-rel-badge-red">Giảm {item.discountPercent}%</span>
-              <span className="pdp-rel-badge-blue">Trả góp 0%</span>
-            </div>
+            {item.discountPercent > 0 && (
+              <div className="pdp-rel-badges">
+                <span className="pdp-rel-badge-red">
+                  Giảm {item.discountPercent}%
+                </span>
+              </div>
+            )}
             <Link to={`/products/${item.id}`} className="pdp-rel-img-wrap">
               <span className="pdp-rel-brand">{item.brandName}</span>
               <img src={item.image} alt={item.name} />
@@ -24,13 +31,29 @@ export default function RelatedProductsSection({
             <Link to={`/products/${item.id}`} className="pdp-rel-title">
               {item.name}
             </Link>
+            {item.specChips?.length > 0 && (
+              <div className="pdp-rel-specs">
+                {item.specChips.map((chip, idx) => (
+                  <span key={idx} className="pdp-rel-spec-chip">
+                    {chip}
+                  </span>
+                ))}
+              </div>
+            )}
             <div className="pdp-rel-price-row">
               <span className="pdp-rel-price">{formatVND(item.price)}</span>
-              <span className="pdp-rel-old">{formatVND(item.oldPrice)}</span>
+              {item.oldPrice && item.oldPrice > item.price && (
+                <span className="pdp-rel-old">{formatVND(item.oldPrice)}</span>
+              )}
             </div>
-            <div className="pdp-rel-promo-pill">{item.promoNote}</div>
             <div className="pdp-rel-bottom-row">
-              <span className="pdp-rel-fast-badge">🚚 2 Giờ</span>
+              <span
+                className={`pdp-rel-stock-pill ${
+                  item.inStock ? "is-in-stock" : "is-out-of-stock"
+                }`}
+              >
+                {item.inStock ? "Còn hàng" : "Hết hàng"}
+              </span>
               <button
                 type="button"
                 className="pdp-rel-like-btn"
@@ -55,4 +78,3 @@ export default function RelatedProductsSection({
     </section>
   );
 }
-

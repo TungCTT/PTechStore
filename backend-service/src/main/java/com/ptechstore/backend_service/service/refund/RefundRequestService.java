@@ -24,6 +24,7 @@ import com.ptechstore.backend_service.repository.PaymentRepository;
 import com.ptechstore.backend_service.repository.RefundRequestRepository;
 import com.ptechstore.backend_service.repository.ShipmentRepository;
 import com.ptechstore.backend_service.repository.UserRepository;
+import com.ptechstore.backend_service.service.usertier.ILoyaltyPointService;
 import com.ptechstore.backend_service.utility.VNPayUtil;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -67,6 +68,7 @@ public class RefundRequestService implements IRefundRequestService {
     PaymentRepository paymentRepository;
     ShipmentRepository shipmentRepository;
     UserRepository userRepository;
+    ILoyaltyPointService loyaltyPointService;
 
     @NonFinal
     @Value("${refund.window-days:7}")
@@ -181,7 +183,8 @@ public class RefundRequestService implements IRefundRequestService {
         refundRequest.setProcessedBy(getCurrentUserEmail());
         refundRequest.setProcessedAt(LocalDateTime.now());
 
-        if (targetStatus == RefundStatus.REFUNDED && currentStatus != RefundStatus.REFUNDED) {
+        boolean completedRefund = targetStatus == RefundStatus.REFUNDED && currentStatus != RefundStatus.REFUNDED;
+        if (completedRefund) {
             Order order = refundRequest.getOrder();
             order.setPaymentStatus(PaymentStatus.REFUNDED);
             order.setStatus(OrderStatus.RETURNED);
@@ -200,7 +203,12 @@ public class RefundRequestService implements IRefundRequestService {
                     });
         }
 
-        return toResponse(refundRequestRepository.save(refundRequest));
+        RefundRequest savedRefundRequest = refundRequestRepository.save(refundRequest);
+        if (completedRefund) {
+            loyaltyPointService.revokePointsForOrder(savedRefundRequest.getOrder(), savedRefundRequest);
+        }
+
+        return toResponse(savedRefundRequest);
     }
 
     @Override

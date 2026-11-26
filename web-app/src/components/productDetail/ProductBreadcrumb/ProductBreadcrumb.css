@@ -41,6 +41,12 @@
 
 .pdp-breadcrumb__link {
   color: #64748b;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.pdp-breadcrumb__link:hover {
+  color: #d70018;
 }
 
 .pdp-breadcrumb__current {

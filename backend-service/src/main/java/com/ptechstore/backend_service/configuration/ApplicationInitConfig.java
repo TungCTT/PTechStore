@@ -6,10 +6,12 @@ import com.ptechstore.backend_service.common.type.ShipmentStatus;
 import com.ptechstore.backend_service.model.Order;
 import com.ptechstore.backend_service.model.Role;
 import com.ptechstore.backend_service.model.Shipment;
+import com.ptechstore.backend_service.model.Tier;
 import com.ptechstore.backend_service.model.User;
 import com.ptechstore.backend_service.repository.OrderRepository;
 import com.ptechstore.backend_service.repository.RoleRepository;
 import com.ptechstore.backend_service.repository.ShipmentRepository;
+import com.ptechstore.backend_service.repository.TierRepository;
 import com.ptechstore.backend_service.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -18,6 +20,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
@@ -42,7 +45,8 @@ public class ApplicationInitConfig {
             UserRepository userRepository,
             RoleRepository roleRepository,
             OrderRepository orderRepository,
-            ShipmentRepository shipmentRepository
+            ShipmentRepository shipmentRepository,
+            TierRepository tierRepository
     ) {
         return args -> {
             findOrCreateRole(roleRepository, PredefinedRole.USER_ROLE);
@@ -62,8 +66,32 @@ public class ApplicationInitConfig {
                 log.info("Admin user created: {} / {} - please change the password", ADMIN_EMAIL, ADMIN_PASSWORD);
             }
 
+            seedDefaultTiersIfEmpty(tierRepository);
             backfillMissingShipments(orderRepository, shipmentRepository);
         };
+    }
+
+    private void seedDefaultTiersIfEmpty(TierRepository tierRepository) {
+        if (tierRepository.count() > 0) {
+            return;
+        }
+        List<Tier> defaults = List.of(
+                createTier("Bronze", 0, new BigDecimal("0"), "Hạng mặc định"),
+                createTier("Silver", 500, new BigDecimal("2"), "Giảm 2%"),
+                createTier("Gold", 2000, new BigDecimal("5"), "Giảm 5%"),
+                createTier("Platinum", 5000, new BigDecimal("8"), "Giảm 8%")
+        );
+        tierRepository.saveAll(defaults);
+        log.info("Seeded {} default membership tier(s)", defaults.size());
+    }
+
+    private Tier createTier(String name, int minPoints, BigDecimal discountRate, String description) {
+        Tier tier = new Tier();
+        tier.setTierName(name);
+        tier.setMinPoints(minPoints);
+        tier.setDiscountRate(discountRate);
+        tier.setDescription(description);
+        return tier;
     }
 
     private void backfillMissingShipments(OrderRepository orderRepository, ShipmentRepository shipmentRepository) {

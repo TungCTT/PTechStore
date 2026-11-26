@@ -11,22 +11,33 @@ export default function ProductBreadcrumb({ breadcrumbs = [] }) {
           </svg>
           <span>Trang chủ</span>
         </Link>
-        {breadcrumbs.slice(1).map((crumb, idx, arr) => (
-          <span key={idx} className="pdp-breadcrumb__item">
-            <span className="pdp-breadcrumb__sep">/</span>
-            <span
-              className={
-                idx === arr.length - 1
-                  ? "pdp-breadcrumb__current"
-                  : "pdp-breadcrumb__link"
-              }
-            >
-              {crumb}
+        {breadcrumbs.slice(1).map((crumb, idx, arr) => {
+          const isLast = idx === arr.length - 1;
+          const label = typeof crumb === "string" ? crumb : crumb?.label;
+          const to = typeof crumb === "string" ? null : crumb?.to;
+
+          if (!label) return null;
+
+          return (
+            <span key={idx} className="pdp-breadcrumb__item">
+              <span className="pdp-breadcrumb__sep">/</span>
+              {!isLast && to ? (
+                <Link to={to} className="pdp-breadcrumb__link">
+                  {label}
+                </Link>
+              ) : (
+                <span
+                  className={
+                    isLast ? "pdp-breadcrumb__current" : "pdp-breadcrumb__link"
+                  }
+                >
+                  {label}
+                </span>
+              )}
             </span>
-          </span>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
 }
-

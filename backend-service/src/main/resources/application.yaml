@@ -75,6 +75,8 @@ app:
     cancel-unpaid-vnpay-orders: "0 */5 * * * *"
   order:
     vnpay-expire-minutes: 15
+  loyalty:
+    vnd-per-point: ${LOYALTY_VND_PER_POINT:100000}
 
 frontend:
   url: ${FRONTEND_URL:http://localhost:3000}

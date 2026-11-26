@@ -15,6 +15,7 @@ import com.ptechstore.backend_service.producer.EmailProducer;
 import com.ptechstore.backend_service.repository.RoleRepository;
 import com.ptechstore.backend_service.repository.UserRepository;
 import com.ptechstore.backend_service.repository.UserTierRepository;
+import com.ptechstore.backend_service.service.usertier.ILoyaltyPointService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -38,6 +39,7 @@ public class UserService implements IUserService {
     UserTierRepository userTierRepository;
     PasswordEncoder passwordEncoder;
     EmailProducer emailProducer;
+    ILoyaltyPointService loyaltyPointService;
 
     @Override
     public UserResponse createUser(UserCreationRequest request) {
@@ -59,6 +61,7 @@ public class UserService implements IUserService {
         user.setRoles(roles);
 
         User savedUser = userRepository.save(user);
+        loyaltyPointService.ensureUserTierInitialized(savedUser);
         emailProducer.sendWelcomeEmailEvent(savedUser.getEmail(), savedUser.getFullName());
 
         return toResponse(savedUser);

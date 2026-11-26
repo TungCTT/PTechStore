@@ -25,6 +25,7 @@ import com.ptechstore.backend_service.repository.RoleRepository;
 import com.ptechstore.backend_service.repository.http.OutboundIdentityClient;
 import com.ptechstore.backend_service.repository.UserRepository;
 import com.ptechstore.backend_service.repository.http.OutboundUserClient;
+import com.ptechstore.backend_service.service.usertier.ILoyaltyPointService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -51,6 +52,7 @@ public class AuthenticationService {
     PasswordEncoder passwordEncoder;
     OutboundIdentityClient outboundIdentityClient;
     OutboundUserClient outboundUserClient;
+    ILoyaltyPointService loyaltyPointService;
 
     @NonFinal
     @Value("${jwt.signerKey}")
@@ -120,6 +122,8 @@ public class AuthenticationService {
                         .status(UserStatus.ACTIVE)
                         .roles(roles)
                         .build()));
+
+        loyaltyPointService.ensureUserTierInitialized(user);
 
         var token = generateToken(user);
 

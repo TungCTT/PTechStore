@@ -1,9 +1,16 @@
-import { getNextTierInfo } from "../accountHelpers";
+import { formatDateTimeVN, getNextTierInfo } from "../accountHelpers";
+
+const TX_TYPE_META = {
+  EARN: { label: "Tích điểm", badgeClass: "acc-badge--success" },
+  REVOKE: { label: "Thu hồi điểm", badgeClass: "acc-badge--danger" },
+  MANUAL_ADJUST: { label: "Điều chỉnh", badgeClass: "acc-badge--info" },
+};
 
 export default function AccountTiersSection({
   tiers = [],
   currentTierName = null,
   points = 0,
+  pointHistory = [],
 }) {
   const safePoints = Number(points) || 0;
   const { sortedTiers, currentTier, nextTier, pointsNeeded, progressPercent } =
@@ -90,6 +97,78 @@ export default function AccountTiersSection({
           })}
         </div>
       )}
+
+      <div className="acc-point-history-wrap">
+        <div className="acc-section-head">
+          <h2>Lịch sử điểm thành viên</h2>
+          <span className="acc-point-rule-note">
+            1 điểm / 100.000 VNĐ giá trị đơn hàng sau giảm giá (không gồm phí ship)
+          </span>
+        </div>
+
+        {pointHistory.length === 0 ? (
+          <div className="acc-empty-box acc-empty-box--compact">
+            <p>Bạn chưa có giao dịch tích điểm hoặc thu hồi điểm nào.</p>
+          </div>
+        ) : (
+          <div className="acc-point-history-list">
+            {pointHistory.map((tx) => {
+              const typeMeta = TX_TYPE_META[tx.type] || {
+                label: tx.type,
+                badgeClass: "acc-badge--muted",
+              };
+              const delta = Number(tx.pointsDelta) || 0;
+              const isPositive = delta >= 0;
+              const tierChanged =
+                tx.tierBefore && tx.tierAfter && tx.tierBefore !== tx.tierAfter;
+
+              return (
+                <div key={tx.id} className="acc-point-history-row">
+                  <div className="acc-point-history-left">
+                    <div className="acc-point-history-top">
+                      <span className={`acc-badge ${typeMeta.badgeClass}`}>
+                        {typeMeta.label}
+                      </span>
+                      {tx.orderCode && (
+                        <strong className="acc-point-history-ref">
+                          Đơn #{tx.orderCode}
+                        </strong>
+                      )}
+                      {tx.refundTicketCode && (
+                        <span className="acc-point-history-ticket">
+                          Phiếu {tx.refundTicketCode}
+                        </span>
+                      )}
+                      {tierChanged && (
+                        <span className="acc-point-tier-change">
+                          {tx.tierBefore} → {tx.tierAfter}
+                        </span>
+                      )}
+                    </div>
+                    {tx.note && <p className="acc-point-history-note">{tx.note}</p>}
+                    <span className="acc-point-history-time">
+                      {formatDateTimeVN(tx.createdAt)}
+                    </span>
+                  </div>
+                  <div className="acc-point-history-right">
+                    <strong
+                      className={`acc-point-delta ${
+                        isPositive ? "is-positive" : "is-negative"
+                      }`}
+                    >
+                      {isPositive ? "+" : ""}
+                      {delta.toLocaleString("vi-VN")} điểm
+                    </strong>
+                    <span className="acc-point-balance">
+                      Số dư: {(Number(tx.balanceAfter) || 0).toLocaleString("vi-VN")} điểm
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }

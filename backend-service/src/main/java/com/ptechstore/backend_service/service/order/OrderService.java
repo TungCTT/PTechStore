@@ -34,6 +34,7 @@ import com.ptechstore.backend_service.repository.UserTierRepository;
 import com.ptechstore.backend_service.repository.VoucherRepository;
 import com.ptechstore.backend_service.repository.VoucherUsageRepository;
 import com.ptechstore.backend_service.service.promotion.IPromotionService;
+import com.ptechstore.backend_service.service.usertier.ILoyaltyPointService;
 import com.ptechstore.backend_service.service.voucher.VoucherService;
 import com.ptechstore.backend_service.utility.VNPayUtil;
 import lombok.AccessLevel;
@@ -85,6 +86,7 @@ public class OrderService implements IOrderService {
     VoucherUsageRepository voucherUsageRepository;
     IPromotionService promotionService;
     VoucherService voucherService;
+    ILoyaltyPointService loyaltyPointService;
 
     @Override
     @Transactional
@@ -241,6 +243,7 @@ public class OrderService implements IOrderService {
 
         OrderStatus currentStatus = order.getStatus();
         OrderStatus targetStatus = request.getStatus();
+        PaymentStatus previousPaymentStatus = order.getPaymentStatus();
 
         validateStatusTransition(currentStatus, targetStatus);
 
@@ -261,6 +264,14 @@ public class OrderService implements IOrderService {
 
         Order savedOrder = orderRepository.save(order);
         syncShipmentOnStatusChange(savedOrder, targetStatus, request.getCarrier(), request.getTrackingCode());
+
+        PaymentStatus updatedPaymentStatus = savedOrder.getPaymentStatus();
+        if (previousPaymentStatus != PaymentStatus.PAID && updatedPaymentStatus == PaymentStatus.PAID) {
+            loyaltyPointService.awardPointsForOrder(savedOrder);
+        } else if (previousPaymentStatus == PaymentStatus.PAID && updatedPaymentStatus == PaymentStatus.REFUNDED) {
+            loyaltyPointService.revokePointsForOrder(savedOrder, null);
+        }
+
         return toResponse(savedOrder, orderItems);
     }
 
