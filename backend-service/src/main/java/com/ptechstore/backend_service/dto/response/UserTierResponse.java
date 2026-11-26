@@ -3,6 +3,8 @@ package com.ptechstore.backend_service.dto.response;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
+import java.math.BigDecimal;
+
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -15,4 +17,7 @@ public class UserTierResponse {
     String tierId;
     String tierName;
     Integer points;
+    BigDecimal discountRate;
+    String nextTierName;
+    Integer pointsToNextTier;
 }

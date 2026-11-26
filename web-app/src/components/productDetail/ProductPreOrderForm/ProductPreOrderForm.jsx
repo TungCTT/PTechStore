@@ -1,174 +1,100 @@
-import { useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import useAuth from "../../../hooks/useAuth";
-import { useAppDispatch } from "../../../redux/hooks";
-import { addItemToCart } from "../../../redux/slices/cartSlice";
 import "./ProductPreOrderForm.css";
 
 export const POST_LOGIN_REDIRECT_KEY = "ptech_post_login_redirect";
 
 export default function ProductPreOrderForm({
-  product,
-  selectedVariant,
-  selectedVersion,
-  selectedColor,
-  currentPrice,
-  onNotify,
+  quantity = 1,
+  onChangeQuantity,
+  maxStock = null,
+  isOutOfStock = false,
+  onBuyNow,
+  onAddToCart,
+  showAuthModal = false,
+  onCloseAuthModal,
+  onGoToAuth,
 }) {
-  const dispatch = useAppDispatch();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const { isAuthenticated } = useAuth();
-  const [showAuthModal, setShowAuthModal] = useState(false);
+  const safeMax = maxStock != null && maxStock > 0 ? maxStock : null;
+  const canDecrease = !isOutOfStock && quantity > 1;
+  const canIncrease =
+    !isOutOfStock && (safeMax == null || quantity < safeMax);
 
-  const requireAuthOrRun = (callback) => {
-    if (!isAuthenticated) {
-      setShowAuthModal(true);
+  const handleInputChange = (e) => {
+    const raw = parseInt(e.target.value, 10);
+    if (Number.isNaN(raw) || raw < 1) {
+      onChangeQuantity?.(1);
       return;
     }
-    callback();
-  };
-
-  const handleGoToAuth = (targetPath) => {
-    const returnUrl = `${location.pathname}${location.search || ""}`;
-    try {
-      sessionStorage.setItem(POST_LOGIN_REDIRECT_KEY, returnUrl);
-    } catch {
-      // Ignore storage error
-    }
-    setShowAuthModal(false);
-    navigate(targetPath, {
-      state: { from: location },
-    });
-  };
-
-  const handleAddToCart = () => {
-    requireAuthOrRun(async () => {
-      try {
-        await dispatch(
-          addItemToCart({
-            product,
-            variant: selectedVariant,
-            selectedVersion,
-            selectedColor,
-            price: currentPrice,
-            quantity: 1,
-          })
-        ).unwrap();
-        onNotify?.("Đã thêm sản phẩm vào giỏ hàng!");
-      } catch (err) {
-        onNotify?.(err?.message || "Không thể thêm sản phẩm vào giỏ hàng!");
-      }
-    });
-  };
-
-  const handleBuyNow = () => {
-    requireAuthOrRun(async () => {
-      try {
-        const result = await dispatch(
-          addItemToCart({
-            product,
-            variant: selectedVariant,
-            selectedVersion,
-            selectedColor,
-            price: currentPrice,
-            quantity: 1,
-          })
-        ).unwrap();
-
-        const targetVariantId = result?.addedVariantId || selectedVariant?.id;
-
-        navigate("/cart", {
-          state: { autoSelectVariantId: String(targetVariantId) },
-        });
-      } catch (err) {
-        onNotify?.(err?.message || "Không thể thêm sản phẩm vào giỏ hàng!");
-      }
-    });
+    const clamped = safeMax != null ? Math.min(raw, safeMax) : raw;
+    onChangeQuantity?.(clamped);
   };
 
   return (
     <div className="pdp-shipping-and-actions">
-      {/* Thông tin vận chuyển */}
-      <div className="pdp-shipping-box">
-        <div className="pdp-shipping-title">Thông tin vận chuyển</div>
-
-        <div className="pdp-shipping-fast-row">
-          <span className="pdp-fast-2h-badge">
-            <svg
-              width="14"
-              height="14"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
+      {/* Bộ chọn số lượng */}
+      <div className="pdp-qty-row">
+        <span className="pdp-qty-label">Số lượng</span>
+        <div className="pdp-qty-controls-wrap">
+          <div className="pdp-qty-box">
+            <button
+              type="button"
+              className="pdp-qty-btn"
+              aria-label="Giảm số lượng"
+              disabled={!canDecrease}
+              onClick={() => onChangeQuantity?.(Math.max(1, quantity - 1))}
             >
-              <rect x="1" y="3" width="15" height="13" />
-              <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
-              <circle cx="5.5" cy="18.5" r="2.5" />
-              <circle cx="18.5" cy="18.5" r="2.5" />
-            </svg>
-            <strong>2 Giờ</strong>
-          </span>
-          <span className="pdp-shipping-divider">|</span>
-          <span className="pdp-shipping-area-text">
-            Áp dụng một số khu vực tại <strong>Hồ Chí Minh</strong>
-          </span>
+              −
+            </button>
+            <input
+              type="number"
+              min={1}
+              max={safeMax ?? undefined}
+              value={quantity}
+              disabled={isOutOfStock}
+              onChange={handleInputChange}
+              className="pdp-qty-input"
+              aria-label="Số lượng sản phẩm"
+            />
+            <button
+              type="button"
+              className="pdp-qty-btn"
+              aria-label="Tăng số lượng"
+              disabled={!canIncrease}
+              onClick={() =>
+                onChangeQuantity?.(
+                  safeMax != null ? Math.min(safeMax, quantity + 1) : quantity + 1
+                )
+              }
+            >
+              +
+            </button>
+          </div>
+          {safeMax != null && !isOutOfStock && (
+            <span className="pdp-qty-hint">Tối đa {safeMax} sản phẩm</span>
+          )}
         </div>
-
-        <button
-          type="button"
-          className="pdp-shipping-location-btn"
-          onClick={() =>
-            onNotify?.("Đã mở tùy chọn chọn địa chỉ giao hàng nhận ưu đãi!")
-          }
-        >
-          <svg
-            width="15"
-            height="15"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="2.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-            <circle cx="12" cy="10" r="3" />
-          </svg>
-          <span>Chọn địa chỉ giao hàng để nhận ưu đãi</span>
-        </button>
       </div>
 
-      {/* Cụm 3 nút hành động: Trả góp 0% | MUA NGAY | Thêm vào giỏ */}
+      {/* Cụm 2 nút hành động: MUA NGAY | Thêm vào giỏ */}
       <div className="pdp-buy-actions-row">
         <button
           type="button"
-          className="pdp-btn-installment"
-          onClick={() =>
-            requireAuthOrRun(() =>
-              onNotify?.("Đã chọn phương thức Trả góp 0% lãi suất!")
-            )
-          }
-        >
-          Trả góp 0%
-        </button>
-
-        <button
-          type="button"
           className="pdp-btn-buy-now"
-          onClick={handleBuyNow}
+          disabled={isOutOfStock}
+          onClick={onBuyNow}
         >
-          <strong>MUA NGAY</strong>
-          <span>Giao nhanh từ 2 giờ hoặc nhận tại cửa hàng</span>
+          <strong>{isOutOfStock ? "HẾT HÀNG" : "MUA NGAY"}</strong>
+          <span>
+            {isOutOfStock
+              ? "Sản phẩm tạm hết hàng"
+              : "Giao hàng tận nơi hoặc nhận tại cửa hàng"}
+          </span>
         </button>
 
         <button
           type="button"
           className="pdp-btn-add-cart"
-          onClick={handleAddToCart}
+          disabled={isOutOfStock}
+          onClick={onAddToCart}
         >
           <svg
             width="20"
@@ -190,11 +116,11 @@ export default function ProductPreOrderForm({
         </button>
       </div>
 
-      {/* Modal yêu cầu đăng nhập Smember */}
+      {/* Modal yêu cầu đăng nhập PTech */}
       {showAuthModal && (
         <div
           className="pdp-smember-modal-overlay"
-          onClick={() => setShowAuthModal(false)}
+          onClick={onCloseAuthModal}
           role="dialog"
           aria-modal="true"
           aria-labelledby="smember-modal-title"
@@ -206,7 +132,7 @@ export default function ProductPreOrderForm({
             <button
               type="button"
               className="pdp-smember-modal-close"
-              onClick={() => setShowAuthModal(false)}
+              onClick={onCloseAuthModal}
               aria-label="Đóng"
             >
               ✕
@@ -342,14 +268,14 @@ export default function ProductPreOrderForm({
               <button
                 type="button"
                 className="pdp-smember-btn-register"
-                onClick={() => handleGoToAuth("/register")}
+                onClick={() => onGoToAuth?.("/register")}
               >
                 Đăng ký
               </button>
               <button
                 type="button"
                 className="pdp-smember-btn-login"
-                onClick={() => handleGoToAuth("/login")}
+                onClick={() => onGoToAuth?.("/login")}
               >
                 Đăng nhập
               </button>

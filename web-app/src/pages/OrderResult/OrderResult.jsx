@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import { formatVND } from "../../components/category/categoryData";
+import { useAppDispatch } from "../../redux/hooks";
+import { fetchCurrentUser } from "../../redux/slices/authSlice";
+import { getToken } from "../../services/localStorageService";
 import { getOrderByCode } from "../../services/orderService";
 import "./OrderResult.css";
 
@@ -31,6 +34,7 @@ const PAYMENT_METHOD_LABELS = {
 };
 
 export default function OrderResult() {
+  const dispatch = useAppDispatch();
   const location = useLocation();
   const [searchParams] = useSearchParams();
 
@@ -75,6 +79,12 @@ export default function OrderResult() {
   const effectiveMethod = order?.paymentMethod || methodParam || "COD";
   const effectiveAmount =
     order?.totalAmount ?? (amountParam ? Number(amountParam) : null);
+
+  useEffect(() => {
+    if (effectivePaymentStatus === "PAID" && getToken()) {
+      dispatch(fetchCurrentUser());
+    }
+  }, [dispatch, effectivePaymentStatus]);
 
   return (
     <div className="order-result-page">

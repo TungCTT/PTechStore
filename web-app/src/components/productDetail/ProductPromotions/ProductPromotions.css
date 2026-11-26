@@ -53,313 +53,139 @@
   margin-top: 2px;
 }
 
-.pdp-promo-list a {
-  color: #2563eb;
-  font-weight: 500;
-}
-
-.pdp-promo-list a:hover {
-  text-decoration: underline;
-}
-
-/* ---------- Banner Chọn Trả Góp 0% ---------- */
-.pdp-installment-banner {
-  display: grid;
-  grid-template-columns: 1.08fr 0.92fr;
-  border-radius: 10px;
-  overflow: hidden;
-  margin-bottom: 14px;
-  min-height: 68px;
-  box-shadow: 0 2px 8px rgba(215, 0, 24, 0.14);
-}
-
-.pdp-installment-left {
-  background: linear-gradient(90deg, #dc2626 0%, #e11d48 100%);
-  color: #ffffff;
-  padding: 10px 14px;
+.pdp-promo-content {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  gap: 2px;
-}
-
-.pdp-installment-headline {
-  font-size: 19px;
-  font-weight: 900;
-  letter-spacing: 0.01em;
-  line-height: 1.15;
-  text-transform: uppercase;
-}
-
-.pdp-installment-sub {
-  font-size: 14px;
-  font-weight: 800;
-  line-height: 1.2;
-}
-
-.pdp-installment-sep {
-  margin: 0 4px;
-  opacity: 0.85;
-}
-
-.pdp-installment-right {
-  background: #9f0b18;
-  color: #ffffff;
-  padding: 10px 14px;
-  display: flex;
-  align-items: center;
-  justify-content: space-around;
-  gap: 10px;
-}
-
-.pdp-card-brand-visa {
-  font-size: 22px;
-  font-weight: 900;
-  font-style: italic;
-  letter-spacing: 0.03em;
-  color: #ffffff;
-}
-
-.pdp-card-brand-mc {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-}
-
-.pdp-mc-circles {
-  display: inline-flex;
-  align-items: center;
-}
-
-.pdp-mc-circles i {
-  width: 24px;
-  height: 24px;
-  border-radius: 999px;
-  background: #ffffff;
-  display: inline-block;
-}
-
-.pdp-mc-circles i:last-child {
-  margin-left: -9px;
-  opacity: 0.85;
-}
-
-.pdp-card-brand-mc small {
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.pdp-card-brand-jcb {
-  border: 2px solid #ffffff;
-  border-radius: 6px;
-  padding: 4px 7px;
-  font-size: 15px;
-  font-weight: 900;
-  letter-spacing: 0.04em;
-  line-height: 1;
-}
-
-/* ---------- Ưu đãi thanh toán ---------- */
-.pdp-payment-box {
-  background: #f8fafc;
-  border: 1px solid #f1f5f9;
-  border-radius: 14px;
-  padding: 14px 14px 12px;
-  margin-bottom: 14px;
-  position: relative;
-}
-
-.pdp-payment-header {
-  font-size: 16px;
-  font-weight: 800;
-  margin-bottom: 12px;
-}
-
-.pdp-payment-slider-wrap {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.pdp-payment-cards {
-  display: flex;
-  gap: 10px;
-  overflow-x: auto;
-  scroll-behavior: smooth;
-  scrollbar-width: none;
-  padding: 2px 0;
-}
-
-.pdp-payment-cards::-webkit-scrollbar {
-  display: none;
-}
-
-.pdp-payment-card {
-  position: relative;
-  flex: 0 0 232px;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 10px;
-  padding: 11px 12px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-/* Ticket semicircular notches */
-.pdp-payment-card::before,
-.pdp-payment-card::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  width: 10px;
-  height: 10px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 999px;
-  transform: translateY(-50%);
-}
-
-.pdp-payment-card::before {
-  left: -6px;
-  clip-path: inset(0 0 0 50%);
-}
-
-.pdp-payment-card::after {
-  right: -6px;
-  clip-path: inset(0 50% 0 0);
-}
-
-.pdp-bank-badge {
-  width: 36px;
-  height: 36px;
-  font-size: 8.5px;
-  font-weight: 800;
-  padding: 3px;
-  border-radius: 8px;
-  line-height: 1.1;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  text-align: center;
-  flex-shrink: 0;
-  border: 1px solid #f1f5f9;
-}
-
-.pdp-bank-badge--jcb {
-  font-size: 11px;
-  font-weight: 900;
-  background: linear-gradient(90deg, #1d4ed8 0%, #dc2626 50%, #16a34a 100%) !important;
-  color: #ffffff !important;
-}
-
-.pdp-bank-badge--acb {
-  font-size: 12px;
-  font-weight: 900;
-  color: #1d4ed8 !important;
-}
-
-.pdp-payment-card-body {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+  gap: 3px;
   min-width: 0;
   flex: 1;
 }
 
-.pdp-payment-card-body p {
-  margin: 0;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.38;
-  color: #1e293b;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+.pdp-promo-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
 }
 
-.pdp-payment-card-foot {
+.pdp-promo-title-row strong {
+  color: #1e293b;
+}
+
+.pdp-promo-tag {
+  background: #fee2e2;
+  color: #d70018;
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.pdp-promo-desc {
+  margin: 0;
+  color: #475569;
+  font-size: 12.5px;
+}
+
+.pdp-promo-date {
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+/* ---------- Mã giảm giá khả dụng ---------- */
+.pdp-voucher-box {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.pdp-voucher-header {
+  margin-bottom: 12px;
+}
+
+.pdp-voucher-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pdp-voucher-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 10px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
-  font-size: 11px;
+  gap: 12px;
 }
 
-.pdp-days-tag {
-  background: #e2e8f0;
-  color: #334155;
-  padding: 2px 6px;
-  border-radius: 4px;
-  font-weight: 500;
-  white-space: nowrap;
+.pdp-voucher-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
 }
 
-.pdp-payment-card-foot a {
-  color: #2563eb;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-.pdp-payment-nav {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 28px;
-  height: 44px;
-  border: 1px solid #e2e8f0;
-  background: rgba(255, 255, 255, 0.95);
-  color: #475569;
-  font-size: 20px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  z-index: 3;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
-  transition: color 0.15s ease, background 0.15s ease;
-}
-
-.pdp-payment-nav:hover {
-  color: #d70018;
-  background: #ffffff;
-}
-
-.pdp-payment-nav--prev {
-  left: -14px;
-  border-radius: 0 999px 999px 0;
-}
-
-.pdp-payment-nav--next {
-  right: -14px;
-  border-radius: 999px 0 0 999px;
-}
-
-.pdp-payment-dashes {
+.pdp-voucher-code-row {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 5px;
-  margin-top: 12px;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
-.pdp-payment-dash {
-  width: 10px;
-  height: 2.5px;
-  border: 0;
-  padding: 0;
-  border-radius: 999px;
-  background: #e2e8f0;
+.pdp-voucher-code {
+  background: #fff1f2;
+  color: #d70018;
+  border: 1px dashed #fda4af;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 6px;
+  letter-spacing: 0.02em;
+}
+
+.pdp-voucher-discount {
+  font-size: 13px;
+  font-weight: 700;
+  color: #1e293b;
+}
+
+.pdp-voucher-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: 11.5px;
+  color: #64748b;
+}
+
+.pdp-voucher-btn {
+  flex-shrink: 0;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid #d70018;
+  background: #ffffff;
+  color: #d70018;
+  font-size: 12.5px;
+  font-weight: 700;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background 0.15s ease, color 0.15s ease;
 }
 
-.pdp-payment-dash.is-active {
-  width: 22px;
+.pdp-voucher-btn:hover:not(:disabled) {
   background: #d70018;
+  color: #ffffff;
+}
+
+.pdp-voucher-btn.is-collected,
+.pdp-voucher-btn:disabled {
+  border-color: #cbd5e1;
+  background: #f1f5f9;
+  color: #64748b;
+  cursor: default;
 }

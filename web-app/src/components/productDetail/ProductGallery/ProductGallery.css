@@ -1,9 +1,16 @@
 .pdp-title {
-  margin: 0 0 12px;
+  margin: 0 0 6px;
   font-size: 20px;
   font-weight: 700;
   line-height: 1.35;
   color: #111827;
+}
+
+.pdp-subtitle {
+  margin: 0 0 12px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #64748b;
 }
 
 .pdp-quick-links {

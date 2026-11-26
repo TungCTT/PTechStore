@@ -31,6 +31,7 @@ import useNotification from "../../hooks/useNotification";
 import { useAppDispatch } from "../../redux/hooks";
 import {
   createPassword,
+  fetchCurrentUser,
   logoutUser,
   updateProfile,
 } from "../../redux/slices/authSlice";
@@ -43,7 +44,7 @@ import {
 import { uploadSingleFile } from "../../services/fileService";
 import { cancelMyOrder, getMyOrders } from "../../services/orderService";
 import { createVnpayPayment } from "../../services/paymentService";
-import { getAllTiers } from "../../services/tierService";
+import { getAllTiers, getMyPointHistory } from "../../services/tierService";
 import {
   collectVoucher,
   getAvailableVouchers,
@@ -86,6 +87,7 @@ export default function Account() {
   const [loadingOrders, setLoadingOrders] = useState(true);
   const [addresses, setAddresses] = useState([]);
   const [tiers, setTiers] = useState([]);
+  const [pointHistory, setPointHistory] = useState([]);
   const [vouchers, setVouchers] = useState([]);
   const [collectedVoucherCodes, setCollectedVoucherCodes] = useState([]);
 
@@ -115,13 +117,15 @@ export default function Account() {
   const loadAccountData = useCallback(async () => {
     if (!user?.id) return;
     setLoadingOrders(true);
-    const [ordersRes, addrRes, tiersRes, vouchersRes, myVouchersRes] =
+    const [ordersRes, addrRes, tiersRes, pointHistoryRes, vouchersRes, myVouchersRes] =
       await Promise.allSettled([
         getMyOrders(),
         getAddressesByUser(user.id),
         getAllTiers(),
+        getMyPointHistory(),
         getAvailableVouchers(),
         getMyVouchers(),
+        dispatch(fetchCurrentUser()),
       ]);
 
     if (ordersRes.status === "fulfilled") {
@@ -133,6 +137,9 @@ export default function Account() {
     if (tiersRes.status === "fulfilled") {
       setTiers(Array.isArray(tiersRes.value) ? tiersRes.value : []);
     }
+    if (pointHistoryRes.status === "fulfilled") {
+      setPointHistory(Array.isArray(pointHistoryRes.value) ? pointHistoryRes.value : []);
+    }
     if (vouchersRes.status === "fulfilled") {
       setVouchers(Array.isArray(vouchersRes.value) ? vouchersRes.value : []);
     }
@@ -143,7 +150,7 @@ export default function Account() {
       setCollectedVoucherCodes(myCodes);
     }
     setLoadingOrders(false);
-  }, [user?.id]);
+  }, [dispatch, user?.id]);
 
   useEffect(() => {
     loadAccountData();
@@ -571,6 +578,7 @@ export default function Account() {
                 tiers={tiers}
                 currentTierName={user.tierName}
                 points={user.points}
+                pointHistory={pointHistory}
               />
             )}
 
