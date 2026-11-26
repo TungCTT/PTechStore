@@ -1,5 +1,6 @@
+import asyncio
 import logging
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from app.clients.gemini_client import gemini_client
 from app.clients.pgvector_client import pgvector_store
@@ -261,9 +262,41 @@ def normalize_product_to_doc(raw_product: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+async def _embed_docs_concurrently(docs: List[Dict[str, Any]], max_concurrency: int = 5) -> None:
+    if not docs:
+        return
+    semaphore = asyncio.Semaphore(max_concurrency)
+
+    async def _embed_one(doc: Dict[str, Any]) -> None:
+        async with semaphore:
+            vector = await gemini_client.embed_text(doc["embedding_text"], task_type="RETRIEVAL_DOCUMENT")
+            if vector:
+                doc["embedding_vector"] = vector
+
+    await asyncio.gather(*[_embed_one(doc) for doc in docs])
+
+
+def _detect_change_reason(existing: Dict[str, Any], candidate_doc: Dict[str, Any]) -> str:
+    if not existing.get("has_embedding"):
+        return "Thiếu vector embedding"
+    reasons: List[str] = []
+    if existing.get("name") != candidate_doc.get("name"):
+        reasons.append("tên sản phẩm")
+    if (
+        abs(float(existing.get("min_price") or 0) - float(candidate_doc.get("min_price") or 0)) > 0.01
+        or abs(float(existing.get("max_price") or 0) - float(candidate_doc.get("max_price") or 0)) > 0.01
+    ):
+        reasons.append("giá bán")
+    if bool(existing.get("in_stock")) != bool(candidate_doc.get("in_stock")):
+        reasons.append("trạng thái tồn kho")
+    if not reasons:
+        return "Thông số kỹ thuật hoặc mô tả thay đổi"
+    return "Thay đổi: " + ", ".join(reasons)
+
+
 async def sync_products_from_backend(access_token: Optional[str] = None) -> int:
     """
-    Đồng bộ danh mục sản phẩm từ Spring Boot (`GET /ptech/products`) sang bảng `rag_product_embeddings` (pgvector).
+    Đồng bộ danh mục sản phẩm đang ACTIVE từ Spring Boot (`GET /ptech/products`) sang `rag_product_embeddings` (pgvector).
     Nếu Spring Boot chưa có dữ liệu hoặc chưa bật, nạp bộ sản phẩm mẫu Laptop/PC để sẵn sàng test.
     """
     raw_products = await spring_client.get_all_products(access_token=access_token)
@@ -271,14 +304,195 @@ async def sync_products_from_backend(access_token: Optional[str] = None) -> int:
         logger.info("No live products from Spring Boot; loading built-in sample Laptop & PC catalog.")
         raw_products = SAMPLE_TECH_PRODUCTS
 
-    docs: List[Dict[str, Any]] = []
-    for raw in raw_products:
-        doc = normalize_product_to_doc(raw)
-        vector = await gemini_client.embed_text(doc["embedding_text"], task_type="RETRIEVAL_DOCUMENT")
-        if vector:
-            doc["embedding_vector"] = vector
-        docs.append(doc)
+    docs = [
+        normalize_product_to_doc(raw)
+        for raw in raw_products
+        if (raw.get("status") or "ACTIVE").upper() == "ACTIVE"
+    ]
+    await _embed_docs_concurrently(docs)
 
     indexed_count = await pgvector_store.upsert_products(docs)
     logger.info("Synced %d products into pgvector Store.", indexed_count)
     return indexed_count
+
+
+async def ensure_initial_sync() -> int:
+    """
+    Chỉ tự động sync khi bảng pgvector đang rỗng (tránh re-embed lại toàn bộ mỗi lần restart).
+    """
+    await pgvector_store.ensure_table()
+    if pgvector_store._pg_ready:
+        existing_count = await pgvector_store.count_indexed_products()
+        if existing_count > 0:
+            logger.info(
+                "Skipping startup embedding sync: %d products already indexed in PostgreSQL pgvector.",
+                existing_count,
+            )
+            return existing_count
+    return await sync_products_from_backend()
+
+
+async def get_vector_sync_overview(access_token: str) -> Tuple[int, Any]:
+    status_code, admin_products = await spring_client.get_admin_products(access_token)
+    if status_code >= 400 or not isinstance(admin_products, list):
+        return status_code, admin_products
+
+    indexed_map = await pgvector_store.list_indexed_vectors()
+    pending_upsert: List[Dict[str, Any]] = []
+    inactive_vectors: List[Dict[str, Any]] = []
+    synced_vectors: List[Dict[str, Any]] = []
+
+    seen_ids = set()
+    active_count = 0
+    new_count = 0
+    outdated_count = 0
+
+    for raw in admin_products:
+        doc = normalize_product_to_doc(raw)
+        pid = doc["product_id"]
+        seen_ids.add(pid)
+        prod_status = (raw.get("status") or "ACTIVE").upper()
+        existing = indexed_map.get(pid)
+
+        base_item = {
+            "product_id": pid,
+            "name": doc["name"],
+            "brand": doc["brand"],
+            "category": doc["category"],
+            "min_price": doc["min_price"],
+            "max_price": doc["max_price"],
+            "in_stock": doc["in_stock"],
+            "total_stock": doc["total_stock"],
+            "image_url": doc["image_url"],
+            "product_status": prod_status,
+            "vector_updated_at": existing.get("updated_at") if existing else None,
+        }
+
+        if prod_status == "ACTIVE":
+            active_count += 1
+            if not existing:
+                new_count += 1
+                pending_upsert.append(
+                    {
+                        **base_item,
+                        "sync_status": "NEW",
+                        "change_reason": "Sản phẩm mới chưa có vector",
+                    }
+                )
+            elif not existing.get("has_embedding") or (existing.get("embedding_text") or "") != doc["embedding_text"]:
+                outdated_count += 1
+                pending_upsert.append(
+                    {
+                        **base_item,
+                        "sync_status": "OUTDATED",
+                        "change_reason": _detect_change_reason(existing, doc),
+                    }
+                )
+            else:
+                synced_vectors.append(
+                    {
+                        **base_item,
+                        "sync_status": "SYNCED",
+                        "change_reason": "Đã khớp nội dung mới nhất",
+                    }
+                )
+        elif existing:
+            inactive_vectors.append(
+                {
+                    **base_item,
+                    "sync_status": "INACTIVE",
+                    "change_reason": "Sản phẩm đã chuyển sang tạm ngừng bán (INACTIVE)",
+                }
+            )
+
+    for pid, existing in indexed_map.items():
+        if pid not in seen_ids:
+            inactive_vectors.append(
+                {
+                    "product_id": pid,
+                    "name": existing.get("name", pid),
+                    "brand": existing.get("brand", ""),
+                    "category": existing.get("category", ""),
+                    "min_price": float(existing.get("min_price") or 0),
+                    "max_price": float(existing.get("max_price") or 0),
+                    "in_stock": bool(existing.get("in_stock", False)),
+                    "total_stock": int(existing.get("total_stock") or 0),
+                    "image_url": existing.get("image_url"),
+                    "product_status": "DELETED",
+                    "vector_updated_at": existing.get("updated_at"),
+                    "sync_status": "ORPHAN",
+                    "change_reason": "Sản phẩm không còn tồn tại trong danh mục hệ thống",
+                }
+            )
+
+    return 200, {
+        "pgvector_available": bool(pgvector_store._pg_ready),
+        "summary": {
+            "total_admin_products": len(admin_products),
+            "active_products": active_count,
+            "total_vectors": len(indexed_map),
+            "pending_upsert_count": len(pending_upsert),
+            "new_count": new_count,
+            "outdated_count": outdated_count,
+            "inactive_vectors_count": len(inactive_vectors),
+            "synced_count": len(synced_vectors),
+        },
+        "pending_upsert": pending_upsert,
+        "inactive_vectors": inactive_vectors,
+        "synced_vectors": synced_vectors,
+    }
+
+
+async def upsert_selected_vectors(product_ids: List[str], access_token: str) -> Tuple[int, Any]:
+    status_code, admin_products = await spring_client.get_admin_products(access_token)
+    if status_code >= 400 or not isinstance(admin_products, list):
+        return status_code, admin_products
+
+    target_ids = {pid.strip() for pid in product_ids if pid and pid.strip()}
+    active_by_id: Dict[str, Dict[str, Any]] = {}
+    for raw in admin_products:
+        pid = str(raw.get("id", ""))
+        if pid in target_ids and (raw.get("status") or "ACTIVE").upper() == "ACTIVE":
+            active_by_id[pid] = raw
+
+    docs = [normalize_product_to_doc(raw) for raw in active_by_id.values()]
+    await _embed_docs_concurrently(docs)
+    processed_count = await pgvector_store.upsert_products(docs)
+    skipped_ids = [pid for pid in target_ids if pid not in active_by_id]
+
+    return 200, {
+        "processed_count": processed_count,
+        "skipped_ids": skipped_ids,
+        "pgvector_available": bool(pgvector_store._pg_ready),
+    }
+
+
+async def delete_selected_vectors(product_ids: List[str], access_token: str) -> Tuple[int, Any]:
+    status_code, admin_products = await spring_client.get_admin_products(access_token)
+    if status_code >= 400 or not isinstance(admin_products, list):
+        return status_code, admin_products
+
+    deleted_count = await pgvector_store.delete_products(product_ids)
+    return 200, {
+        "deleted_count": deleted_count,
+        "pgvector_available": bool(pgvector_store._pg_ready),
+    }
+
+
+async def rebuild_all_vectors(access_token: str) -> Tuple[int, Any]:
+    status_code, admin_products = await spring_client.get_admin_products(access_token)
+    if status_code >= 400 or not isinstance(admin_products, list):
+        return status_code, admin_products
+
+    docs = [
+        normalize_product_to_doc(raw)
+        for raw in admin_products
+        if (raw.get("status") or "ACTIVE").upper() == "ACTIVE"
+    ]
+    await _embed_docs_concurrently(docs)
+    rebuilt_count = await pgvector_store.rebuild_all_products(docs)
+
+    return 200, {
+        "rebuilt_count": rebuilt_count,
+        "pgvector_available": bool(pgvector_store._pg_ready),
+    }

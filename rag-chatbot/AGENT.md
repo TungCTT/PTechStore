@@ -65,7 +65,7 @@ Mỗi request `POST /api/v1/chat` đi qua trình tự:
 - **Làm rõ câu hỏi mơ hồ:** Nếu `route_query()` trả về `needs_clarification = True` (ví dụ khách chỉ hỏi *"tư vấn mua laptop"* chưa rõ ngân sách/nhu cầu), bot trả ngay `clarification_question` mà không gọi LLM lần 2.
 - **Truy xuất Hybrid Search (`handle_recommend_products`):**
   1. Tạo embedding cho `semantic_query` (hoặc `user_message`) bằng `gemini-embedding-001` (`task_type="RETRIEVAL_QUERY"`).
-  2. Gọi `pgvector_store.hybrid_search_products(..., only_in_stock=True, top_k=4)` kết hợp lọc cứng (`in_stock`, `brand`, `min_price`, `max_price`) và chấm điểm kết hợp (`cosine similarity * 5.0` + `category match` + `keyword ILIKE boost`).
+  2. Gọi `pgvector_store.hybrid_search_products(..., only_in_stock=True, top_k=4)` kết hợp lọc cứng (`product.status = 'ACTIVE'`, `in_stock`, `brand`, `min_price`, `max_price`) và chấm điểm kết hợp (`cosine similarity * 5.0` + `category match` + `keyword ILIKE boost`).
   3. Nếu bộ lọc `brand` / giá quá hẹp không ra kết quả, tự động nới lỏng bộ lọc (`brand=None`, `min_price=None`, `max_price=None`) giữ nguyên `category` và gắn ghi chú cho Generator.
 - **Sinh câu trả lời:** Gọi `gemini_client.generate_answer()` (`GEMINI_GENERATOR_MODEL`, `temperature=0.25`) kèm dữ liệu sản phẩm và tối đa 6 tin nhắn gần nhất để tạo phản hồi, trả về `ChatResponse` kèm `recommended_products` (`List[ProductCard]`).
 - **Số lần gọi LLM:** Thường là **2 lần/lượt** (`route_query` + `generate_answer`, cộng thêm `embed_text` cho nhánh sản phẩm).
@@ -116,14 +116,17 @@ Chi tiết từng bước trong `app/agent/refund_agent.py`:
 
 ---
 
-### 2.5. Luồng Đồng bộ dữ liệu sản phẩm (`Data Ingestion & Sync`)
+### 2.5. Luồng Đồng bộ & Quản trị Vector sản phẩm (`Data Ingestion & Sync`)
 
-- Chạy tự động khi service khởi động (`lifespan` trong `app/main.py`) hoặc kích hoạt thủ công qua `POST /api/v1/ingest/sync`.
-- Quy trình trong `app/ingestion/product_sync.py`:
-  1. Gọi `GET /ptech/products` từ Spring Boot (`spring_client.get_all_products()`). Nếu chưa lấy được dữ liệu từ backend, tự nạp bộ dữ liệu mẫu `SAMPLE_TECH_PRODUCTS` để sẵn sàng thử nghiệm.
-  2. Chuẩn hóa dữ liệu (`normalize_product_to_doc()`): gom phẳng `specifications` thành `specs_flat`, tổng hợp biến thể `variants`, `min_price`, `max_price`, `total_stock`, `in_stock` và ghép chuỗi mô tả `embedding_text`.
-  3. Gọi `gemini_client.embed_text(..., task_type="RETRIEVAL_DOCUMENT")` để tạo vector 768 chiều.
-  4. Upsert vào bảng `rag_product_embeddings` (PostgreSQL `pgvector` với chỉ mục HNSW `vector_cosine_ops`) và cập nhật song song `_memory_products` làm fallback.
+- **Startup thông minh (`ensure_initial_sync`):** Khi service khởi động (`lifespan` trong `app/main.py`), hệ thống kiểm tra bảng `rag_product_embeddings`; nếu PostgreSQL `pgvector` đã có dữ liệu sẽ **bỏ qua re-embed**, chỉ tự động sync khi bảng đang rỗng.
+- **Quản trị Vector từ `admin-app` (bảo vệ bằng JWT `ADMIN` qua Spring Boot `GET /products/admin`):**
+  1. **Đối chiếu trạng thái (`GET /api/v1/ingest/overview`):** Chuẩn hóa sản phẩm hiện tại bằng `normalize_product_to_doc()` và so sánh với `embedding_text` đang lưu trong DB để phân loại:
+     - `pending_upsert`: sản phẩm `ACTIVE` mới (`NEW`) hoặc đã thay đổi tên/giá/tồn kho/thông số (`OUTDATED`).
+     - `inactive_vectors`: vector đang lưu trong DB nhưng sản phẩm đã đổi sang `INACTIVE` hoặc đã xóa (`ORPHAN`).
+     - `synced_vectors`: sản phẩm `ACTIVE` đã khớp vector.
+  2. **Cập nhật theo lựa chọn (`POST /api/v1/ingest/vectors/upsert`):** Embed song song có giới hạn (`Semaphore(5)`) và upsert các `product_id` `ACTIVE` được tick chọn.
+  3. **Xóa vector ngừng bán (`POST /api/v1/ingest/vectors/delete`):** Xóa các `product_id` được chọn khỏi `rag_product_embeddings` và bộ nhớ fallback.
+  4. **Tạo lại toàn bộ (`POST /api/v1/ingest/vectors/rebuild`):** Embed xong toàn bộ sản phẩm `ACTIVE` rồi xóa & nạp lại trong **1 transaction PostgreSQL duy nhất** (tránh mất dữ liệu nếu lỗi giữa chừng).
 
 ---
 
@@ -135,5 +138,9 @@ Chi tiết từng bước trong `app/agent/refund_agent.py`:
 | `POST` | `/api/v1/chat` | Endpoint chat chính (tư vấn sản phẩm, tạo phiếu hoàn tiền, tra cứu trạng thái phiếu). Nhận optional header `Authorization`. |
 | `GET` | `/api/v1/chat/history/{session_id}` | Lấy lịch sử hội thoại, `recent_products` và `refund_flow` hiện tại của session. |
 | `DELETE` | `/api/v1/chat/history/{session_id}` | Xóa session hội thoại khỏi Redis / bộ nhớ. |
-| `POST` | `/api/v1/ingest/sync` | Đồng bộ lại danh mục sản phẩm từ Spring Boot vào Vector Store. |
-| `GET` | `/api/v1/ingest/catalog` | Xem danh sách sản phẩm hiện đang có trong bộ nhớ index. |
+| `POST` | `/api/v1/ingest/sync` | Đồng bộ lại danh mục sản phẩm `ACTIVE` từ Spring Boot vào Vector Store. |
+| `GET` | `/api/v1/ingest/catalog` | Xem danh sách sản phẩm hiện đang lưu trong Vector Store. |
+| `GET` | `/api/v1/ingest/overview` | Đối chiếu danh mục sản phẩm với Vector DB (`NEW`/`OUTDATED`/`INACTIVE`/`ORPHAN`/`SYNCED`) — yêu cầu JWT `ADMIN`. |
+| `POST` | `/api/v1/ingest/vectors/upsert` | Tạo/cập nhật vector theo danh sách `product_ids` — yêu cầu JWT `ADMIN`. |
+| `POST` | `/api/v1/ingest/vectors/delete` | Xóa vector theo danh sách `product_ids` — yêu cầu JWT `ADMIN`. |
+| `POST` | `/api/v1/ingest/vectors/rebuild` | Tạo lại toàn bộ vector `ACTIVE` (atomic transaction) — yêu cầu JWT `ADMIN`. |
