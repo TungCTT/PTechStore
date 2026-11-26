@@ -42,6 +42,11 @@ const SIDEBAR_GROUPS = [
         matchPath: "/categories-brands",
         section: "brands",
       },
+      {
+        label: "Vector",
+        to: "/vector-sync",
+        matchPath: "/vector-sync",
+      },
     ],
   },
   {
@@ -162,6 +167,13 @@ function AdminLayout() {
         groupId: "catalog",
         breadcrumb: "Catalog: Sản phẩm & Biến thể SKU",
         mainTabLabel: "#Sản phẩm(Main)",
+      };
+    }
+    if (path.startsWith("/vector-sync")) {
+      return {
+        groupId: "catalog",
+        breadcrumb: "Catalog: Quản lý Vector AI (RAG)",
+        mainTabLabel: "#Vector AI(Main)",
       };
     }
     if (path.startsWith("/categories-brands")) {

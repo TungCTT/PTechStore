@@ -165,3 +165,7 @@ class SyncResponse(BaseModel):
     products_indexed: int
     pgvector_available: bool
     details: Optional[str] = None
+
+
+class VectorIdsRequest(BaseModel):
+    product_ids: List[str] = Field(..., min_length=1, description="Danh sách product_id cần xử lý")

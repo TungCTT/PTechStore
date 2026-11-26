@@ -89,6 +89,9 @@ class SpringBootClient:
     async def get_my_orders(self, access_token: str) -> Tuple[int, Any]:
         return await self._request("GET", "/orders/my-orders", access_token=access_token)
 
+    async def get_admin_products(self, access_token: str) -> Tuple[int, Any]:
+        return await self._request("GET", "/products/admin", access_token=access_token)
+
     async def check_refund_eligibility(self, order_code: str, access_token: str) -> Tuple[int, Any]:
         encoded_code = quote(order_code.strip(), safe="")
         return await self._request(

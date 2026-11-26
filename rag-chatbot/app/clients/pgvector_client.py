@@ -28,6 +28,27 @@ def _format_vector_literal(vec: Optional[List[float]]) -> Optional[str]:
     return "[" + ",".join(f"{float(v):.6f}" for v in vec) + "]"
 
 
+def _doc_to_db_tuple(doc: Dict[str, Any]) -> tuple:
+    vec_literal = _format_vector_literal(doc.get("embedding_vector"))
+    return (
+        doc["product_id"],
+        doc["name"],
+        doc.get("description") or "",
+        doc.get("brand") or "",
+        doc.get("category") or "",
+        doc.get("category_slug") or "",
+        float(doc.get("min_price") or 0),
+        float(doc.get("max_price") or 0),
+        bool(doc.get("in_stock", True)),
+        int(doc.get("total_stock") or 0),
+        doc.get("image_url"),
+        json.dumps(doc.get("specs_flat") or {}, ensure_ascii=False),
+        json.dumps(doc.get("variants") or [], ensure_ascii=False),
+        doc.get("embedding_text") or "",
+        vec_literal,
+    )
+
+
 class PgVectorProductStore:
     """
     Quản lý lưu trữ và truy vấn Hybrid Search (SQL Filter + pgvector Cosine Similarity + Keyword Boost)
@@ -42,6 +63,7 @@ class PgVectorProductStore:
         self.dim = self.settings.EMBEDDING_DIMENSION
         self._memory_products: Dict[str, Dict[str, Any]] = {}
         self._pg_ready: Optional[bool] = None
+        self._has_product_table: bool = False
 
     def _sync_ensure_table(self) -> bool:
         with psycopg.connect(self.dsn, autocommit=True, connect_timeout=3) as conn:
@@ -75,6 +97,9 @@ class PgVectorProductStore:
                     ON {self.table} USING hnsw (embedding vector_cosine_ops);
                     """
                 )
+                cur.execute("SELECT to_regclass('public.product') IS NOT NULL;")
+                row = cur.fetchone()
+                self._has_product_table = bool(row and row[0])
         return True
 
     async def ensure_table(self) -> bool:
@@ -84,14 +109,80 @@ class PgVectorProductStore:
         except Exception as exc:
             logger.info("pgvector not available (%s), using in-memory vector store.", exc)
             self._pg_ready = False
+            self._has_product_table = False
             return False
+
+    def _sync_count_products(self) -> int:
+        with psycopg.connect(self.dsn, connect_timeout=3) as conn:
+            with conn.cursor() as cur:
+                cur.execute(f"SELECT COUNT(*) FROM {self.table};")
+                row = cur.fetchone()
+                return int(row[0]) if row else 0
+
+    async def count_indexed_products(self) -> int:
+        if self._pg_ready is None:
+            await self.ensure_table()
+        if self._pg_ready:
+            try:
+                return await asyncio.to_thread(self._sync_count_products)
+            except Exception as exc:
+                logger.warning("Failed to count products in pgvector: %s", exc)
+        return len(self._memory_products)
+
+    def _sync_list_vectors(self) -> List[Dict[str, Any]]:
+        with psycopg.connect(self.dsn, row_factory=dict_row, connect_timeout=5) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    f"""
+                    SELECT product_id, name, brand, category,
+                           min_price::float AS min_price, max_price::float AS max_price,
+                           in_stock, total_stock, image_url, embedding_text,
+                           (embedding IS NOT NULL) AS has_embedding, updated_at
+                    FROM {self.table}
+                    ORDER BY updated_at DESC;
+                    """
+                )
+                return [dict(r) for r in cur.fetchall()]
+
+    async def list_indexed_vectors(self) -> Dict[str, Dict[str, Any]]:
+        if self._pg_ready is None:
+            await self.ensure_table()
+        if self._pg_ready:
+            try:
+                rows = await asyncio.to_thread(self._sync_list_vectors)
+                result: Dict[str, Dict[str, Any]] = {}
+                for r in rows:
+                    updated_at = r.get("updated_at")
+                    if hasattr(updated_at, "isoformat"):
+                        r["updated_at"] = updated_at.isoformat()
+                    result[r["product_id"]] = r
+                return result
+            except Exception as exc:
+                logger.warning("Failed to list vectors from pgvector: %s", exc)
+
+        fallback: Dict[str, Dict[str, Any]] = {}
+        for pid, doc in self._memory_products.items():
+            fallback[pid] = {
+                "product_id": pid,
+                "name": doc.get("name", ""),
+                "brand": doc.get("brand", ""),
+                "category": doc.get("category", ""),
+                "min_price": float(doc.get("min_price") or 0),
+                "max_price": float(doc.get("max_price") or 0),
+                "in_stock": bool(doc.get("in_stock", True)),
+                "total_stock": int(doc.get("total_stock") or 0),
+                "image_url": doc.get("image_url"),
+                "embedding_text": doc.get("embedding_text") or "",
+                "has_embedding": bool(doc.get("embedding_vector")),
+                "updated_at": doc.get("updated_at"),
+            }
+        return fallback
 
     def _sync_upsert_products(self, docs: List[Dict[str, Any]]) -> int:
         count = 0
         with psycopg.connect(self.dsn, autocommit=True, connect_timeout=5) as conn:
             with conn.cursor() as cur:
                 for doc in docs:
-                    vec_literal = _format_vector_literal(doc.get("embedding_vector"))
                     cur.execute(
                         f"""
                         INSERT INTO {self.table} (
@@ -120,28 +211,14 @@ class PgVectorProductStore:
                             embedding = COALESCE(EXCLUDED.embedding, {self.table}.embedding),
                             updated_at = CURRENT_TIMESTAMP;
                         """,
-                        (
-                            doc["product_id"],
-                            doc["name"],
-                            doc.get("description") or "",
-                            doc.get("brand") or "",
-                            doc.get("category") or "",
-                            doc.get("category_slug") or "",
-                            float(doc.get("min_price") or 0),
-                            float(doc.get("max_price") or 0),
-                            bool(doc.get("in_stock", True)),
-                            int(doc.get("total_stock") or 0),
-                            doc.get("image_url"),
-                            json.dumps(doc.get("specs_flat") or {}, ensure_ascii=False),
-                            json.dumps(doc.get("variants") or [], ensure_ascii=False),
-                            doc.get("embedding_text") or "",
-                            vec_literal,
-                        ),
+                        _doc_to_db_tuple(doc),
                     )
                     count += 1
         return count
 
     async def upsert_products(self, docs: List[Dict[str, Any]]) -> int:
+        if not docs:
+            return 0
         for doc in docs:
             self._memory_products[doc["product_id"]] = doc
 
@@ -153,6 +230,66 @@ class PgVectorProductStore:
         except Exception as exc:
             logger.warning("Failed to upsert products into pgvector (memory store updated): %s", exc)
             return len(docs)
+
+    def _sync_delete_products(self, product_ids: List[str]) -> int:
+        with psycopg.connect(self.dsn, autocommit=True, connect_timeout=5) as conn:
+            with conn.cursor() as cur:
+                cur.execute(
+                    f"DELETE FROM {self.table} WHERE product_id = ANY(%s);",
+                    (product_ids,),
+                )
+                return cur.rowcount or 0
+
+    async def delete_products(self, product_ids: List[str]) -> int:
+        clean_ids = [pid.strip() for pid in product_ids if pid and pid.strip()]
+        if not clean_ids:
+            return 0
+
+        mem_deleted = 0
+        for pid in clean_ids:
+            if pid in self._memory_products:
+                self._memory_products.pop(pid, None)
+                mem_deleted += 1
+
+        if not await self.ensure_table():
+            return mem_deleted
+
+        try:
+            return await asyncio.to_thread(self._sync_delete_products, clean_ids)
+        except Exception as exc:
+            logger.warning("Failed to delete products from pgvector: %s", exc)
+            return mem_deleted
+
+    def _sync_rebuild_all_products(self, docs: List[Dict[str, Any]]) -> int:
+        with psycopg.connect(self.dsn, autocommit=False, connect_timeout=10) as conn:
+            with conn.transaction():
+                with conn.cursor() as cur:
+                    cur.execute(f"DELETE FROM {self.table};")
+                    for doc in docs:
+                        cur.execute(
+                            f"""
+                            INSERT INTO {self.table} (
+                                product_id, name, description, brand, category, category_slug,
+                                min_price, max_price, in_stock, total_stock, image_url,
+                                specs_flat, variants, embedding_text, embedding, updated_at
+                            ) VALUES (
+                                %s, %s, %s, %s, %s, %s,
+                                %s, %s, %s, %s, %s,
+                                %s::jsonb, %s::jsonb, %s, %s::vector, CURRENT_TIMESTAMP
+                            );
+                            """,
+                            _doc_to_db_tuple(doc),
+                        )
+        return len(docs)
+
+    async def rebuild_all_products(self, docs: List[Dict[str, Any]]) -> int:
+        if not await self.ensure_table():
+            self._memory_products = {doc["product_id"]: doc for doc in docs}
+            return len(docs)
+
+        rebuilt = await asyncio.to_thread(self._sync_rebuild_all_products, docs)
+        self._memory_products = {doc["product_id"]: doc for doc in docs}
+        return rebuilt
 
     def _sync_query_products(self, sql: str, full_params: List[Any]) -> List[Dict[str, Any]]:
         with psycopg.connect(self.dsn, row_factory=dict_row, connect_timeout=3) as conn:
@@ -174,7 +311,7 @@ class PgVectorProductStore:
     ) -> List[Dict[str, Any]]:
         """
         Truy vấn Hybrid trên PostgreSQL + pgvector:
-        - Lọc cứng chính xác bằng mệnh đề WHERE (tồn kho, thương hiệu, khoảng giá)
+        - Lọc cứng chính xác bằng mệnh đề WHERE (tồn kho, sản phẩm đang ACTIVE, thương hiệu, khoảng giá)
         - Chấm điểm kết hợp: Cosine Similarity (`1 - (embedding <=> query_vec)`) + Keyword ILIKE Boost
         """
         if self._pg_ready is None:
@@ -185,6 +322,10 @@ class PgVectorProductStore:
                 where_clauses = ["1=1"]
                 params: List[Any] = []
 
+                if self._has_product_table:
+                    where_clauses.append(
+                        f"(NOT EXISTS (SELECT 1 FROM product) OR EXISTS (SELECT 1 FROM product p WHERE p.id = {self.table}.product_id AND p.status = 'ACTIVE'))"
+                    )
                 if only_in_stock:
                     where_clauses.append("in_stock = TRUE")
                 if brand:
@@ -272,6 +413,8 @@ class PgVectorProductStore:
         brand_lower = (brand or "").lower().strip()
 
         for doc in candidates:
+            if doc.get("status") == "INACTIVE":
+                continue
             if only_in_stock and not doc.get("in_stock", True):
                 continue
             if brand_lower and doc.get("brand", "").lower() != brand_lower:

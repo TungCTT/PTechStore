@@ -10,7 +10,7 @@ from app.clients.gemini_client import gemini_client
 from app.clients.pgvector_client import pgvector_store
 from app.clients.redis_client import redis_store
 from app.config import get_settings
-from app.ingestion import sync_products_from_backend
+from app.ingestion import ensure_initial_sync
 
 logging.basicConfig(
     level=logging.INFO,
@@ -23,7 +23,7 @@ logger = logging.getLogger(__name__)
 async def lifespan(app: FastAPI):
     logger.info("Starting PTechStore RAG Chatbot Service (v1 - Product Recommendation with pgvector)...")
     try:
-        prod_count = await sync_products_from_backend()
+        prod_count = await ensure_initial_sync()
         logger.info("Initial product sync completed: %d products indexed.", prod_count)
     except Exception as exc:
         logger.warning("Startup product sync encountered an issue: %s", exc)
@@ -55,6 +55,7 @@ app.include_router(ingest_router)
 
 @app.get("/health", tags=["System"])
 async def health_check() -> Dict[str, Any]:
+    indexed_count = await pgvector_store.count_indexed_products()
     return {
         "status": "UP",
         "service": "ptech-rag-chatbot-v1",
@@ -63,5 +64,5 @@ async def health_check() -> Dict[str, Any]:
         "generator_model": settings.GEMINI_GENERATOR_MODEL,
         "embedding_model": settings.GEMINI_EMBEDDING_MODEL,
         "pgvector_connected": bool(pgvector_store._pg_ready),
-        "indexed_products": len(pgvector_store._memory_products),
+        "indexed_products": indexed_count,
     }
