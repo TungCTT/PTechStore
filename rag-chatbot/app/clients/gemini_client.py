@@ -199,6 +199,13 @@ class GeminiClient:
         if any(kw in msg_lower for kw in status_keywords) or "ref-" in msg_lower:
             return RouterDecision(intent=IntentType.REFUND_STATUS, semantic_query=user_message)
 
+        policy_keywords = [
+            "chính sách", "quy định", "bảo hành", "đổi trả trong bao lâu",
+            "hoàn tiền trong bao lâu", "thanh toán", "giao hàng", "vận chuyển",
+        ]
+        if any(kw in msg_lower for kw in policy_keywords):
+            return RouterDecision(intent=IntentType.SHOP_POLICY, semantic_query=user_message)
+
         refund_keywords = [
             "hoàn tiền", "refund", "trả hàng", "phiếu hoàn",
             "tạo đơn hoàn", "yêu cầu hoàn", "đổi trả",
@@ -214,6 +221,14 @@ class GeminiClient:
                 refund_reason=refund_reason,
                 semantic_query=user_message,
             )
+
+        tier_keywords = [
+            "hạng thành viên", "hạng của tôi", "điểm tích lũy", "tích điểm",
+            "membership", "member tier", "lên hạng", "hạng bạc", "hạng vàng",
+            "hạng đồng", "bạch kim", "bronze", "silver", "gold", "platinum",
+        ]
+        if any(kw in msg_lower for kw in tier_keywords):
+            return RouterDecision(intent=IntentType.MEMBER_TIER_INFO, semantic_query=user_message)
 
         prod_keywords = [
             "laptop", "pc", "máy tính", "vga", "card", "rtx", "cpu", "ram", "ssd",
@@ -247,6 +262,17 @@ class GeminiClient:
                 min_price=min_price,
                 max_price=max_price,
             )
+
+        promo_keywords = [
+            "khuyến mãi", "khuyến mại", "giảm giá", "ưu đãi", "voucher",
+            "mã giảm", "flash sale", "khuyen mai", "giam gia",
+        ]
+        if any(kw in msg_lower for kw in promo_keywords):
+            return RouterDecision(intent=IntentType.PROMOTION_INFO, semantic_query=user_message)
+
+        short_greet_keywords = {"hi", "hello", "hey", "xin chào", "chào", "chào shop", "cảm ơn", "thanks", "thank you", "tạm biệt", "bye"}
+        if msg_lower in short_greet_keywords or (len(msg_lower.split()) <= 5 and any(g in msg_lower for g in ("xin chào", "chào shop", "chào bạn", "cảm ơn"))):
+            return RouterDecision(intent=IntentType.SHORT_CHITCHAT, semantic_query=user_message)
 
         return RouterDecision(intent=IntentType.CHITCHAT, semantic_query=user_message)
 

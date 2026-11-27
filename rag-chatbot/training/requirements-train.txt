@@ -1,0 +1,10 @@
+torch>=2.2.0
+transformers>=4.40.0
+sentencepiece>=0.2.0
+onnx>=1.16.0
+onnxscript>=0.2.0
+onnxruntime>=1.18.0
+scikit-learn>=1.4.0
+numpy>=1.26.0
+tqdm>=4.66.0
+pyvi>=0.1.1

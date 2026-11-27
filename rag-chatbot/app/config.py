@@ -24,6 +24,18 @@ class Settings(BaseSettings):
     SESSION_TTL_SECONDS: int = 86400
     MAX_HISTORY_MESSAGES: int = 12
 
+    # Local DL Intent Router (OOD Rejection -> LLM Fallback)
+    LOCAL_INTENT_ROUTER_ENABLED: bool = True
+    LOCAL_INTENT_MODEL_TYPE: str = "bilstm"  # "textcnn" | "bilstm" | "phobert"
+    LOCAL_INTENT_MODEL_DIR: str = "artifacts/intent_router"
+    LOCAL_INTENT_MAX_WORDS: int = 18
+    LOCAL_INTENT_MAX_CHARS: int = 110
+    LOCAL_INTENT_SHORT_CHITCHAT_MAX_WORDS: int = 7
+    LOCAL_INTENT_CONFIDENCE_THRESHOLD: float = 0.85
+    LOCAL_INTENT_SECOND_CLASS_MAX: float = 0.40
+    LOCAL_INTENT_MAX_OOV_RATIO: float = 0.25
+    LOCAL_INTENT_USE_CENTROID_OOD: bool = True
+
     # FastAPI App
     APP_HOST: str = "0.0.0.0"
     APP_PORT: int = 8000

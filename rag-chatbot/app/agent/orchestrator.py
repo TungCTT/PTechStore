@@ -1,5 +1,13 @@
+import re
 from typing import Any, Dict, List, Optional
 
+from app.agent.fast_flows import (
+    handle_member_tier_info,
+    handle_promotion_info,
+    handle_shop_policy,
+    handle_short_chitchat,
+)
+from app.agent.local_intent_router import local_intent_router
 from app.agent.prompts import (
     CHITCHAT_SYSTEM_PROMPT,
     RECOMMEND_SYSTEM_PROMPT,
@@ -16,15 +24,83 @@ from app.schemas.chat_schema import (
     ProductCard,
 )
 
+_ORDER_CODE_RE = re.compile(r"\b(ORD-\d{8}-\d+)\b", re.IGNORECASE)
+
 
 class ChatOrchestrator:
     """
     Điều phối luồng xử lý RAG Chatbot:
     1. Đọc Session Memory từ Redis (bao gồm `refund_flow` nếu đang tạo phiếu hoàn tiền)
     2. Nếu có `refund_flow` đang mở → xử lý qua State Machine hoàn tiền
-    3. Ngược lại, phân luồng Intent & bóc tách tham số bằng `GEMINI_ROUTER_MODEL`
-    4. Thực thi nhánh tương ứng (Refund / Recommend pgvector / Chitchat) & lưu Redis
+    3. Thử định tuyến bằng Local DL Intent Router (kèm OOD Rejection Gate) cho 5 fast-path routes (0 LLM)
+    4. Nếu câu ngoài tập train / confidence thấp / quá dài / cần trích xuất slot → fallback sang Gemini Router
+    5. Thực thi nhánh tương ứng & lưu Redis
     """
+
+    async def _execute_fast_flow(
+        self,
+        intent: IntentType,
+        session_id: str,
+        user_message: str,
+        history: List[Dict[str, str]],
+        access_token: Optional[str],
+        switched_from_refund: bool,
+        router_metadata: Dict[str, Any],
+        initial_order_code: Optional[str] = None,
+        initial_reason: Optional[str] = None,
+    ) -> ChatResponse:
+        if intent == IntentType.REFUND_REQUEST:
+            order_code = initial_order_code
+            if not order_code:
+                match = _ORDER_CODE_RE.search(user_message)
+                if match:
+                    order_code = match.group(1).upper()
+            outcome = await handle_refund_turn(
+                user_message=user_message,
+                history=history,
+                current_flow=None,
+                access_token=access_token,
+                initial_order_code=order_code,
+                initial_reason=initial_reason,
+            )
+            await redis_store.save_turn(
+                session_id=session_id,
+                user_message=user_message,
+                bot_answer=outcome.answer,
+                refund_flow=outcome.next_flow,
+            )
+            return ChatResponse(
+                session_id=session_id,
+                intent=IntentType.REFUND_REQUEST,
+                answer=outcome.answer,
+                router_metadata=router_metadata,
+                refund_ticket=outcome.refund_ticket,
+                refund_flow_step=outcome.refund_flow_step,
+            )
+
+        if intent == IntentType.SHORT_CHITCHAT:
+            answer = handle_short_chitchat()
+        elif intent == IntentType.PROMOTION_INFO:
+            answer = await handle_promotion_info()
+        elif intent == IntentType.MEMBER_TIER_INFO:
+            answer = await handle_member_tier_info(access_token=access_token)
+        elif intent == IntentType.SHOP_POLICY:
+            answer = handle_shop_policy()
+        else:
+            answer = handle_short_chitchat()
+
+        await redis_store.save_turn(
+            session_id=session_id,
+            user_message=user_message,
+            bot_answer=answer,
+            refund_flow=None if switched_from_refund else _UNSET,
+        )
+        return ChatResponse(
+            session_id=session_id,
+            intent=intent,
+            answer=answer,
+            router_metadata=router_metadata,
+        )
 
     async def process_chat(
         self,
@@ -41,7 +117,7 @@ class ChatOrchestrator:
 
         switched_from_refund = False
 
-        # Nếu đang dở luồng tạo phiếu hoàn tiền trong session → ưu tiên xử lý tiếp
+        # Bước 0: Nếu đang dở luồng tạo phiếu hoàn tiền trong session → ưu tiên xử lý tiếp
         if isinstance(active_refund_flow, dict) and active_refund_flow.get("active"):
             outcome = await handle_refund_turn(
                 user_message=user_message,
@@ -65,37 +141,54 @@ class ChatOrchestrator:
                 )
             switched_from_refund = True
 
-        # Bước 1: Routing & Filter Extraction (GEMINI_ROUTER_MODEL)
+        # Bước 1: Local DL Intent Router (kèm OOD Gate) cho 5 fast-path routes (0 LLM)
+        local_decision = local_intent_router.route(user_message)
+        if local_decision.accepted and local_decision.intent:
+            fast_intent = IntentType(local_decision.intent)
+            return await self._execute_fast_flow(
+                intent=fast_intent,
+                session_id=session_id,
+                user_message=user_message,
+                history=history,
+                access_token=access_token,
+                switched_from_refund=switched_from_refund,
+                router_metadata={
+                    "routed_by": "local_dl",
+                    "local_router_trace": local_decision.to_trace(),
+                },
+            )
+
+        # Bước 2: Fallback sang Gemini Router (câu dài, OOD / ngoài tập train, hoặc cần trích xuất slot)
         decision = await gemini_client.route_query(
             user_message=user_message,
             history=history,
             recent_products=recent_products,
             router_system_prompt=ROUTER_SYSTEM_PROMPT,
         )
+        llm_metadata = {
+            **decision.model_dump(),
+            "routed_by": "llm_fallback",
+            "local_router_trace": local_decision.to_trace(),
+        }
 
-        # Luồng tạo đơn hoàn tiền
-        if decision.intent == IntentType.REFUND_REQUEST:
-            outcome = await handle_refund_turn(
+        # Các fast-path routes khi đi qua LLM fallback (VD: câu dài hoặc kèm lý do)
+        if decision.intent in (
+            IntentType.REFUND_REQUEST,
+            IntentType.SHORT_CHITCHAT,
+            IntentType.PROMOTION_INFO,
+            IntentType.MEMBER_TIER_INFO,
+            IntentType.SHOP_POLICY,
+        ):
+            return await self._execute_fast_flow(
+                intent=decision.intent,
+                session_id=session_id,
                 user_message=user_message,
                 history=history,
-                current_flow=None,
                 access_token=access_token,
+                switched_from_refund=switched_from_refund,
+                router_metadata=llm_metadata,
                 initial_order_code=decision.order_code,
                 initial_reason=decision.refund_reason,
-            )
-            await redis_store.save_turn(
-                session_id=session_id,
-                user_message=user_message,
-                bot_answer=outcome.answer,
-                refund_flow=outcome.next_flow,
-            )
-            return ChatResponse(
-                session_id=session_id,
-                intent=IntentType.REFUND_REQUEST,
-                answer=outcome.answer,
-                router_metadata=decision.model_dump(),
-                refund_ticket=outcome.refund_ticket,
-                refund_flow_step=outcome.refund_flow_step,
             )
 
         # Luồng tra cứu tiến độ phiếu hoàn tiền
@@ -111,7 +204,7 @@ class ChatOrchestrator:
                 session_id=session_id,
                 intent=IntentType.REFUND_STATUS,
                 answer=outcome.answer,
-                router_metadata=decision.model_dump(),
+                router_metadata=llm_metadata,
             )
 
         # Nếu câu hỏi tư vấn sản phẩm quá mơ hồ, trả về ngay câu hỏi làm rõ
@@ -126,12 +219,12 @@ class ChatOrchestrator:
                 session_id=session_id,
                 intent=decision.intent,
                 answer=decision.clarification_question,
-                router_metadata=decision.model_dump(),
+                router_metadata=llm_metadata,
             )
 
         recommended_products: List[ProductCard] = []
 
-        # Bước 2: Truy xuất sản phẩm từ pgvector
+        # Bước 3: Truy xuất sản phẩm từ pgvector
         if decision.intent == IntentType.RECOMMEND_PRODUCT:
             recommended_products, context_payload = await handle_recommend_products(decision, user_message)
             system_prompt = RECOMMEND_SYSTEM_PROMPT
@@ -142,7 +235,7 @@ class ChatOrchestrator:
             )
             system_prompt = CHITCHAT_SYSTEM_PROMPT
 
-        # Bước 3: Tổng hợp câu trả lời bằng GEMINI_GENERATOR_MODEL
+        # Bước 4: Tổng hợp câu trả lời bằng GEMINI_GENERATOR_MODEL
         answer = await gemini_client.generate_answer(
             system_prompt=system_prompt,
             user_message=user_message,
@@ -150,7 +243,7 @@ class ChatOrchestrator:
             history=history,
         )
 
-        # Bước 4: Lưu lịch sử & sản phẩm vừa gợi ý vào Redis
+        # Bước 5: Lưu lịch sử & sản phẩm vừa gợi ý vào Redis
         saved_prods = [p.model_dump() for p in recommended_products] if recommended_products else None
         await redis_store.save_turn(
             session_id=session_id,
@@ -164,7 +257,7 @@ class ChatOrchestrator:
             session_id=session_id,
             intent=decision.intent,
             answer=answer,
-            router_metadata=decision.model_dump(),
+            router_metadata=llm_metadata,
             recommended_products=recommended_products,
         )
 

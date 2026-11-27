@@ -121,5 +121,17 @@ class SpringBootClient:
     async def get_my_refund_requests(self, access_token: str) -> Tuple[int, Any]:
         return await self._request("GET", "/refund-requests/my-requests", access_token=access_token)
 
+    async def get_active_promotions(self) -> Tuple[int, Any]:
+        return await self._request("GET", "/promotions/active")
+
+    async def get_available_vouchers(self) -> Tuple[int, Any]:
+        return await self._request("GET", "/vouchers/available")
+
+    async def get_my_tier(self, access_token: str) -> Tuple[int, Any]:
+        return await self._request("GET", "/user-tiers/my-tier", access_token=access_token)
+
+    async def get_all_tiers(self, access_token: Optional[str] = None) -> Tuple[int, Any]:
+        return await self._request("GET", "/tiers", access_token=access_token)
+
 
 spring_client = SpringBootClient()

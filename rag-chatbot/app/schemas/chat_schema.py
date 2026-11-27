@@ -8,6 +8,10 @@ class IntentType(str, Enum):
     REFUND_REQUEST = "refund_request"
     REFUND_STATUS = "refund_status"
     CHITCHAT = "chitchat"
+    SHORT_CHITCHAT = "short_chitchat"
+    PROMOTION_INFO = "promotion_info"
+    MEMBER_TIER_INFO = "member_tier_info"
+    SHOP_POLICY = "shop_policy"
 
 
 class RefundStep(str, Enum):
@@ -28,10 +32,14 @@ class RouterDecision(BaseModel):
     intent: IntentType = Field(
         description=(
             "Phân loại ý định của khách hàng: "
-            "recommend_product (tìm kiếm, gợi ý, tư vấn chọn mua laptop hoặc linh kiện PC theo nhu cầu/cấu hình/giá), "
+            "recommend_product (tìm kiếm, gợi ý, tư vấn chọn mua laptop hoặc linh kiện PC theo nhu cầu/cấu hình/giá, hoặc hỏi giảm giá của một sản phẩm cụ thể), "
             "refund_request (yêu cầu hoàn tiền, trả hàng, tạo phiếu hoàn tiền cho đơn đã mua), "
             "refund_status (hỏi tiến độ, trạng thái các phiếu yêu cầu hoàn tiền đã tạo), "
-            "chitchat (chào hỏi xã giao hoặc câu hỏi ngoài các phạm vi trên)."
+            "promotion_info (hỏi các chương trình khuyến mãi, flash sale, mã giảm giá/voucher chung của cửa hàng), "
+            "member_tier_info (hỏi thông tin hạng thành viên, điểm tích lũy, ưu đãi theo hạng Bronze/Silver/Gold/Platinum), "
+            "shop_policy (hỏi chính sách đổi trả/hoàn tiền, bảo hành, thanh toán, giao hàng của PTechStore), "
+            "short_chitchat (chào hỏi xã giao ngắn gọn, cảm ơn, tạm biệt), "
+            "chitchat (các câu hỏi ngoài lề hoặc trò chuyện khác)."
         )
     )
     semantic_query: Optional[str] = Field(

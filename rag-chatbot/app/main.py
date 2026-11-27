@@ -5,6 +5,7 @@ from typing import Any, Dict
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.agent.local_intent_router import local_intent_router
 from app.api import chat_router, ingest_router
 from app.clients.gemini_client import gemini_client
 from app.clients.pgvector_client import pgvector_store
@@ -22,6 +23,12 @@ logger = logging.getLogger(__name__)
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     logger.info("Starting PTechStore RAG Chatbot Service (v1 - Product Recommendation with pgvector)...")
+    local_ready = local_intent_router.load()
+    logger.info(
+        "Local DL Intent Router (%s): %s",
+        settings.LOCAL_INTENT_MODEL_TYPE,
+        "READY" if local_ready else "INACTIVE (LLM fallback enabled)",
+    )
     try:
         prod_count = await ensure_initial_sync()
         logger.info("Initial product sync completed: %d products indexed.", prod_count)
@@ -65,4 +72,6 @@ async def health_check() -> Dict[str, Any]:
         "embedding_model": settings.GEMINI_EMBEDDING_MODEL,
         "pgvector_connected": bool(pgvector_store._pg_ready),
         "indexed_products": indexed_count,
+        "local_intent_router_ready": local_intent_router.is_ready,
+        "local_intent_model_type": settings.LOCAL_INTENT_MODEL_TYPE,
     }
