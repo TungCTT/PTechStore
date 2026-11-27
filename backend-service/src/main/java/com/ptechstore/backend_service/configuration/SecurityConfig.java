@@ -40,6 +40,7 @@ public class SecurityConfig {
             "/variant-attributes/**",
             "/promotions/active",
             "/vouchers/available",
+            "/tiers",
             "/swagger-ui.html",
             "/swagger-ui/**",
             "/v3/api-docs/**",

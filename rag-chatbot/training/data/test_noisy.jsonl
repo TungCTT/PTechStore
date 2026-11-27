@@ -1,0 +1,100 @@
+{"text": "chao cua hang", "label": "short_chitchat"}
+{"text": "hello ptechstore", "label": "short_chitchat"}
+{"text": "hi ad oi", "label": "short_chitchat"}
+{"text": "chuc shop dat hang nhe", "label": "short_chitchat"}
+{"text": "cam on su ho tro cua bn", "label": "short_chitchat"}
+{"text": "cam on rat nhieu a", "label": "short_chitchat"}
+{"text": "tam biet bn nha", "label": "short_chitchat"}
+{"text": "chao buoi chieu shop", "label": "short_chitchat"}
+{"text": "alo co tu van vien online khong", "label": "short_chitchat"}
+{"text": "xin chao tro ly ao", "label": "short_chitchat"}
+{"text": "ok cam on bn nhieu nha", "label": "short_chitchat"}
+{"text": "bye bye shop", "label": "short_chitchat"}
+{"text": "cho mk chao mot tieng", "label": "short_chitchat"}
+{"text": "rat vui dc tro chuyen voi ban", "label": "short_chitchat"}
+{"text": "shop oi nghe may ko", "label": "short_chitchat"}
+{"text": "xin chao buoi toi", "label": "short_chitchat"}
+{"text": "thanks nhieu a", "label": "short_chitchat"}
+{"text": "hen gap lai shop sau", "label": "short_chitchat"}
+{"text": "bn co the giup gi cho toi", "label": "short_chitchat"}
+{"text": "xin chao ptech", "label": "short_chitchat"}
+{"text": "ho tro tao yeu cau refund cho minh", "label": "refund_request"}
+{"text": "toi can lap don tra hang va hoan tien", "label": "refund_request"}
+{"text": "cho phep mk yeu cau hoan lai tien don hang", "label": "refund_request"}
+{"text": "muon refund lai cho don vua nhan", "label": "refund_request"}
+{"text": "tao giup toi ticket hoan tien don ord-20261125-998877", "label": "refund_request"}
+{"text": "minh muon gui phieu de nghi refund", "label": "refund_request"}
+{"text": "don ord-20261122-334455 mk muon refund", "label": "refund_request"}
+{"text": "lam sao de tao phieu hoan tien ngay bay gio", "label": "refund_request"}
+{"text": "mo phieu tra hang refund giup em", "label": "refund_request"}
+{"text": "yeu cau refund don hang da thanh toan", "label": "refund_request"}
+{"text": "toi muon refund don hang cua toi", "label": "refund_request"}
+{"text": "bat dau quy trinh hoan tien don hang di ban", "label": "refund_request"}
+{"text": "tao don xin hoan tien cho don da giao", "label": "refund_request"}
+{"text": "tra lai san pham va refund cho minh nhe", "label": "refund_request"}
+{"text": "phien ban tao phieu refund giup toi", "label": "refund_request"}
+{"text": "muon yeu cau tra hang lay lai tien", "label": "refund_request"}
+{"text": "tao phieu hoan tien don ord-20261121-776655", "label": "refund_request"}
+{"text": "dang ky tra hang hoan tien ngay", "label": "refund_request"}
+{"text": "cho toi nop yeu cau refund", "label": "refund_request"}
+{"text": "giup em tao phieu hoan tien a", "label": "refund_request"}
+{"text": "cua hang dang chay ct uu dai nao vay", "label": "promotion_info"}
+{"text": "cho toi xem danh sach voucher con luot dung", "label": "promotion_info"}
+{"text": "hien gio co ma khuyen mai nao ap dung duoc khong", "label": "promotion_info"}
+{"text": "shop co dang to chuc dot giam gia nao khong", "label": "promotion_info"}
+{"text": "cap nhat cac chuong trinh khuyen mai moi nhat giup minh", "label": "promotion_info"}
+{"text": "xem giup em cac deal sale dang mo", "label": "promotion_info"}
+{"text": "co ma giam gia nao cho don hang hom nay khong", "label": "promotion_info"}
+{"text": "liet ke nhung voucher cong khai dang kha dung", "label": "promotion_info"}
+{"text": "thang nay cua hang co ct sale gi dac biet", "label": "promotion_info"}
+{"text": "cho minh biet thong tin khuyen mai hien hanh", "label": "promotion_info"}
+{"text": "dang co ma coupon giam tien nao ko a", "label": "promotion_info"}
+{"text": "co ct sale san pham nao dang dien ra", "label": "promotion_info"}
+{"text": "shop dang tung ra voucher gi the", "label": "promotion_info"}
+{"text": "cho xem toan bo km dang co hieu luc", "label": "promotion_info"}
+{"text": "hien tai ptechstore co uu dai giam gia gi", "label": "promotion_info"}
+{"text": "tong hop giup minh cac ma giam gia dang mo", "label": "promotion_info"}
+{"text": "hom nay san duoc voucher nao tai shop", "label": "promotion_info"}
+{"text": "khuyen mai dang ap dung gom nhung gi vay ban", "label": "promotion_info"}
+{"text": "tim cac chuong trinh uu dai hien tai cua cua hang", "label": "promotion_info"}
+{"text": "cho hoi shop co dot khuyen mai nao dang hoat dong", "label": "promotion_info"}
+{"text": "tra cuu hang thanh vien hien tai giup toi", "label": "member_tier_info"}
+{"text": "diem tich luy cua tai khoan toi dang la bao nhieu", "label": "member_tier_info"}
+{"text": "moi hang thanh vien tai shop co quyen loi gi", "label": "member_tier_info"}
+{"text": "kiem tra giup em xem con bao nhieu diem de thang hang", "label": "member_tier_info"}
+{"text": "tai khoan cua minh dang thuoc cap bac thanh vien nao", "label": "member_tier_info"}
+{"text": "hang thanh vien cua em duoc chiet khau may phan tram", "label": "member_tier_info"}
+{"text": "cho biet chi tiet uu dai cua cac hang tv", "label": "member_tier_info"}
+{"text": "lam sao biet minh dang o hang bac hay vang", "label": "member_tier_info"}
+{"text": "hang bach kim co nhung dac quyen co dinh nao", "label": "member_tier_info"}
+{"text": "toi muon xem so diem thuong tich luy hien co", "label": "member_tier_info"}
+{"text": "he thong chia may hang tv va uu dai ra sao", "label": "member_tier_info"}
+{"text": "hang vang can dat moc bao nhieu diem vay shop", "label": "member_tier_info"}
+{"text": "xem ho mk cap do hoi vien va phan tram giam gia", "label": "member_tier_info"}
+{"text": "quyen loi rieng cua hang silver la gi the", "label": "member_tier_info"}
+{"text": "tu hang dong len hang bac can them may diem", "label": "member_tier_info"}
+{"text": "cho minh xem thong tin diem va hang khach hang than thiet", "label": "member_tier_info"}
+{"text": "hien tai tai khoan minh dang o tier nao", "label": "member_tier_info"}
+{"text": "chiet khau theo hang thanh vien toi da bao nhieu phan tram", "label": "member_tier_info"}
+{"text": "liet ke quyen loi tung bac tv cua ptechstore", "label": "member_tier_info"}
+{"text": "kiem tra giup minh cap bac thanh vien ca nhan", "label": "member_tier_info"}
+{"text": "quy dinh doi tra hang hoa cua cua hang ra sao", "label": "shop_policy"}
+{"text": "sau khi ship thi trong may ngay dc yeu cau refund", "label": "shop_policy"}
+{"text": "thoi gian hoan tien ve tai khoan vnpay la bao lau", "label": "shop_policy"}
+{"text": "che do bh cho laptop va linh kien pc nhu the nao", "label": "shop_policy"}
+{"text": "cua hang chap nhan thanh toan qua nhung hinh thuc nao", "label": "shop_policy"}
+{"text": "toi co the den truc tiep cua hang de nhan don ko", "label": "shop_policy"}
+{"text": "neu chua thanh toan don vnpay thi bao lau he thong tu huy", "label": "shop_policy"}
+{"text": "san pham tra lai can dap ung nhung dieu kien gi", "label": "shop_policy"}
+{"text": "cho mk doc lai toan bo chinh sach ban hang cua shop", "label": "shop_policy"}
+{"text": "refund cho don thanh toan cod mat khoang may ngay", "label": "shop_policy"}
+{"text": "shop co ho tro giao hang toan quoc khong a", "label": "shop_policy"}
+{"text": "thoi han bh chinh hang toi da la bao nhieu thang", "label": "shop_policy"}
+{"text": "can giu lai tem hay hoa don gi de duoc bao hanh va doi tra", "label": "shop_policy"}
+{"text": "chinh sach thanh toan va giao nhan cua ptechstore the nao", "label": "shop_policy"}
+{"text": "don hang nhu the nao moi du dieu kien hoan tra", "label": "shop_policy"}
+{"text": "quy dinh refund doi voi thanh toan truc tuyen ra sao", "label": "shop_policy"}
+{"text": "cho hoi ve dieu khoan bao hanh san pham chinh hang", "label": "shop_policy"}
+{"text": "chinh sach ho tro giao hang tan noi cua cua hang", "label": "shop_policy"}
+{"text": "thu tuc va thoi gian xu ly hoan tien mat bao lau", "label": "shop_policy"}
+{"text": "dat hang chon tra tien mat luc nhan hang co duoc ko", "label": "shop_policy"}

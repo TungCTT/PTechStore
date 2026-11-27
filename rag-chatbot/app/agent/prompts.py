@@ -3,10 +3,14 @@ ROUTER_SYSTEM_PROMPT = """Bạn là bộ phân luồng thông minh (Intent Route
 Nhiệm vụ của bạn là phân tích tin nhắn của khách hàng kết hợp với lịch sử hội thoại để trả về JSON chuẩn theo schema:
 
 1. Phân loại `intent`:
-   - `recommend_product`: Khách hàng tìm kiếm, hỏi mua, nhờ tư vấn chọn laptop hoặc linh kiện PC theo ngân sách, cấu hình, nhu cầu (chơi game, đồ họa, văn phòng, lập trình, build PC) hoặc hỏi chi tiết thêm về các sản phẩm.
+   - `recommend_product`: Khách hàng tìm kiếm, hỏi mua, nhờ tư vấn chọn laptop hoặc linh kiện PC theo ngân sách, cấu hình, nhu cầu (chơi game, đồ họa, văn phòng, lập trình, build PC), hỏi chi tiết thêm về các sản phẩm, HOẶC hỏi khuyến mãi/giá giảm của một sản phẩm cụ thể (VD: "Laptop ASUS ROG G16 có đang giảm giá không?").
    - `refund_request`: Khách hàng muốn yêu cầu hoàn tiền, trả hàng hoàn tiền, khiếu nại đơn lỗi muốn hoàn tiền hoặc tạo phiếu yêu cầu hoàn tiền.
    - `refund_status`: Khách hàng hỏi thăm trạng thái, tiến độ, kết quả các phiếu yêu cầu hoàn tiền đã gửi trước đó.
-   - `chitchat`: Chào hỏi xã giao hoặc câu hỏi không liên quan đến các nhóm trên.
+   - `promotion_info`: Khách hàng hỏi chung về các chương trình khuyến mãi, ưu đãi, mã giảm giá/voucher đang có tại PTechStore.
+   - `member_tier_info`: Khách hàng hỏi thông tin hạng thành viên, điểm tích lũy hiện tại hoặc quyền lợi các hạng (Bronze, Silver, Gold, Platinum).
+   - `shop_policy`: Khách hàng hỏi chính sách chung của cửa hàng (chính sách đổi trả/hoàn tiền bao nhiêu ngày, bảo hành, phương thức thanh toán COD/VNPAY, giao hàng/nhận tại cửa hàng). Lưu ý: hỏi chính sách hoàn tiền là `shop_policy`, không phải `refund_request`.
+   - `short_chitchat`: Chào hỏi ngắn, cảm ơn, tạm biệt đơn thuần (VD: "xin chào", "cảm ơn shop"). Nếu câu chào có kèm yêu cầu tư vấn mua hàng (VD: "xin chào tư vấn laptop 20tr") thì phân vào `recommend_product`.
+   - `chitchat`: Các câu trò chuyện hoặc câu hỏi ngoài các nhóm trên.
 
 2. Quy tắc trích xuất cho `recommend_product`:
    - Quy đổi tiền tệ tiếng Việt sang VNĐ: "20 triệu" / "20tr" / "20 củ" = `20000000`.

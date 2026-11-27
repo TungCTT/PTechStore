@@ -1,0 +1,100 @@
+{"text": "chào cửa hàng", "label": "short_chitchat"}
+{"text": "hello ptechstore", "label": "short_chitchat"}
+{"text": "hi ad ơi", "label": "short_chitchat"}
+{"text": "chúc shop đắt hàng nhé", "label": "short_chitchat"}
+{"text": "cảm ơn sự hỗ trợ của bạn", "label": "short_chitchat"}
+{"text": "cảm ơn rất nhiều ạ", "label": "short_chitchat"}
+{"text": "tạm biệt bạn nha", "label": "short_chitchat"}
+{"text": "chào buổi chiều shop", "label": "short_chitchat"}
+{"text": "alo có tư vấn viên online không", "label": "short_chitchat"}
+{"text": "xin chào trợ lý ảo", "label": "short_chitchat"}
+{"text": "ok cảm ơn bạn nhiều nha", "label": "short_chitchat"}
+{"text": "bye bye shop", "label": "short_chitchat"}
+{"text": "cho mình chào một tiếng", "label": "short_chitchat"}
+{"text": "rất vui được trò chuyện với bạn", "label": "short_chitchat"}
+{"text": "shop ơi nghe máy không", "label": "short_chitchat"}
+{"text": "xin chào buổi tối", "label": "short_chitchat"}
+{"text": "thanks nhiều ạ", "label": "short_chitchat"}
+{"text": "hẹn gặp lại shop sau", "label": "short_chitchat"}
+{"text": "bạn có thể giúp gì cho tôi", "label": "short_chitchat"}
+{"text": "xin chào ptech", "label": "short_chitchat"}
+{"text": "hỗ trợ tạo yêu cầu hoàn tiền cho mình", "label": "refund_request"}
+{"text": "tôi cần lập đơn trả hàng và hoàn tiền", "label": "refund_request"}
+{"text": "cho phép mình yêu cầu hoàn lại tiền đơn hàng", "label": "refund_request"}
+{"text": "muốn hoàn tiền lại cho đơn vừa nhận", "label": "refund_request"}
+{"text": "tạo giúp tôi ticket hoàn tiền đơn ORD-20261125-998877", "label": "refund_request"}
+{"text": "mình muốn gửi phiếu đề nghị hoàn tiền", "label": "refund_request"}
+{"text": "đơn ORD-20261122-334455 mình muốn hoàn tiền", "label": "refund_request"}
+{"text": "làm sao để tạo phiếu hoàn tiền ngay bây giờ", "label": "refund_request"}
+{"text": "mở phiếu trả hàng hoàn tiền giúp em", "label": "refund_request"}
+{"text": "yêu cầu hoàn tiền đơn hàng đã thanh toán", "label": "refund_request"}
+{"text": "tôi muốn refund đơn hàng của tôi", "label": "refund_request"}
+{"text": "bắt đầu quy trình hoàn tiền đơn hàng đi bạn", "label": "refund_request"}
+{"text": "tạo đơn xin hoàn tiền cho đơn đã giao", "label": "refund_request"}
+{"text": "trả lại sản phẩm và hoàn tiền cho mình nhé", "label": "refund_request"}
+{"text": "phiền bạn tạo phiếu hoàn tiền giúp tôi", "label": "refund_request"}
+{"text": "muốn yêu cầu trả hàng lấy lại tiền", "label": "refund_request"}
+{"text": "tạo phiếu hoàn tiền đơn ORD-20261121-776655", "label": "refund_request"}
+{"text": "đăng ký trả hàng hoàn tiền ngay", "label": "refund_request"}
+{"text": "cho tôi nộp yêu cầu hoàn tiền", "label": "refund_request"}
+{"text": "giúp em tạo phiếu hoàn tiền ạ", "label": "refund_request"}
+{"text": "cửa hàng đang chạy chương trình ưu đãi nào vậy", "label": "promotion_info"}
+{"text": "cho tôi xem danh sách voucher còn lượt dùng", "label": "promotion_info"}
+{"text": "hiện giờ có mã khuyến mãi nào áp dụng được không", "label": "promotion_info"}
+{"text": "shop có đang tổ chức đợt giảm giá nào không", "label": "promotion_info"}
+{"text": "cập nhật các chương trình khuyến mãi mới nhất giúp mình", "label": "promotion_info"}
+{"text": "xem giúp em các deal giảm giá đang mở", "label": "promotion_info"}
+{"text": "có mã giảm giá nào cho đơn hàng hôm nay không", "label": "promotion_info"}
+{"text": "liệt kê những voucher công khai đang khả dụng", "label": "promotion_info"}
+{"text": "tháng này cửa hàng có chương trình sale gì đặc biệt", "label": "promotion_info"}
+{"text": "cho mình biết thông tin khuyến mại hiện hành", "label": "promotion_info"}
+{"text": "đang có mã coupon giảm tiền nào không ạ", "label": "promotion_info"}
+{"text": "có chương trình giảm giá sản phẩm nào đang diễn ra", "label": "promotion_info"}
+{"text": "shop đang tung ra voucher gì thế", "label": "promotion_info"}
+{"text": "cho xem toàn bộ khuyến mãi đang có hiệu lực", "label": "promotion_info"}
+{"text": "hiện tại ptechstore có ưu đãi giảm giá gì", "label": "promotion_info"}
+{"text": "tổng hợp giúp mình các mã giảm giá đang mở", "label": "promotion_info"}
+{"text": "hôm nay săn được voucher nào tại shop", "label": "promotion_info"}
+{"text": "khuyến mãi đang áp dụng gồm những gì vậy bạn", "label": "promotion_info"}
+{"text": "tìm các chương trình ưu đãi hiện tại của cửa hàng", "label": "promotion_info"}
+{"text": "cho hỏi shop có đợt khuyến mãi nào đang hoạt động", "label": "promotion_info"}
+{"text": "tra cứu hạng thành viên hiện tại giúp tôi", "label": "member_tier_info"}
+{"text": "điểm tích lũy của tài khoản tôi đang là bao nhiêu", "label": "member_tier_info"}
+{"text": "mỗi hạng thành viên tại shop có quyền lợi gì", "label": "member_tier_info"}
+{"text": "kiểm tra giúp em xem còn bao nhiêu điểm để thăng hạng", "label": "member_tier_info"}
+{"text": "tài khoản của mình đang thuộc cấp bậc thành viên nào", "label": "member_tier_info"}
+{"text": "hạng thành viên của em được chiết khấu mấy phần trăm", "label": "member_tier_info"}
+{"text": "cho biết chi tiết ưu đãi của các hạng thành viên", "label": "member_tier_info"}
+{"text": "làm sao biết mình đang ở hạng bạc hay vàng", "label": "member_tier_info"}
+{"text": "hạng bạch kim có những đặc quyền cố định nào", "label": "member_tier_info"}
+{"text": "tôi muốn xem số điểm thưởng tích lũy hiện có", "label": "member_tier_info"}
+{"text": "hệ thống chia mấy hạng thành viên và ưu đãi ra sao", "label": "member_tier_info"}
+{"text": "hạng vàng cần đạt mốc bao nhiêu điểm vậy shop", "label": "member_tier_info"}
+{"text": "xem hộ mình cấp độ hội viên và phần trăm giảm giá", "label": "member_tier_info"}
+{"text": "quyền lợi riêng của hạng silver là gì thế", "label": "member_tier_info"}
+{"text": "từ hạng đồng lên hạng bạc cần thêm mấy điểm", "label": "member_tier_info"}
+{"text": "cho mình xem thông tin điểm và hạng khách hàng thân thiết", "label": "member_tier_info"}
+{"text": "hiện tại tài khoản mình đang ở tier nào", "label": "member_tier_info"}
+{"text": "chiết khấu theo hạng thành viên tối đa bao nhiêu phần trăm", "label": "member_tier_info"}
+{"text": "liệt kê quyền lợi từng bậc thành viên của ptechstore", "label": "member_tier_info"}
+{"text": "kiểm tra giúp mình cấp bậc thành viên cá nhân", "label": "member_tier_info"}
+{"text": "quy định đổi trả hàng hóa của cửa hàng ra sao", "label": "shop_policy"}
+{"text": "sau khi giao hàng thì trong mấy ngày được yêu cầu hoàn tiền", "label": "shop_policy"}
+{"text": "thời gian hoàn tiền về tài khoản vnpay là bao lâu", "label": "shop_policy"}
+{"text": "chế độ bảo hành cho laptop và linh kiện pc như thế nào", "label": "shop_policy"}
+{"text": "cửa hàng chấp nhận thanh toán qua những hình thức nào", "label": "shop_policy"}
+{"text": "tôi có thể đến trực tiếp cửa hàng để nhận đơn không", "label": "shop_policy"}
+{"text": "nếu chưa thanh toán đơn vnpay thì bao lâu hệ thống tự hủy", "label": "shop_policy"}
+{"text": "sản phẩm trả lại cần đáp ứng những điều kiện gì", "label": "shop_policy"}
+{"text": "cho mình đọc lại toàn bộ chính sách bán hàng của shop", "label": "shop_policy"}
+{"text": "hoàn tiền cho đơn thanh toán cod mất khoảng mấy ngày", "label": "shop_policy"}
+{"text": "shop có hỗ trợ giao hàng toàn quốc không ạ", "label": "shop_policy"}
+{"text": "thời hạn bảo hành chính hãng tối đa là bao nhiêu tháng", "label": "shop_policy"}
+{"text": "cần giữ lại tem hay hóa đơn gì để được bảo hành và đổi trả", "label": "shop_policy"}
+{"text": "chính sách thanh toán và giao nhận của ptechstore thế nào", "label": "shop_policy"}
+{"text": "đơn hàng như thế nào mới đủ điều kiện hoàn trả", "label": "shop_policy"}
+{"text": "quy định hoàn tiền đối với thanh toán trực tuyến ra sao", "label": "shop_policy"}
+{"text": "cho hỏi về điều khoản bảo hành sản phẩm chính hãng", "label": "shop_policy"}
+{"text": "chính sách hỗ trợ giao hàng tận nơi của cửa hàng", "label": "shop_policy"}
+{"text": "thủ tục và thời gian xử lý hoàn tiền mất bao lâu", "label": "shop_policy"}
+{"text": "đặt hàng chọn trả tiền mặt lúc nhận hàng có được không", "label": "shop_policy"}

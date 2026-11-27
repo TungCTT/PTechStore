@@ -51,11 +51,9 @@ flowchart LR
 Mỗi request `POST /api/v1/chat` đi qua trình tự:
 1. Đọc session theo `session_id` từ Redis (`messages`, `recent_products`, `refund_flow`).
 2. **Ưu tiên luồng đang mở:** Nếu `refund_flow.active == True`, request được chuyển thẳng vào `handle_refund_turn()` (bỏ qua `route_query()`). Nếu người dùng đổi chủ đề (`action == switch_topic`), `refund_flow` được đánh dấu xóa (`None`) và rơi tiếp xuống bước 3.
-3. **Phân luồng Intent:** Gọi `gemini_client.route_query()` (`GEMINI_ROUTER_MODEL`, `temperature=0.0`, Structured JSON Output) để phân loại vào 1 trong 4 intent:
-   - `recommend_product`
-   - `refund_request`
-   - `refund_status`
-   - `chitchat`
+3. **Phân luồng Intent:**
+   - **Tầng 1 — Local DL Intent Router (`app/agent/local_intent_router.py`):** Chạy mô hình ONNX (TextCNN / BiLSTM / PhoBERT-base-v2) với 5 đầu Sigmoid và **6 lớp OOD Rejection Gate** (độ dài câu, tỷ lệ OOV/`<UNK>`, ngưỡng confidence, đa ý định, khoảng cách cosine tới centroid, và chặn các câu hoàn tiền có kèm lý do/chào hỏi dài). Nếu đạt toàn bộ điều kiện → đi thẳng **Fast-Path 0 LLM** (`short_chitchat`, `refund_request`, `promotion_info`, `member_tier_info`, `shop_policy`).
+   - **Tầng 2 — LLM Fallback (`gemini_client.route_query()`):** Nếu câu thuộc nội dung chưa train (OOD), confidence thấp, quá dài hoặc cần bóc tách slot sản phẩm/lý do → đẩy sang `GEMINI_ROUTER_MODEL` (`temperature=0.0`, Structured JSON Output) để phân loại vào `recommend_product`, `refund_request`, `refund_status`, `promotion_info`, `member_tier_info`, `shop_policy`, `short_chitchat` hoặc `chitchat`.
 4. Thực thi nhánh tương ứng và gọi `redis_store.save_turn()` lưu lịch sử + state mới vào Redis (tuyệt đối không lưu `access_token` vào Redis).
 
 ---
