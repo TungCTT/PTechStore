@@ -2,7 +2,7 @@ import asyncio
 import json
 import logging
 import math
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 import psycopg
 from psycopg.rows import dict_row
 
@@ -47,6 +47,38 @@ def _doc_to_db_tuple(doc: Dict[str, Any]) -> tuple:
         doc.get("embedding_text") or "",
         vec_literal,
     )
+
+
+_CATEGORY_ALIAS_MAP: List[Tuple[str, Tuple[str, ...]]] = [
+    ("tan-nhiet-cpu", ("tản nhiệt cpu", "tan nhiet cpu", "tản nhiệt nước", "aio", "cpu cooler", "cooler")),
+    ("tan-nhiet-case", ("tản nhiệt case", "tan nhiet case", "quạt case", "fan case")),
+    ("cpu", ("cpu", "vi xử lý", "bộ xử lý", "processor")),
+    ("laptop", ("laptop", "laptop gaming", "laptop văn phòng", "máy tính xách tay", "macbook")),
+    ("main", ("mainboard", "main", "bo mạch chủ")),
+    ("vga", ("vga - card màn hình", "vga", "gpu", "card màn hình", "card đồ họa", "graphics card")),
+    ("ram", ("ram", "ram pc", "bộ nhớ ram")),
+    ("o-cung-ssd", ("ổ cứng ssd", "o cung ssd", "ssd", "nvme")),
+    ("o-cung-hdd", ("ổ cứng hdd", "o cung hdd", "hdd", "ổ cứng cơ")),
+    ("case", ("case máy tính", "case may tinh", "vỏ case", "case")),
+    ("nguon", ("nguồn máy tính", "nguon may tinh", "nguồn", "psu")),
+    ("man-hinh", ("màn hình", "man hinh", "monitor")),
+    ("chuot", ("chuột", "chuot", "mouse")),
+    ("ban-phim", ("bàn phím", "ban phim", "keyboard")),
+    ("tai-nghe", ("tai nghe", "tai nghe gaming", "headset", "headphone")),
+]
+
+
+def _resolve_category_filter(category: str) -> Tuple[Optional[str], List[str]]:
+    raw = (category or "").strip().lower()
+    if not raw:
+        return None, []
+    for slug, aliases in _CATEGORY_ALIAS_MAP:
+        if raw == slug or raw in aliases:
+            return slug, list(aliases)
+    for slug, aliases in _CATEGORY_ALIAS_MAP:
+        if any(alias in raw for alias in aliases if len(alias) >= 4):
+            return slug, list(aliases)
+    return None, [raw]
 
 
 class PgVectorProductStore:
@@ -307,11 +339,12 @@ class PgVectorProductStore:
         min_price: Optional[float] = None,
         max_price: Optional[float] = None,
         only_in_stock: bool = True,
+        strict_category: bool = True,
         top_k: int = 4,
     ) -> List[Dict[str, Any]]:
         """
         Truy vấn Hybrid trên PostgreSQL + pgvector:
-        - Lọc cứng chính xác bằng mệnh đề WHERE (tồn kho, sản phẩm đang ACTIVE, thương hiệu, khoảng giá)
+        - Lọc cứng chính xác bằng mệnh đề WHERE (tồn kho, sản phẩm đang ACTIVE, danh mục, thương hiệu, khoảng giá)
         - Chấm điểm kết hợp: Cosine Similarity (`1 - (embedding <=> query_vec)`) + Keyword ILIKE Boost
         """
         if self._pg_ready is None:
@@ -328,6 +361,15 @@ class PgVectorProductStore:
                     )
                 if only_in_stock:
                     where_clauses.append("in_stock = TRUE")
+                if category and strict_category:
+                    cat_slug, cat_names = _resolve_category_filter(category)
+                    if cat_slug:
+                        where_clauses.append("(LOWER(category_slug) = %s OR LOWER(category) = ANY(%s))")
+                        params.extend([cat_slug, cat_names])
+                    else:
+                        cat_like = f"%{category.strip()}%"
+                        where_clauses.append("(category ILIKE %s OR category_slug ILIKE %s)")
+                        params.extend([cat_like, cat_like])
                 if brand:
                     where_clauses.append("LOWER(brand) = LOWER(%s)")
                     params.append(brand.strip())
@@ -378,8 +420,7 @@ class PgVectorProductStore:
                 """
                 full_params = score_params + params + [top_k]
                 rows = await asyncio.to_thread(self._sync_query_products, sql, full_params)
-                if rows:
-                    return rows
+                return rows
             except Exception as exc:
                 logger.warning("pgvector search failed, falling back to memory search: %s", exc)
 
@@ -391,6 +432,7 @@ class PgVectorProductStore:
             min_price=min_price,
             max_price=max_price,
             only_in_stock=only_in_stock,
+            strict_category=strict_category,
             top_k=top_k,
         )
 
@@ -403,13 +445,15 @@ class PgVectorProductStore:
         min_price: Optional[float],
         max_price: Optional[float],
         only_in_stock: bool,
-        top_k: int,
+        strict_category: bool = True,
+        top_k: int = 4,
     ) -> List[Dict[str, Any]]:
         candidates = list(self._memory_products.values())
         scored: List[tuple[float, Dict[str, Any]]] = []
 
         q_tokens = set((query_text or "").lower().split())
         cat_lower = (category or "").lower().strip()
+        cat_slug, cat_names = _resolve_category_filter(category) if category else (None, [])
         brand_lower = (brand or "").lower().strip()
 
         for doc in candidates:
@@ -417,6 +461,14 @@ class PgVectorProductStore:
                 continue
             if only_in_stock and not doc.get("in_stock", True):
                 continue
+            if category and strict_category:
+                doc_slug = str(doc.get("category_slug") or "").lower().strip()
+                doc_cat = str(doc.get("category") or "").lower().strip()
+                if cat_slug:
+                    if doc_slug != cat_slug and doc_cat not in cat_names:
+                        continue
+                elif cat_lower not in doc_cat and cat_lower not in doc_slug:
+                    continue
             if brand_lower and doc.get("brand", "").lower() != brand_lower:
                 continue
             if min_price is not None and doc.get("max_price", 0) < min_price:

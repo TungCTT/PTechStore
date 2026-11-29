@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import datetime
+import logging
 import re
 from typing import Any, Dict, List, Optional
 
@@ -7,6 +8,8 @@ from app.agent.prompts import REFUND_EXTRACTOR_SYSTEM_PROMPT
 from app.clients.gemini_client import gemini_client
 from app.clients.spring_client import spring_client
 from app.schemas.chat_schema import RefundAction, RefundFlowState, RefundStep
+
+logger = logging.getLogger(__name__)
 
 _ORDER_CODE_RE = re.compile(r"\b(ORD-\d{8}-\d+)\b", re.IGNORECASE)
 _VN_PHONE_VALID_RE = re.compile(r"^(\+84\d{9,10}|\d{9,11})$")
@@ -160,6 +163,7 @@ async def _evaluate_and_advance_order(
         )
 
     if not data.get("eligible"):
+        logger.info("Refund eligibility rejected | order=%s | code=%s", order_code, data.get("ineligibleCode"))
         backend_msg = data.get("message") or f"Đơn hàng {order_code} không đủ điều kiện hoàn tiền."
         flow.order_code = None
         flow.eligibility_data = None
@@ -179,6 +183,7 @@ async def _evaluate_and_advance_order(
     flow.step = RefundStep.AWAIT_REASON_AND_PHONE
     flow.phone_confirmed = False
     flow.contact_phone = None
+    logger.info("Refund eligibility passed | order=%s -> next_step=%s", flow.order_code, flow.step.value)
 
     return RefundTurnOutcome(
         answer=_build_reason_phone_prompt(flow),
@@ -249,6 +254,7 @@ async def handle_refund_status(access_token: Optional[str]) -> RefundTurnOutcome
         )
 
     lines = ["Dưới đây là danh sách các **phiếu yêu cầu hoàn tiền** gần đây của bạn:"]
+    logger.info("Refund status lookup | count=%d", len(data))
     for idx, ticket in enumerate(data[:5], start=1):
         st_code = str(ticket.get("status") or "")
         st_label = _REFUND_STATUS_LABELS.get(st_code, st_code)
@@ -296,6 +302,12 @@ async def handle_refund_turn(
         history=history,
         flow_state=current_flow,
         extractor_system_prompt=REFUND_EXTRACTOR_SYSTEM_PROMPT,
+    )
+    logger.info(
+        "Refund turn | step=%s | action=%s | order=%s",
+        flow.step.value,
+        extraction.action.value,
+        extraction.order_code or flow.order_code,
     )
 
     if extraction.action == RefundAction.CANCEL:
@@ -410,6 +422,12 @@ async def handle_refund_turn(
                 )
 
             method = str(result.get("paymentMethod") or (flow.eligibility_data or {}).get("paymentMethod") or "")
+            logger.info(
+                "Refund ticket created | ticket=%s | order=%s | method=%s",
+                result.get("ticketCode"),
+                result.get("orderCode"),
+                method,
+            )
             if method == "COD":
                 timeline_note = (
                     "Với đơn **COD**, bộ phận CSKH sẽ gọi qua số **"

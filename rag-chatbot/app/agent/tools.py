@@ -1,9 +1,13 @@
 import json
+import logging
+import time
 from typing import Any, Dict, List, Tuple
 
 from app.clients.gemini_client import gemini_client
 from app.clients.pgvector_client import pgvector_store
 from app.schemas.chat_schema import ProductCard, RouterDecision, VariantSummary
+
+logger = logging.getLogger(__name__)
 
 
 def doc_to_product_card(doc: Dict[str, Any]) -> ProductCard:
@@ -47,6 +51,7 @@ async def handle_recommend_products(
     decision: RouterDecision,
     user_message: str,
 ) -> Tuple[List[ProductCard], str]:
+    t0 = time.perf_counter()
     query_text = decision.semantic_query or user_message
     query_vector = await gemini_client.embed_text(query_text, task_type="RETRIEVAL_QUERY")
 
@@ -58,11 +63,14 @@ async def handle_recommend_products(
         min_price=decision.min_price,
         max_price=decision.max_price,
         only_in_stock=True,
+        strict_category=True,
         top_k=4,
     )
 
+    relaxed_filter = False
     relaxed_filter_note = ""
     if not docs and (decision.min_price is not None or decision.max_price is not None or decision.brand):
+        relaxed_filter = True
         docs = await pgvector_store.hybrid_search_products(
             query_text=query_text,
             query_vector=query_vector,
@@ -71,12 +79,26 @@ async def handle_recommend_products(
             min_price=None,
             max_price=None,
             only_in_stock=True,
+            strict_category=True,
             top_k=4,
         )
-        relaxed_filter_note = (
-            "(Lưu ý: Không có sản phẩm khớp 100% bộ lọc giá/hãng hẹp của khách, "
-            "đây là các sản phẩm gần nhất hiện đang còn hàng tại PTechStore).\n"
-        )
+        if docs:
+            relaxed_filter_note = (
+                "(Lưu ý: Không có sản phẩm khớp 100% bộ lọc giá/hãng hẹp của khách, "
+                "đây là các sản phẩm gần nhất cùng danh mục hiện đang còn hàng tại PTechStore).\n"
+            )
+
+    duration_ms = (time.perf_counter() - t0) * 1000.0
+    logger.info(
+        "RAG search | brand=%s | category=%s | price=[%s..%s] | hits=%d | relaxed=%s | duration_ms=%.1f",
+        decision.brand,
+        decision.category,
+        decision.min_price,
+        decision.max_price,
+        len(docs),
+        relaxed_filter,
+        duration_ms,
+    )
 
     cards = [doc_to_product_card(d) for d in docs]
     context_items = [

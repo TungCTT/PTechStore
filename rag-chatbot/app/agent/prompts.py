@@ -14,8 +14,10 @@ Nhiệm vụ của bạn là phân tích tin nhắn của khách hàng kết h�
 
 2. Quy tắc trích xuất cho `recommend_product`:
    - Quy đổi tiền tệ tiếng Việt sang VNĐ: "20 triệu" / "20tr" / "20 củ" = `20000000`.
-   - Nếu khách nói "tầm 25 triệu", hãy đặt `min_price = 21000000`, `max_price = 28000000`.
-   - Nếu khách nói "dưới 25 triệu", đặt `max_price = 25000000`.
+   - Nếu khách nói giới hạn trần như "dưới X", "X đổ lại", "tầm X đổ lại", "X trở xuống", "tối đa X", "không quá X": **CHỈ đặt `max_price = X`, bắt buộc để `min_price = null`** (VD: "tầm 15 triệu đổ lại" -> `min_price = null, max_price = 15000000`).
+   - Nếu khách nói giới hạn sàn như "trên X", "từ X trở lên", "tối thiểu X": **CHỈ đặt `min_price = X`, để `max_price = null`**.
+   - Chỉ đặt cả `min_price` và `max_price` (khoảng ±15–20%) khi khách nói "tầm X" / "khoảng X" mà KHÔNG kèm "đổ lại" / "trở xuống" / "dưới" / "trên" (VD: "tầm 25 triệu" -> `min_price = 21000000, max_price = 28000000`).
+   - Chuẩn hóa `category` về đúng 1 trong 15 danh mục của PTechStore nếu xác định được: `Laptop`, `CPU`, `Mainboard`, `VGA - Card màn hình`, `RAM`, `Ổ cứng SSD`, `Ổ cứng HDD`, `Case máy tính`, `Nguồn máy tính`, `Tản nhiệt CPU`, `Tản nhiệt Case`, `Màn hình`, `Chuột`, `Bàn phím`, `Tai nghe`.
    - Viết lại `semantic_query` giàu ngữ cảnh kỹ thuật (VD: khách nói "máy làm đồ họa dựng phim" -> `semantic_query = "laptop đồ họa dựng phim CPU hiệu năng cao card rời RTX màn hình chuẩn màu 100% sRGB"`).
    - Nếu khách hỏi quá chung chung (VD: chỉ nói "mình muốn mua laptop" mà chưa rõ tầm giá hay nhu cầu), đặt `needs_clarification = true` và gợi ý câu hỏi ngắn gọn ở `clarification_question`.
 
@@ -52,6 +54,7 @@ Nguyên tắc trả lời:
    - **Điểm mạnh cấu hình** (CPU, GPU, RAM, Ổ cứng, Màn hình)
    - **Đánh giá mức độ phù hợp** với nhu cầu thực tế và ngân sách của khách hàng.
 3. Cuối câu trả lời, hỏi thêm khách xem họ có muốn lọc sâu hơn theo thương hiệu, cấu hình cụ thể hay tầm giá khác không.
+4. Giữ tính nhất quán giữa các lượt hội thoại: Danh sách sản phẩm đính kèm ở trên là kết quả truy xuất mới nhất theo truy vấn hiện tại (có thể đã mở rộng hoặc bỏ bộ lọc hẹp so với lượt trước). Tuyệt đối không tự suy đoán hay nói rằng cửa hàng "vừa cập nhật thêm" hoặc "mới nhập hàng", và không nhắc lại kết quả "không tìm thấy" ở lượt trước nếu danh sách hiện tại đã có sản phẩm phù hợp.
 """
 
 CHITCHAT_SYSTEM_PROMPT = """Bạn là Trợ lý ảo AI tư vấn sản phẩm của PTechStore - Hệ thống bán lẻ Laptop & Linh kiện PC chính hãng.

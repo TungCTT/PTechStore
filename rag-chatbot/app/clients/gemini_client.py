@@ -45,6 +45,12 @@ class GeminiClient:
             self._client = genai.Client(api_key=self.settings.GEMINI_API_KEY.strip())
         return self._client
 
+    def _thinking_config(self) -> Optional[types.ThinkingConfig]:
+        budget = getattr(self.settings, "GEMINI_THINKING_BUDGET", 0)
+        if budget is not None and budget >= 0:
+            return types.ThinkingConfig(thinking_budget=int(budget))
+        return None
+
     async def embed_text(self, text: str, task_type: str = "RETRIEVAL_DOCUMENT") -> Optional[List[float]]:
         client = self._get_client()
         if not client or not text.strip():
@@ -95,6 +101,7 @@ class GeminiClient:
                     temperature=0.0,
                     response_mime_type="application/json",
                     response_schema=RouterDecision,
+                    thinking_config=self._thinking_config(),
                 ),
             )
             if response.text:
@@ -142,6 +149,7 @@ class GeminiClient:
                     temperature=0.0,
                     response_mime_type="application/json",
                     response_schema=RefundTurnExtraction,
+                    thinking_config=self._thinking_config(),
                 ),
             )
             if response.text:
@@ -180,6 +188,7 @@ class GeminiClient:
                 config=types.GenerateContentConfig(
                     system_instruction=system_prompt,
                     temperature=0.25,
+                    thinking_config=self._thinking_config(),
                 ),
             )
             if response.text:
@@ -247,9 +256,9 @@ class GeminiClient:
             price_match = re.search(r"(\d+)\s*(?:triệu|tr|m\b|củ)", msg_lower)
             if price_match:
                 val = float(price_match.group(1)) * 1_000_000
-                if "dưới" in msg_lower or "tối đa" in msg_lower:
+                if any(kw in msg_lower for kw in ("dưới", "tối đa", "đổ lại", "trở xuống", "không quá")):
                     max_price = val
-                elif "trên" in msg_lower or "từ" in msg_lower:
+                elif any(kw in msg_lower for kw in ("trên", "từ", "tối thiểu")):
                     min_price = val
                 else:
                     min_price = val * 0.8
