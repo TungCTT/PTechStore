@@ -183,7 +183,7 @@ class LocalIntentRouter:
                     self._load_error = f"missing_transformers:{exc}"
                     logger.warning("PhoBERT selected but transformers not installed (%s).", exc)
                     return False
-                self._tokenizer = AutoTokenizer.from_pretrained(str(tok_dir))
+                self._tokenizer = AutoTokenizer.from_pretrained(str(tok_dir), local_files_only=True)
             else:
                 self._load_error = f"unsupported_model_type:{self._model_type}"
                 return False
@@ -241,11 +241,10 @@ class LocalIntentRouter:
                 padding="max_length",
                 truncation=True,
                 max_length=self._max_len,
-                return_tensors="np",
             )
             inputs = {
-                "input_ids": encoded["input_ids"].astype(np.int64),
-                "attention_mask": encoded["attention_mask"].astype(np.int64),
+                "input_ids": np.array([encoded["input_ids"]], dtype=np.int64),
+                "attention_mask": np.array([encoded["attention_mask"]], dtype=np.int64),
             }
             outputs = self._session.run(None, inputs)
 
@@ -305,7 +304,11 @@ class LocalIntentRouter:
         oov_ratio = 0.0
         if self._model_type in ("textcnn", "bilstm"):
             oov_ratio, oov_count, content_len = self._compute_word_oov(tokens)
-            if oov_ratio > self.settings.LOCAL_INTENT_MAX_OOV_RATIO or (content_len >= 2 and oov_count >= 2):
+            if (
+                oov_ratio > self.settings.LOCAL_INTENT_MAX_OOV_RATIO
+                or oov_count >= 3
+                or (content_len <= 4 and oov_count >= 2)
+            ):
                 return LocalRouteDecision(
                     accepted=False,
                     oov_ratio=oov_ratio,

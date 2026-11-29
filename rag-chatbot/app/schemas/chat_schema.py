@@ -48,7 +48,7 @@ class RouterDecision(BaseModel):
     )
     category: Optional[str] = Field(
         default=None,
-        description="Danh mục sản phẩm nếu khách đề cập (VD: 'Laptop Gaming', 'Laptop', 'Graphics Card', 'RAM PC', 'CPU', 'SSD', 'Mainboard', 'PSU', 'Monitor').",
+        description="Danh mục sản phẩm nếu khách đề cập, ưu tiên chuẩn hóa theo: 'Laptop', 'CPU', 'Mainboard', 'VGA - Card màn hình', 'RAM', 'Ổ cứng SSD', 'Ổ cứng HDD', 'Case máy tính', 'Nguồn máy tính', 'Tản nhiệt CPU', 'Tản nhiệt Case', 'Màn hình', 'Chuột', 'Bàn phím', 'Tai nghe'.",
     )
     brand: Optional[str] = Field(
         default=None,
@@ -56,11 +56,11 @@ class RouterDecision(BaseModel):
     )
     min_price: Optional[float] = Field(
         default=None,
-        description="Mức giá tối thiểu bằng VNĐ (VD: 15 triệu -> 15000000). Nếu khách nói 'tầm 20 triệu', đặt min_price=16000000, max_price=24000000.",
+        description="Mức giá tối thiểu bằng VNĐ. Bắt buộc để null nếu khách nói 'dưới X', 'X đổ lại', 'tầm X đổ lại', 'X trở xuống'. Chỉ đặt khi khách nói 'trên X', 'từ X trở lên' hoặc 'tầm X' không kèm 'đổ lại'.",
     )
     max_price: Optional[float] = Field(
         default=None,
-        description="Mức giá tối đa bằng VNĐ (VD: 'dưới 25 triệu' -> 25000000).",
+        description="Mức giá tối đa bằng VNĐ (VD: 'dưới 25 triệu' / '15 triệu đổ lại' -> 25000000 / 15000000).",
     )
     order_code: Optional[str] = Field(
         default=None,

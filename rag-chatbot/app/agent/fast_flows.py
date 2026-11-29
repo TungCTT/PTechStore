@@ -1,7 +1,10 @@
 import asyncio
+import logging
 from typing import Any, Dict, List, Optional
 
 from app.clients.spring_client import spring_client
+
+logger = logging.getLogger(__name__)
 
 TIER_FIXED_BENEFITS: Dict[str, Dict[str, str]] = {
     "bronze": {
@@ -112,6 +115,14 @@ async def handle_promotion_info() -> str:
     promotions: List[Dict[str, Any]] = promo_data if (promo_status < 400 and isinstance(promo_data, list)) else []
     vouchers: List[Dict[str, Any]] = voucher_data if (voucher_status < 400 and isinstance(voucher_data, list)) else []
 
+    logger.info(
+        "FastFlow promotion_info | promo_status=%d | promos=%d | voucher_status=%d | vouchers=%d",
+        promo_status,
+        len(promotions),
+        voucher_status,
+        len(vouchers),
+    )
+
     if promo_status >= 400 and voucher_status >= 400:
         return (
             "Hiện chưa thể kết nối tới hệ thống khuyến mãi của PTechStore. "
@@ -195,6 +206,11 @@ async def handle_member_tier_info(access_token: Optional[str]) -> str:
 
             points = int(data.get("points") or 0)
             discount_rate = _format_number(data.get("discountRate") or 0)
+            logger.info(
+                "FastFlow member_tier_info | auth=user | tier=%s | points=%d",
+                raw_tier_name,
+                points,
+            )
             next_tier = data.get("nextTierName")
             points_to_next = int(data.get("pointsToNextTier") or 0)
 
@@ -217,6 +233,7 @@ async def handle_member_tier_info(access_token: Optional[str]) -> str:
             return "\n".join(lines)
 
         if status_code == 401:
+            logger.info("FastFlow member_tier_info | auth=expired_401")
             _, tiers_data = await spring_client.get_all_tiers()
             tiers = tiers_data if isinstance(tiers_data, list) and tiers_data else _DEFAULT_TIERS_LIST
             return (
@@ -225,6 +242,7 @@ async def handle_member_tier_info(access_token: Optional[str]) -> str:
                 + _build_all_tiers_overview(tiers)
             )
 
+    logger.info("FastFlow member_tier_info | auth=guest")
     _, tiers_data = await spring_client.get_all_tiers()
     tiers = tiers_data if isinstance(tiers_data, list) and tiers_data else _DEFAULT_TIERS_LIST
     return (

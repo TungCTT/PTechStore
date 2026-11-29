@@ -2,6 +2,7 @@ import argparse
 import copy
 import inspect
 import json
+import math
 from pathlib import Path
 import random
 import shutil
@@ -70,6 +71,22 @@ def _collect_outputs(
     )
 
 
+def _build_warmup_cosine_scheduler(
+    optimizer: torch.optim.Optimizer,
+    total_steps: int,
+    warmup_ratio: float = 0.1,
+) -> torch.optim.lr_scheduler.LambdaLR:
+    warmup_steps = max(1, int(total_steps * warmup_ratio))
+
+    def _lr_lambda(step: int) -> float:
+        if step < warmup_steps:
+            return float(step + 1) / float(warmup_steps)
+        progress = float(step - warmup_steps) / float(max(total_steps - warmup_steps, 1))
+        return max(0.05, 0.5 * (1.0 + math.cos(math.pi * progress)))
+
+    return torch.optim.lr_scheduler.LambdaLR(optimizer, lr_lambda=_lr_lambda)
+
+
 def _train_model(
     model: nn.Module,
     train_loader: DataLoader,
@@ -78,13 +95,16 @@ def _train_model(
     epochs: int,
     lr: float,
     is_phobert: bool,
-) -> nn.Module:
+) -> Tuple[nn.Module, Dict[str, Any]]:
     criterion = nn.BCEWithLogitsLoss()
     optimizer = torch.optim.AdamW(model.parameters(), lr=lr, weight_decay=1e-2)
-    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=max(epochs, 1))
+    total_steps = max(epochs * max(len(train_loader), 1), 1)
+    scheduler = _build_warmup_cosine_scheduler(optimizer, total_steps=total_steps, warmup_ratio=0.1)
 
     best_val_loss = float("inf")
+    best_epoch = 1
     best_state = copy.deepcopy(model.state_dict())
+    history: Dict[str, Any] = {"train_loss": [], "val_loss": [], "best_epoch": 1}
 
     for epoch in range(1, epochs + 1):
         model.train()
@@ -104,21 +124,25 @@ def _train_model(
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
             optimizer.step()
+            scheduler.step()
             total_loss += float(loss.item()) * input_ids.size(0)
 
-        scheduler.step()
         train_loss = total_loss / max(len(train_loader.dataset), 1)
 
         val_logits, _, val_targets = _collect_outputs(model, val_loader, device, is_phobert)
         val_loss = float(criterion(val_logits, val_targets).item())
+        history["train_loss"].append(round(train_loss, 5))
+        history["val_loss"].append(round(val_loss, 5))
         print(f"  Epoch {epoch:02d}/{epochs:02d} | train_loss={train_loss:.4f} | val_loss={val_loss:.4f}")
 
         if val_loss < best_val_loss:
             best_val_loss = val_loss
+            best_epoch = epoch
             best_state = copy.deepcopy(model.state_dict())
 
+    history["best_epoch"] = best_epoch
     model.load_state_dict(best_state)
-    return model
+    return model, history
 
 
 def _export_to_onnx(
@@ -191,7 +215,7 @@ def train_and_export_one(
     output_root: Path,
     args: argparse.Namespace,
     device: torch.device,
-) -> Path:
+) -> Tuple[Path, Dict[str, Any]]:
     WordIntentDataset, PhoBERTIntentDataset = build_torch_datasets()
     artifact_dir = output_root / model_type
     artifact_dir.mkdir(parents=True, exist_ok=True)
@@ -229,9 +253,8 @@ def train_and_export_one(
     train_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=True)
     val_loader = DataLoader(val_ds, batch_size=args.batch_size, shuffle=False)
 
-    model = _train_model(model, train_loader, val_loader, device, epochs, lr, is_phobert)
+    model, history = _train_model(model, train_loader, val_loader, device, epochs, lr, is_phobert)
 
-    # Calibrate Temperature Scaling & OOD Centroids
     train_eval_loader = DataLoader(train_ds, batch_size=args.batch_size, shuffle=False)
     train_logits, train_embs, train_targets = _collect_outputs(model, train_eval_loader, device, is_phobert)
     val_logits, val_embs, val_targets = _collect_outputs(model, val_loader, device, is_phobert)
@@ -242,7 +265,7 @@ def train_and_export_one(
         train_targets.numpy(),
         val_embs.numpy(),
         val_targets.numpy(),
-        percentile=95.0,
+        percentile=98.0,
     )
     print(f"  Calibrated temperature={temperature:.3f}, centroids={len(centroids)} classes")
 
@@ -265,7 +288,7 @@ def train_and_export_one(
     with (artifact_dir / "metadata.json").open("w", encoding="utf-8") as f:
         json.dump(metadata, f, ensure_ascii=False, indent=2)
 
-    return artifact_dir
+    return artifact_dir, history
 
 
 def format_markdown_report(results: List[Dict[str, Any]]) -> str:
@@ -294,6 +317,60 @@ def format_markdown_report(results: List[Dict[str, Any]]) -> str:
             "{fast_path_coverage_clean:.4f} | {fast_path_coverage_noisy:.4f} | "
             "{latency_p50_ms:.2f} | {latency_p95_ms:.2f} | {model_size_mb:.2f} |".format(**r)
         )
+
+    lines.append("\n## Detailed Error & Rejection Analysis\n")
+    for r in results:
+        diag = r.get("diagnostics") or {}
+        m_name = str(r.get("model_type", "")).upper()
+        lines.append(f"### Model: {m_name}")
+        lines.append(f"- **Reject reasons (`test_clean`):** `{json.dumps(diag.get('reject_reasons_clean', {}), ensure_ascii=False)}`")
+        lines.append(f"- **Reject reasons (`test_noisy`):** `{json.dumps(diag.get('reject_reasons_noisy', {}), ensure_ascii=False)}`")
+        lines.append(f"- **OOD gate breakdown (`test_ood_hard`):** `{json.dumps(diag.get('reject_reasons_ood', {}), ensure_ascii=False)}`")
+
+        per_cls = diag.get("per_class_clean") or {}
+        if per_cls:
+            lines.append("\n| Intent (`test_clean`) | Total | Accepted | Correct Accepted | Coverage | Raw F1 |")
+            lines.append("|---|---|---|---|---|---|")
+            for lbl, st in per_cls.items():
+                lines.append(
+                    f"| `{lbl}` | {st['total']} | {st['accepted']} | {st['correct_accepted']} | "
+                    f"{st['coverage']:.2%} | {st['raw_f1']:.4f} |"
+                )
+
+        ood_fa = diag.get("ood_false_accepts") or []
+        lines.append(f"\n- **OOD False Accepts ({len(ood_fa)}):**")
+        if ood_fa:
+            for item in ood_fa:
+                lines.append(
+                    f"  - `{item['text']}` -> predicted `{item['pred_label']}` "
+                    f"(prob={item['max_prob']}, oov={item['oov_ratio']}, dist={item['centroid_distance']})"
+                )
+        else:
+            lines.append("  - Khong co cau OOD nao bi doan nham.")
+
+        fp_errs = diag.get("fast_path_errors") or []
+        lines.append(f"- **Fast-Path Misclassifications ({len(fp_errs)}):**")
+        if fp_errs:
+            for item in fp_errs:
+                lines.append(
+                    f"  - `[{item['split']}]` `{item['text']}` | true=`{item['true_label']}` vs "
+                    f"pred=`{item['pred_label']}` (prob={item['max_prob']}, oov={item['oov_ratio']})"
+                )
+        else:
+            lines.append("  - Khong co mau in-domain nao bi fast-path sai nhan.")
+
+        false_rej = diag.get("sample_false_rejects_clean") or []
+        lines.append(f"- **Sample False Rejects on `test_clean` (top {min(len(false_rej), 10)}):**")
+        if false_rej:
+            for item in false_rej[:10]:
+                lines.append(
+                    f"  - `{item['text']}` | true=`{item['true_label']}`, top_pred=`{item['pred_label']}` | "
+                    f"reason=`{item['reject_reason']}` (prob={item['max_prob']}, oov={item['oov_ratio']}, dist={item['centroid_distance']})"
+                )
+        else:
+            lines.append("  - Khong co mau test_clean nao bi tu choi.")
+        lines.append("")
+
     return "\n".join(lines) + "\n"
 
 
@@ -309,12 +386,14 @@ def main() -> None:
     parser.add_argument("--data-dir", type=Path, default=Path(__file__).resolve().parent / "data")
     parser.add_argument("--output-dir", type=Path, default=rag_root / "artifacts" / "intent_router")
     parser.add_argument("--epochs", type=int, default=18)
-    parser.add_argument("--phobert-epochs", type=int, default=5)
+    parser.add_argument("--phobert-epochs", type=int, default=9)
     parser.add_argument("--batch-size", type=int, default=32)
     parser.add_argument("--lr", type=float, default=1e-3)
-    parser.add_argument("--phobert-lr", type=float, default=2e-5)
+    parser.add_argument("--phobert-lr", type=float, default=3e-5)
     parser.add_argument("--device", type=str, default="auto")
     parser.add_argument("--quantize-phobert", action="store_true", default=True)
+    parser.add_argument("--rebuild-data", action="store_true", default=False)
+    parser.add_argument("--no-charts", action="store_true", default=False)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args()
 
@@ -325,8 +404,8 @@ def main() -> None:
     else:
         device = torch.device(args.device)
 
-    if not (args.data_dir / "train.jsonl").exists():
-        print("Dataset not found; generating dataset automatically...")
+    if args.rebuild_data or not (args.data_dir / "train.jsonl").exists():
+        print("Generating dataset...")
         build_all_datasets(args.data_dir, seed=args.seed)
 
     train_rows = load_jsonl(args.data_dir / "train.jsonl")
@@ -337,8 +416,9 @@ def main() -> None:
 
     benchmark_results: List[Dict[str, Any]] = []
     for m_type in args.models:
-        artifact_dir = train_and_export_one(m_type, train_rows, val_rows, args.output_dir, args, device)
+        artifact_dir, history = train_and_export_one(m_type, train_rows, val_rows, args.output_dir, args, device)
         metrics = benchmark_onnx_model(artifact_dir, test_clean, test_noisy, test_ood_hard)
+        metrics["train_history"] = history
         benchmark_results.append(metrics)
 
     report_md = format_markdown_report(benchmark_results)
@@ -347,6 +427,20 @@ def main() -> None:
     args.output_dir.mkdir(parents=True, exist_ok=True)
     with (args.output_dir / "benchmark_results.json").open("w", encoding="utf-8") as f:
         json.dump(benchmark_results, f, ensure_ascii=False, indent=2)
+
+    if not args.no_charts:
+        try:
+            from visualize_benchmark import generate_all_charts  # noqa: E402
+
+            charts_dir = args.output_dir / "charts"
+            chart_paths = generate_all_charts(benchmark_results, charts_dir)
+            report_md += "\n## Visualization Charts\n\n" + "\n".join(
+                f"- `charts/{p.name}`" for p in chart_paths
+            ) + "\n"
+            print(f"Generated {len(chart_paths)} comparison charts at: {charts_dir}")
+        except ImportError as exc:
+            print(f"Skipping chart generation (missing dependency: {exc}).")
+
     with (args.output_dir / "benchmark_report.md").open("w", encoding="utf-8") as f:
         f.write(report_md)
     print(f"Saved benchmark artifacts and report to: {args.output_dir}")

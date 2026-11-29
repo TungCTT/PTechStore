@@ -34,7 +34,30 @@ Artifacts sau khi chạy được lưu tại `rag-chatbot/artifacts/intent_route
 - `textcnn/` (`model.onnx`, `vocab.json`, `metadata.json`)
 - `bilstm/` (`model.onnx`, `vocab.json`, `metadata.json`)
 - `phobert/` (`model.onnx` đã quantize INT8, `tokenizer/`, `metadata.json`)
-- `benchmark_results.json` & `benchmark_report.md` (bảng so sánh `F1 Clean`, `F1 Noisy`, `Fast-Path Precision`, `OOD FAR`, `Coverage`, `Latency p50/p95`, `Model Size`).
+- `benchmark_results.json` & `benchmark_report.md` (bảng so sánh `F1 Clean`, `F1 Noisy`, `Fast-Path Precision`, `OOD FAR`, `Coverage`, `Latency p50/p95`, `Model Size` + phân tích lỗi chi tiết).
+- `charts/` — Tự động sinh 7 biểu đồ PNG trực quan so sánh giữa các model:
+  - `01_loss_curves.png` (Train vs Val Loss & Best Epoch)
+  - `02_quality_metrics.png` (F1, Precision, OOD Reject Rate, Coverage)
+  - `03_speed_vs_accuracy.png` (Trade-off Latency vs Accuracy & Model Size)
+  - `04_per_class_coverage.png` (Coverage theo từng intent)
+  - `05_confusion_matrices.png` (Confusion Matrix 5×5 trên `test_clean`)
+  - `06_ood_score_distribution.png` (Phân bố xác suất In-Domain vs OOD + ngưỡng 0.80)
+  - `07_rejection_reasons.png` (Phân rã lý do từng gate từ chối)
+
+### Hiển thị trực tiếp các biểu đồ trên Google Colab
+```python
+from IPython.display import Image, display
+from pathlib import Path
+
+for img in sorted(Path("/content/artifacts/intent_router/charts").glob("*.png")):
+    print("===", img.name, "===")
+    display(Image(filename=str(img)))
+```
+
+Hoặc vẽ lại biểu đồ bất kỳ lúc nào từ file JSON:
+```bash
+python training/visualize_benchmark.py --results artifacts/intent_router/benchmark_results.json
+```
 
 ## 4. Kích hoạt model tốt nhất vào `rag-chatbot`
 

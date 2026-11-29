@@ -1,7 +1,7 @@
 """
 Sinh tap du lieu huan luyen va benchmark cho Local DL Intent Router (5 fast-path routes + Outlier Exposure).
 - Dung pure Python stdlib (khong phu thuoc PyTorch) de chay duoc ngay tren moi moi truong Python 3.
-- Tach biet template giua train/val va test_clean/test_noisy/test_ood_hard (khong leak du lieu).
+- Tach biet template giua train/val va test_clean/test_noisy/test_ood_hard + co bo loc chong leak 100%.
 """
 
 import argparse
@@ -10,7 +10,7 @@ from pathlib import Path
 import random
 import re
 import unicodedata
-from typing import Dict, List, Set, Tuple
+from typing import Dict, List, Set
 
 SEED = 42
 
@@ -43,7 +43,6 @@ def make_noisy_variant(text: str, rng: random.Random) -> str:
         if src in out and rng.random() < 0.45:
             out = out.replace(src, dst)
     out = strip_accents(out)
-    # Doi khi them loi go lap ky tu nhe
     if len(out) > 6 and rng.random() < 0.25:
         out = re.sub(r"\b(\w+)", lambda m: m.group(1), out)
     return out.strip()
@@ -55,10 +54,11 @@ def _expand_templates(
     suffixes: List[str],
     rng: random.Random,
     target_count: int,
+    forbidden_texts: Set[str],
     include_noisy: bool = True,
 ) -> List[str]:
     candidates: List[str] = []
-    seen: Set[str] = set()
+    seen: Set[str] = set(forbidden_texts)
 
     for b in bases:
         b_clean = b.strip()
@@ -95,7 +95,7 @@ def _expand_templates(
 
 
 # ==============================================================================
-# 1. TRAIN / VAL TEMPLATES
+# 1. TRAIN / VAL TEMPLATES (DA BO SUNG TU DONG NGHIA THUC TE)
 # ==============================================================================
 
 TRAIN_BASES: Dict[str, List[str]] = {
@@ -106,6 +106,8 @@ TRAIN_BASES: Dict[str, List[str]] = {
         "chào buổi tối", "chúc shop ngày mới vui vẻ", "bạn là ai vậy",
         "bạn hỗ trợ được gì", "bot ơi", "có ai ở đây không", "hú shop ơi",
         "oke cảm ơn nhiều", "rất hữu ích cảm ơn", "tuyệt vời cảm ơn bạn",
+        "chào trợ lý ảo", "chúc cửa hàng buôn may bán đắt", "hẹn gặp lại nhé",
+        "có tư vấn viên trực không", "xin chào buổi trưa", "cảm ơn rất nhiều",
     ],
     "refund_request": [
         "tôi muốn hoàn tiền", "mình muốn yêu cầu hoàn tiền", "tạo phiếu hoàn tiền",
@@ -117,6 +119,8 @@ TRAIN_BASES: Dict[str, List[str]] = {
         "hoàn tiền đơn này giúp mình", "cho mình tạo đơn hoàn tiền", "bạn ơi hoàn tiền đơn hàng",
         "trả đơn ORD-20261118-112233", "yêu cầu trả hàng đơn ORD-20261119-445566",
         "tôi muốn gửi khiếu nại hoàn tiền", "cho mình làm phiếu trả hàng",
+        "tạo ticket hoàn tiền giúp tôi", "nộp phiếu đề nghị hoàn trả đơn đã thanh toán",
+        "bắt đầu quy trình hoàn lại tiền cho đơn vừa nhận", "lập đơn trả sản phẩm lấy tiền",
     ],
     "promotion_info": [
         "shop đang có khuyến mãi gì không", "có chương trình giảm giá nào không",
@@ -128,6 +132,9 @@ TRAIN_BASES: Dict[str, List[str]] = {
         "có chương trình ưu đãi nào đang áp dụng", "xem danh sách mã giảm giá",
         "tổng hợp khuyến mãi tại ptechstore", "hiện tại có sale lớn không",
         "mã giảm giá mới nhất của shop", "ưu đãi hiện hành có gì",
+        "có đợt giảm giá nào đang có hiệu lực không", "những voucher công khai còn lượt dùng",
+        "hôm nay săn voucher gì được vậy shop", "cập nhật deal khuyến mãi mới nhất",
+        "mã giảm tiền đơn hàng hôm nay có gì",
     ],
     "member_tier_info": [
         "hạng thành viên của tôi là gì", "kiểm tra hạng thành viên giúp mình",
@@ -140,6 +147,9 @@ TRAIN_BASES: Dict[str, List[str]] = {
         "hạng thành viên được giảm giá mấy phần trăm", "kiểm tra điểm tích lũy cá nhân",
         "tôi được giảm theo hạng thành viên không", "thông tin tích điểm đổi hạng",
         "hạng platinum ưu đãi thế nào", "hạng gold giảm bao nhiêu phần trăm",
+        "tra cứu cấp bậc hội viên của tài khoản", "chiết khấu thành viên tối đa bao nhiêu",
+        "cần đạt mốc bao nhiêu điểm để thăng hạng", "tài khoản khách hàng thân thiết bậc nào",
+        "đặc quyền cố định của từng cấp độ thành viên", "hạng silver có quyền lợi riêng gì",
     ],
     "shop_policy": [
         "chính sách đổi trả của shop như thế nào", "chính sách hoàn tiền trong bao nhiêu ngày",
@@ -152,6 +162,9 @@ TRAIN_BASES: Dict[str, List[str]] = {
         "mua hàng thanh toán khi nhận hàng được không", "thời hạn hoàn tiền là mấy ngày",
         "quy trình hoàn tiền cod và vnpay", "chính sách hỗ trợ khách hàng của shop",
         "hàng mua rồi có được đổi trả không", "bảo hành chính hãng mấy tháng",
+        "điều khoản bảo hành và giao nhận tận nơi", "hình thức thanh toán trực tuyến và tiền mặt",
+        "thủ tục đổi trả giữ hộp hóa đơn tem bảo hành", "bao lâu đơn thanh toán online tự hủy",
+        "chế độ bảo hành laptop và linh kiện pc", "quy định hoàn trả hàng hóa tại cửa hàng",
     ],
 }
 
@@ -171,12 +184,18 @@ TRAIN_OOD_BASES: List[str] = [
     "laptop asus rog g16 có đang giảm giá không", "ram corsair có chương trình khuyến mãi gì không",
     "tư vấn màn hình chơi game 144hz dưới 6 triệu", "gợi ý mainboard cho cpu intel gen 13",
     "mình muốn nâng cấp ram và ssd cho laptop",
+    "bảo hành của mẫu laptop dell xps 13 có đổi mới không",
+    "hạng thành viên của mình có mua trả góp laptop gaming 20 triệu được không",
     # Tra cuu tien do hoan tien & don hang (ngoai 5 route DL -> de LLM / refund_status xu ly)
     "kiểm tra tiến độ phiếu hoàn tiền của tôi", "phiếu hoàn REF-20261120-111222 duyệt chưa",
     "trạng thái yêu cầu hoàn tiền của mình thế nào rồi", "xem danh sách phiếu hoàn tiền đã gửi",
     "đơn hoàn tiền của tôi xong chưa", "phiếu refund được xử lý tới đâu rồi",
-    "kiểm tra tình trạng giao hàng đơn của tôi", "đơn hàng của tôi đang ở đâu rồi",
-    "tôi muốn hủy đơn hàng mới đặt", "làm sao đổi địa chỉ giao hàng",
+    "tiền hoàn đã chuyển về tài khoản ngân hàng chưa", "kiểm tra tình trạng giao hàng đơn của tôi",
+    "đơn hàng của tôi đang ở đâu rồi", "tôi muốn hủy đơn hàng mới đặt",
+    "làm sao đổi địa chỉ giao hàng",
+    # Refund kem ly do cu the (nen day sang LLM de boc reason slot)
+    "hoàn tiền đơn ORD-20261120-123456 vì máy bị lỗi màn hình",
+    "mình muốn trả hàng hoàn tiền do shop giao sai dung lượng ram",
     # Hard negatives (chua tu khoa nhay cam nhung thuoc route khac / ngoai scope)
     "mình không muốn hoàn tiền nữa xem laptop giúp mình",
     "thôi không trả hàng nữa tư vấn mua màn hình đi shop",
@@ -283,7 +302,6 @@ TEST_CLEAN_TEMPLATES: Dict[str, List[str]] = {
 }
 
 TEST_OOD_HARD_TEMPLATES: List[str] = [
-    # Mua hang / Tu van san pham (OOD + Hard Negatives)
     "tư vấn giúp mình một chiếc laptop lập trình tầm 22 triệu",
     "mình cần build dàn pc đồ họa 35 triệu có rtx 4060 ti",
     "laptop asus rog strix g16 giá hiện tại bao nhiêu",
@@ -297,16 +315,13 @@ TEST_OOD_HARD_TEMPLATES: List[str] = [
     "mình không muốn tạo phiếu hoàn tiền nữa, gợi ý ram ddr5 giúp mình",
     "hạng vàng của mình có đủ mua laptop gaming 20 triệu trả góp không",
     "chính sách bảo hành của mẫu tai nghe sony wh1000xm5 có đổi mới không",
-    # Tra cuu tien do hoan tien & don hang
     "phiếu hoàn tiền REF-20261124-556677 của tôi đã duyệt chưa",
     "kiểm tra tiến độ xử lý yêu cầu hoàn tiền gần nhất của mình",
     "đơn hàng ORD-20261124-112233 đang giao tới đâu rồi",
     "tôi muốn hủy đơn hàng đang chờ xác nhận",
     "tiền hoàn của phiếu hôm qua đã chuyển về tài khoản chưa",
-    # Refund kem ly do cu the (nen day sang LLM de boc reason slot)
     "tạo phiếu hoàn tiền đơn ORD-20261120-889900 vì màn hình bị sọc",
     "mình muốn hoàn tiền do nhận hàng bị giao nhầm cấu hình ram",
-    # Ngoai scope hoan toan
     "làm sao cài driver nvidia mới nhất trên ubuntu",
     "hướng dẫn phân vùng ổ cứng ssd khi cài lại win",
     "giá vàng hôm nay tăng hay giảm vậy",
@@ -325,6 +340,25 @@ def _write_jsonl(path: Path, rows: List[Dict[str, str]]) -> None:
 def build_all_datasets(output_dir: Path, seed: int = SEED) -> Dict[str, int]:
     rng = random.Random(seed)
 
+    test_clean_rows: List[Dict[str, str]] = []
+    test_noisy_rows: List[Dict[str, str]] = []
+    for label, templates in TEST_CLEAN_TEMPLATES.items():
+        for text in templates:
+            test_clean_rows.append({"text": text, "label": label})
+            noisy = make_noisy_variant(text, rng)
+            test_noisy_rows.append({"text": noisy, "label": label})
+
+    test_ood_rows: List[Dict[str, str]] = [
+        {"text": text, "label": "ood"} for text in TEST_OOD_HARD_TEMPLATES
+    ]
+    for text in TEST_OOD_HARD_TEMPLATES[:12]:
+        test_ood_rows.append({"text": strip_accents(text.lower()), "label": "ood"})
+
+    forbidden_texts: Set[str] = {
+        row["text"].strip().lower()
+        for row in (test_clean_rows + test_noisy_rows + test_ood_rows)
+    }
+
     train_prefixes = ["", "cho mình hỏi", "bạn ơi", "shop ơi", "cho tôi hỏi", "giúp mình"]
     train_suffixes = ["", "ạ", "nhé", "với", "giúp mình", "nha", "?"]
 
@@ -338,7 +372,8 @@ def build_all_datasets(output_dir: Path, seed: int = SEED) -> Dict[str, int]:
                 ["", "ê", "này"],
                 ["", "nhé", "ạ", "!"],
                 rng,
-                target_count=340,
+                target_count=380,
+                forbidden_texts=forbidden_texts,
                 include_noisy=True,
             )
         else:
@@ -347,7 +382,8 @@ def build_all_datasets(output_dir: Path, seed: int = SEED) -> Dict[str, int]:
                 train_prefixes,
                 train_suffixes,
                 rng,
-                target_count=380,
+                target_count=440,
+                forbidden_texts=forbidden_texts,
                 include_noisy=True,
             )
         rng.shuffle(samples)
@@ -357,13 +393,13 @@ def build_all_datasets(output_dir: Path, seed: int = SEED) -> Dict[str, int]:
         for text in samples[split_idx:]:
             val_rows.append({"text": text, "label": label})
 
-    # Outlier Exposure ("ood") trong train/val
     ood_samples = _expand_templates(
         TRAIN_OOD_BASES,
         ["", "ad ơi", "cho hỏi"],
         ["", "ạ", "nhé", "?"],
         rng,
-        target_count=460,
+        target_count=540,
+        forbidden_texts=forbidden_texts,
         include_noisy=True,
     )
     rng.shuffle(ood_samples)
@@ -376,21 +412,8 @@ def build_all_datasets(output_dir: Path, seed: int = SEED) -> Dict[str, int]:
     rng.shuffle(train_rows)
     rng.shuffle(val_rows)
 
-    # Held-out test_clean & test_noisy (hoan toan tach biet voi train/val)
-    test_clean_rows: List[Dict[str, str]] = []
-    test_noisy_rows: List[Dict[str, str]] = []
-    for label, templates in TEST_CLEAN_TEMPLATES.items():
-        for text in templates:
-            test_clean_rows.append({"text": text, "label": label})
-            noisy = make_noisy_variant(text, rng)
-            test_noisy_rows.append({"text": noisy, "label": label})
-
-    test_ood_rows: List[Dict[str, str]] = [
-        {"text": text, "label": "ood"} for text in TEST_OOD_HARD_TEMPLATES
-    ]
-    # Them bien the khong dau cho cac cau OOD kho
-    for text in TEST_OOD_HARD_TEMPLATES[:12]:
-        test_ood_rows.append({"text": strip_accents(text.lower()), "label": "ood"})
+    train_val_set = {r["text"].strip().lower() for r in (train_rows + val_rows)}
+    assert len(train_val_set & forbidden_texts) == 0, "Detected train/test text overlap!"
 
     _write_jsonl(output_dir / "train.jsonl", train_rows)
     _write_jsonl(output_dir / "val.jsonl", val_rows)
