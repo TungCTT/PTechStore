@@ -30,6 +30,7 @@ public class ProductVariantService implements IProductVariantService {
     ProductRepository productRepository;
     VariantAttributeRepository attributeRepository;
     IPromotionService promotionService;
+    ProductSearchService productSearchService;
 
     @Override
     @Transactional
@@ -42,7 +43,9 @@ public class ProductVariantService implements IProductVariantService {
         ProductVariant variant = new ProductVariant();
         variant.setProduct(product);
         applyRequest(variant, request);
-        return toResponse(productVariantRepository.save(variant));
+        ProductVariant saved = productVariantRepository.saveAndFlush(variant);
+        productSearchService.indexProductQuietly(product);
+        return toResponse(saved);
     }
 
     @Override
@@ -68,7 +71,9 @@ public class ProductVariantService implements IProductVariantService {
             throw new AppException(ErrorCode.PRODUCT_VARIANT_EXISTED);
 
         applyRequest(variant, request);
-        return toResponse(productVariantRepository.save(variant));
+        ProductVariant saved = productVariantRepository.saveAndFlush(variant);
+        productSearchService.indexProductQuietly(saved.getProduct());
+        return toResponse(saved);
     }
 
     @Override
@@ -76,7 +81,10 @@ public class ProductVariantService implements IProductVariantService {
     @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
     public void delete(String id) {
         ProductVariant variant = findVariant(id);
+        Product product = variant.getProduct();
         productVariantRepository.delete(variant);
+        productVariantRepository.flush();
+        productSearchService.indexProductQuietly(product);
     }
 
     @Override
@@ -88,7 +96,9 @@ public class ProductVariantService implements IProductVariantService {
 
         ProductVariant variant = findVariant(id);
         variant.setStock(stock);
-        return toResponse(productVariantRepository.save(variant));
+        ProductVariant saved = productVariantRepository.saveAndFlush(variant);
+        productSearchService.indexProductQuietly(saved.getProduct());
+        return toResponse(saved);
     }
 
     private Product findProduct(String id) {

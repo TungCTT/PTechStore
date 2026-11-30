@@ -1,8 +1,138 @@
+/* ---------- 1. Promo Banner Slider (3 slides) ---------- */
+.pdp-banner-slider {
+  position: relative;
+  border-radius: 12px;
+  overflow: hidden;
+  margin-bottom: 14px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.1);
+}
+
+.pdp-banner-slide {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 82px;
+  padding: 14px 36px;
+  color: #ffffff;
+  transition: background 0.3s ease;
+}
+
+.pdp-banner-slide.is-red {
+  background: linear-gradient(95deg, #d70018 0%, #b91c1c 55%, #991b1b 100%);
+}
+
+.pdp-banner-slide.is-blue {
+  background: linear-gradient(95deg, #005baa 0%, #1d4ed8 60%, #0ea5e9 100%);
+}
+
+.pdp-banner-slide.is-dark {
+  background: linear-gradient(95deg, #0f172a 0%, #1e293b 60%, #7f1d1d 100%);
+}
+
+.pdp-banner-slide__left {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.pdp-banner-slide__title {
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  line-height: 1.2;
+}
+
+.pdp-banner-slide__sub {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.pdp-banner-slide__badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.pdp-banner-badge {
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.95);
+  color: #0f172a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+}
+
+.pdp-banner-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 26px;
+  height: 26px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+  color: #1e293b;
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+
+.pdp-banner-nav:hover {
+  background: #ffffff;
+  transform: translateY(-50%) scale(1.06);
+}
+
+.pdp-banner-nav--prev {
+  left: 6px;
+}
+
+.pdp-banner-nav--next {
+  right: 6px;
+}
+
+.pdp-banner-dots {
+  position: absolute;
+  bottom: 5px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 5px;
+}
+
+.pdp-banner-dot {
+  width: 14px;
+  height: 3px;
+  border: none;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.45);
+  padding: 0;
+  cursor: pointer;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.pdp-banner-dot.is-active {
+  width: 22px;
+  background: #ffffff;
+}
+
+/* ---------- 2. Khuyến mãi đang áp dụng ---------- */
 .pdp-promo-box {
   background: #f8fbff;
   border: 1px solid #bfdbfe;
   border-radius: 12px;
-  padding: 14px 16px;
+  padding: 13px 15px;
   margin-bottom: 14px;
 }
 
@@ -26,7 +156,7 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 
 .pdp-promo-list li {
@@ -34,7 +164,7 @@
   align-items: flex-start;
   gap: 9px;
   font-size: 13px;
-  line-height: 1.5;
+  line-height: 1.45;
   color: #334155;
 }
 
@@ -56,7 +186,7 @@
 .pdp-promo-content {
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   min-width: 0;
   flex: 1;
 }
@@ -92,100 +222,248 @@
   color: #64748b;
 }
 
-/* ---------- Mã giảm giá khả dụng ---------- */
-.pdp-voucher-box {
+/* ---------- 3. Horizontal Voucher Carousel ---------- */
+.pdp-voucher-carousel-box {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 14px 16px;
+  border-radius: 14px;
+  padding: 14px 14px 12px;
   margin-bottom: 14px;
 }
 
 .pdp-voucher-header {
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
-.pdp-voucher-list {
+.pdp-voucher-slider-wrap {
+  position: relative;
+}
+
+.pdp-voucher-track {
   display: flex;
-  flex-direction: column;
   gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  padding: 2px 2px 4px;
+  scrollbar-width: none;
 }
 
-.pdp-voucher-card {
+.pdp-voucher-track::-webkit-scrollbar {
+  display: none;
+}
+
+.pdp-voucher-ticket {
+  position: relative;
+  flex: 0 0 248px;
+  scroll-snap-align: start;
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 10px;
   padding: 10px 12px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.pdp-voucher-ticket::before,
+.pdp-voucher-ticket::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  transform: translateY(-50%);
+}
+
+.pdp-voucher-ticket::before {
+  left: -6px;
+}
+
+.pdp-voucher-ticket::after {
+  right: -6px;
+}
+
+.pdp-voucher-ticket:hover {
+  border-color: #fca5a5;
+  box-shadow: 0 4px 12px rgba(215, 0, 24, 0.08);
+}
+
+.pdp-voucher-ticket__badge {
+  width: 46px;
+  border-radius: 8px;
+  background: linear-gradient(180deg, #ef4444 0%, #d70018 100%);
+  color: #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px 2px;
+  flex-shrink: 0;
+  text-align: center;
+}
+
+.pdp-voucher-ticket__badge span {
+  font-size: 9.5px;
+  opacity: 0.9;
+}
+
+.pdp-voucher-ticket__badge strong {
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+.pdp-voucher-ticket__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.pdp-voucher-ticket__title {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #0f172a;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.pdp-voucher-ticket__code {
+  font-weight: 800;
+  color: #d70018;
+}
+
+.pdp-voucher-ticket__cond {
+  font-size: 11px;
+  color: #64748b;
+}
+
+.pdp-voucher-ticket__foot {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 6px;
+  margin-top: 2px;
 }
 
-.pdp-voucher-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  flex: 1;
+.pdp-voucher-pill {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 5px;
+  white-space: nowrap;
 }
 
-.pdp-voucher-code-row {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
+.pdp-voucher-pill--green {
+  background: #dcfce7;
+  color: #15803d;
 }
 
-.pdp-voucher-code {
-  background: #fff1f2;
-  color: #d70018;
-  border: 1px dashed #fda4af;
-  font-size: 12px;
-  font-weight: 800;
-  padding: 2px 8px;
-  border-radius: 6px;
-  letter-spacing: 0.02em;
+.pdp-voucher-pill--blue {
+  background: #dbeafe;
+  color: #1d4ed8;
 }
 
-.pdp-voucher-discount {
-  font-size: 13px;
-  font-weight: 700;
-  color: #1e293b;
-}
-
-.pdp-voucher-meta {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
+.pdp-voucher-save-link {
+  border: none;
+  background: transparent;
+  padding: 0;
+  color: #2563eb;
   font-size: 11.5px;
-  color: #64748b;
-}
-
-.pdp-voucher-btn {
-  flex-shrink: 0;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 8px;
-  border: 1px solid #d70018;
-  background: #ffffff;
-  color: #d70018;
-  font-size: 12.5px;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: color 0.15s ease;
 }
 
-.pdp-voucher-btn:hover:not(:disabled) {
-  background: #d70018;
-  color: #ffffff;
+.pdp-voucher-save-link:hover:not(:disabled) {
+  color: #d70018;
+  text-decoration: underline;
 }
 
-.pdp-voucher-btn.is-collected,
-.pdp-voucher-btn:disabled {
-  border-color: #cbd5e1;
-  background: #f1f5f9;
-  color: #64748b;
+.pdp-voucher-save-link.is-collected,
+.pdp-voucher-save-link:disabled {
+  color: #059669;
   cursor: default;
+}
+
+.pdp-voucher-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 4;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #334155;
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.14);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.pdp-voucher-arrow:hover {
+  border-color: #d70018;
+  color: #d70018;
+}
+
+.pdp-voucher-arrow--prev {
+  left: -8px;
+}
+
+.pdp-voucher-arrow--next {
+  right: -8px;
+}
+
+.pdp-voucher-indicators {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.pdp-voucher-dash {
+  width: 14px;
+  height: 3px;
+  border: none;
+  border-radius: 999px;
+  background: #cbd5e1;
+  padding: 0;
+  cursor: pointer;
+  transition: width 0.2s ease, background-color 0.2s ease;
+}
+
+.pdp-voucher-dash.is-active {
+  width: 22px;
+  background: #d70018;
+}
+
+@media (max-width: 600px) {
+  .pdp-banner-slide {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 12px 32px;
+  }
+
+  .pdp-voucher-ticket {
+    flex-basis: 230px;
+  }
 }

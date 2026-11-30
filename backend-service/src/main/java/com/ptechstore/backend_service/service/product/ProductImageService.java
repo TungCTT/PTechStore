@@ -23,6 +23,7 @@ import java.util.List;
 public class ProductImageService implements IProductImageService {
     ProductImageRepository productImageRepository;
     ProductRepository productRepository;
+    ProductSearchService productSearchService;
 
     @Override
     @Transactional
@@ -34,7 +35,9 @@ public class ProductImageService implements IProductImageService {
         ProductImage image = new ProductImage();
         image.setProduct(product);
         image.setUrl(request.getUrl());
-        return toResponse(productImageRepository.save(image));
+        ProductImage saved = productImageRepository.saveAndFlush(image);
+        productSearchService.indexProductQuietly(product);
+        return toResponse(saved);
     }
 
     @Override
@@ -50,9 +53,12 @@ public class ProductImageService implements IProductImageService {
     @Transactional
     @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
     public void delete(String imageId) {
-        if (!productImageRepository.existsById(imageId))
-            throw new AppException(ErrorCode.PRODUCT_IMAGE_NOT_EXISTED);
-        productImageRepository.deleteById(imageId);
+        ProductImage image = productImageRepository.findById(imageId)
+                .orElseThrow(() -> new AppException(ErrorCode.PRODUCT_IMAGE_NOT_EXISTED));
+        var product = image.getProduct();
+        productImageRepository.delete(image);
+        productImageRepository.flush();
+        productSearchService.indexProductQuietly(product);
     }
 
     private ProductImageResponse toResponse(ProductImage image) {
