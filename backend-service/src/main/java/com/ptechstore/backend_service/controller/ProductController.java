@@ -8,6 +8,7 @@ import com.ptechstore.backend_service.dto.request.ProductCreationRequest;
 import com.ptechstore.backend_service.dto.request.ProductUpdateRequest;
 import com.ptechstore.backend_service.dto.response.ProductResponse;
 import com.ptechstore.backend_service.service.product.IProductService;
+import com.ptechstore.backend_service.service.product.ProductRecommendationService;
 import com.ptechstore.backend_service.service.product.ProductSearchService;
 import jakarta.validation.Valid;
 import lombok.AccessLevel;
@@ -29,6 +30,7 @@ import java.util.List;
 public class ProductController {
     IProductService productService;
     ProductSearchService productSearchService;
+    ProductRecommendationService productRecommendationService;
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
@@ -42,6 +44,33 @@ public class ProductController {
     ApiResponse<List<ProductResponse>> getAll() {
         return ApiResponse.<List<ProductResponse>>builder()
                 .result(productService.getAll())
+                .build();
+    }
+
+    @GetMapping("/recommended")
+    ApiResponse<List<ProductResponse>> getRecommended(
+            @RequestParam(required = false) List<String> recentIds,
+            @RequestParam(defaultValue = "5") int limit) {
+        return ApiResponse.<List<ProductResponse>>builder()
+                .result(productRecommendationService.getRecommended(recentIds, limit))
+                .build();
+    }
+
+    @GetMapping("/featured")
+    ApiResponse<List<ProductResponse>> getFeatured(
+            @RequestParam(required = false) String categoryId,
+            @RequestParam(defaultValue = "8") int limit) {
+        return ApiResponse.<List<ProductResponse>>builder()
+                .result(productRecommendationService.getFeatured(categoryId, limit))
+                .build();
+    }
+
+    @GetMapping("/{productId}/related")
+    ApiResponse<List<ProductResponse>> getRelated(
+            @PathVariable String productId,
+            @RequestParam(defaultValue = "4") int limit) {
+        return ApiResponse.<List<ProductResponse>>builder()
+                .result(productRecommendationService.getRelated(productId, limit))
                 .build();
     }
 

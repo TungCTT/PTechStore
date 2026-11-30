@@ -1,4 +1,5 @@
 import HeroSection from "../../components/home/HeroSection/HeroSection";
+import HomeBottomBanner from "../../components/home/HomeBottomBanner/HomeBottomBanner";
 import HomeCategoryShowcases from "../../components/home/HomeCategoryShowcases/HomeCategoryShowcases";
 import HomeSuggestedSection from "../../components/home/HomeSuggestedSection/HomeSuggestedSection";
 import "./Home.css";
@@ -9,6 +10,7 @@ export default function Home() {
       <HeroSection />
       <HomeSuggestedSection />
       <HomeCategoryShowcases />
+      <HomeBottomBanner />
     </div>
   );
 }

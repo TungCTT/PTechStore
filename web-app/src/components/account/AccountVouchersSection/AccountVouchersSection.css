@@ -1,0 +1,81 @@
+.acc-voucher-head-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.acc-voucher-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.acc-voucher-nav-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #334155;
+  font-size: 16px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.acc-voucher-nav-btn:hover:not(:disabled) {
+  border-color: #d70018;
+  color: #d70018;
+  background: #fff1f2;
+}
+
+.acc-voucher-nav-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.acc-vouchers-carousel {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-behavior: smooth;
+  padding-bottom: 10px;
+  scrollbar-width: thin;
+  scrollbar-color: #cbd5e1 #f1f5f9;
+}
+
+.acc-vouchers-carousel::-webkit-scrollbar {
+  height: 6px;
+}
+
+.acc-vouchers-carousel::-webkit-scrollbar-track {
+  background: #f1f5f9;
+  border-radius: 999px;
+}
+
+.acc-vouchers-carousel::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 999px;
+}
+
+.acc-vouchers-carousel::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+.acc-vouchers-carousel .acc-voucher-card {
+  flex: 0 0 calc((100% - 12px) / 2);
+  min-width: calc((100% - 12px) / 2);
+  scroll-snap-align: start;
+  box-sizing: border-box;
+}
+
+@media (max-width: 768px) {
+  .acc-vouchers-carousel .acc-voucher-card {
+    flex: 0 0 88%;
+    min-width: 88%;
+  }
+}
