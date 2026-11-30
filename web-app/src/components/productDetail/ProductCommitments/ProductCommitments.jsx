@@ -48,7 +48,7 @@ export default function ProductCommitments({ brandName = "Chính hãng" }) {
   ];
 
   return (
-    <div className="pdp-section-block">
+    <div className="pdp-section-block" id="pdp-warranty">
       <h2 className="pdp-section-heading">Chính sách &amp; Cam kết PTechStore</h2>
       <div className="pdp-commitments-grid">
         {policies.map((item) => (

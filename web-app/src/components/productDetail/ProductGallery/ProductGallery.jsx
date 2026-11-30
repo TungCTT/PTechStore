@@ -29,7 +29,17 @@ export default function ProductGallery({
           <span>Yêu thích</span>
         </button>
         <span className="pdp-quick-sep">|</span>
-        <a href="#pdp-qa" className="pdp-quick-link">
+        <a
+          href="#pdp-qa"
+          className="pdp-quick-link"
+          onClick={(e) => {
+            const el = document.getElementById("pdp-qa");
+            if (el) {
+              e.preventDefault();
+              el.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          }}
+        >
           <svg
             width="17"
             height="17"
@@ -43,7 +53,17 @@ export default function ProductGallery({
           <span>Hỏi đáp</span>
         </a>
         <span className="pdp-quick-sep">|</span>
-        <a href="#pdp-specs" className="pdp-quick-link">
+        <a
+          href="#pdp-specs"
+          className="pdp-quick-link"
+          onClick={(e) => {
+            const el = document.getElementById("pdp-specs");
+            if (el) {
+              e.preventDefault();
+              el.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          }}
+        >
           <svg
             width="17"
             height="17"
@@ -59,7 +79,17 @@ export default function ProductGallery({
           <span>Thông số</span>
         </a>
         <span className="pdp-quick-sep">|</span>
-        <button type="button" className="pdp-quick-link">
+        <a
+          href="#pdp-warranty"
+          className="pdp-quick-link"
+          onClick={(e) => {
+            const el = document.getElementById("pdp-warranty");
+            if (el) {
+              e.preventDefault();
+              el.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          }}
+        >
           <svg
             width="17"
             height="17"
@@ -67,12 +97,14 @@ export default function ProductGallery({
             fill="none"
             stroke="#2563eb"
             strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           >
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 8v8M8 12h8" />
+            <path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5z" />
+            <path d="M9 12l2 2 4-4" />
           </svg>
-          <span>So sánh</span>
-        </button>
+          <span>Bảo hành</span>
+        </a>
       </div>
 
       <div className="pdp-gallery-stage">
