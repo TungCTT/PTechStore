@@ -186,6 +186,19 @@
   color: #334155;
 }
 
+.pdp-qa-empty-text {
+  margin: 0;
+  padding: 12px 4px;
+  text-align: center;
+  font-size: 13.5px;
+  color: #64748b;
+}
+
+.pdp-qa-reply-form {
+  margin-top: 10px;
+  margin-left: 36px;
+}
+
 @media (max-width: 640px) {
   .pdp-qa-ask-box {
     flex-direction: column;

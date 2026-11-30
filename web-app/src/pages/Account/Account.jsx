@@ -4,6 +4,7 @@ import AccountAddressesSection from "../../components/account/AccountAddressesSe
 import AccountOrdersSection from "../../components/account/AccountOrdersSection/AccountOrdersSection";
 import AccountPoliciesSection from "../../components/account/AccountPoliciesSection/AccountPoliciesSection";
 import AccountProfileSection from "../../components/account/AccountProfileSection/AccountProfileSection";
+import AccountReviewsCommentsSection from "../../components/account/AccountReviewsCommentsSection/AccountReviewsCommentsSection";
 import AccountTiersSection from "../../components/account/AccountTiersSection/AccountTiersSection";
 import AccountVouchersSection from "../../components/account/AccountVouchersSection/AccountVouchersSection";
 import {
@@ -44,6 +45,12 @@ import {
 import { uploadSingleFile } from "../../services/fileService";
 import { cancelMyOrder, getMyOrders } from "../../services/orderService";
 import { createVnpayPayment } from "../../services/paymentService";
+import {
+  deleteMyComment,
+  deleteMyReview,
+  getMyComments,
+  getMyReviews,
+} from "../../services/reviewCommentService";
 import { getAllTiers, getMyPointHistory } from "../../services/tierService";
 import {
   collectVoucher,
@@ -58,6 +65,7 @@ const SIDEBAR_ITEMS = [
   { key: "addresses", label: "Sổ địa chỉ", icon: MapPinIcon },
   { key: "tiers", label: "Hạng thành viên & Ưu đãi", icon: StarIcon },
   { key: "vouchers", label: "Mã giảm giá", icon: TagIcon },
+  { key: "reviews", label: "Đánh giá & Bình luận", icon: StarIcon },
   { key: "profile", label: "Thông tin tài khoản", icon: UserIcon },
   { key: "policies", label: "Chính sách & Cửa hàng", icon: ShieldCheckIcon },
 ];
@@ -65,6 +73,7 @@ const SIDEBAR_ITEMS = [
 const QUICK_SHORTCUTS = [
   { key: "tiers", label: "Hạng thành viên", icon: StarIcon },
   { key: "vouchers", label: "Mã giảm giá", icon: TagIcon },
+  { key: "reviews", label: "Đánh giá & Bình luận", icon: StarIcon },
   { key: "orders", label: "Lịch sử mua hàng", icon: PackageIcon },
   { key: "addresses", label: "Sổ địa chỉ", icon: MapPinIcon },
   { key: "profile", label: "Thông tin tài khoản", icon: UserIcon },
@@ -90,6 +99,8 @@ export default function Account() {
   const [pointHistory, setPointHistory] = useState([]);
   const [vouchers, setVouchers] = useState([]);
   const [collectedVoucherCodes, setCollectedVoucherCodes] = useState([]);
+  const [myReviews, setMyReviews] = useState([]);
+  const [myComments, setMyComments] = useState([]);
 
   const handleCollectVoucher = async (code) => {
     if (!user?.id) return;
@@ -117,16 +128,26 @@ export default function Account() {
   const loadAccountData = useCallback(async () => {
     if (!user?.id) return;
     setLoadingOrders(true);
-    const [ordersRes, addrRes, tiersRes, pointHistoryRes, vouchersRes, myVouchersRes] =
-      await Promise.allSettled([
-        getMyOrders(),
-        getAddressesByUser(user.id),
-        getAllTiers(),
-        getMyPointHistory(),
-        getAvailableVouchers(),
-        getMyVouchers(),
-        dispatch(fetchCurrentUser()),
-      ]);
+    const [
+      ordersRes,
+      addrRes,
+      tiersRes,
+      pointHistoryRes,
+      vouchersRes,
+      myVouchersRes,
+      myReviewsRes,
+      myCommentsRes,
+    ] = await Promise.allSettled([
+      getMyOrders(),
+      getAddressesByUser(user.id),
+      getAllTiers(),
+      getMyPointHistory(),
+      getAvailableVouchers(),
+      getMyVouchers(),
+      getMyReviews(),
+      getMyComments(),
+      dispatch(fetchCurrentUser()),
+    ]);
 
     if (ordersRes.status === "fulfilled") {
       setOrders(Array.isArray(ordersRes.value) ? ordersRes.value : []);
@@ -148,6 +169,12 @@ export default function Account() {
         Array.isArray(myVouchersRes.value) ? myVouchersRes.value : []
       ).map((v) => String(v.code || "").trim().toUpperCase());
       setCollectedVoucherCodes(myCodes);
+    }
+    if (myReviewsRes.status === "fulfilled") {
+      setMyReviews(Array.isArray(myReviewsRes.value) ? myReviewsRes.value : []);
+    }
+    if (myCommentsRes.status === "fulfilled") {
+      setMyComments(Array.isArray(myCommentsRes.value) ? myCommentsRes.value : []);
     }
     setLoadingOrders(false);
   }, [dispatch, user?.id]);
@@ -271,6 +298,26 @@ export default function Account() {
       showSuccess(`Đã sao chép mã ${code}!`);
     } catch {
       showSuccess(`Mã khuyến mãi của bạn: ${code}`);
+    }
+  };
+
+  const handleDeleteMyReview = async (id) => {
+    try {
+      await deleteMyReview(id);
+      setMyReviews((prev) => prev.filter((r) => r.id !== id));
+      showSuccess("Đã xóa đánh giá của bạn!");
+    } catch (err) {
+      showError(err?.message || "Không thể xóa đánh giá.");
+    }
+  };
+
+  const handleDeleteMyComment = async (id) => {
+    try {
+      await deleteMyComment(id);
+      setMyComments((prev) => prev.filter((c) => c.id !== id));
+      showSuccess("Đã xóa bình luận của bạn!");
+    } catch (err) {
+      showError(err?.message || "Không thể xóa bình luận.");
     }
   };
 
@@ -588,6 +635,16 @@ export default function Account() {
                 collectedCodes={collectedVoucherCodes}
                 onCollectCode={handleCollectVoucher}
                 onCopyCode={handleCopyVoucher}
+              />
+            )}
+
+            {activeTab === "reviews" && (
+              <AccountReviewsCommentsSection
+                reviews={myReviews}
+                comments={myComments}
+                loading={loadingOrders}
+                onDeleteReview={handleDeleteMyReview}
+                onDeleteComment={handleDeleteMyComment}
               />
             )}
 

@@ -86,6 +86,11 @@ public enum ErrorCode {
     REFUND_DELIVERY_DATE_MISSING(1077, "Delivery date is not recorded for this order", HttpStatus.BAD_REQUEST),
     INVALID_REFUND_STATUS_TRANSITION(1078, "Invalid refund status transition", HttpStatus.BAD_REQUEST),
     REFUND_ORDER_ALREADY_REFUNDED(1079, "Order has already been refunded", HttpStatus.BAD_REQUEST),
+    REVIEW_NOT_EXISTED(1080, "Product review not existed", HttpStatus.NOT_FOUND),
+    COMMENT_NOT_EXISTED(1081, "Product comment not existed", HttpStatus.NOT_FOUND),
+    INVALID_RATING(1082, "Rating must be between 1 and 5", HttpStatus.BAD_REQUEST),
+    CONTENT_REQUIRED(1083, "Content must not be blank", HttpStatus.BAD_REQUEST),
+    REVIEW_PURCHASE_REQUIRED(1084, "Bạn cần mua và nhận hàng thành công sản phẩm này trước khi đánh giá", HttpStatus.BAD_REQUEST),
     TOO_MANY_REQUESTS(1071, "Too many requests, please try again later", HttpStatus.TOO_MANY_REQUESTS),
     ;
 
