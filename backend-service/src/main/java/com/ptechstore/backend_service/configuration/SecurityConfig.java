@@ -41,6 +41,8 @@ public class SecurityConfig {
             "/promotions/active",
             "/vouchers/available",
             "/tiers",
+            "/reviews/product/**",
+            "/comments/product/**",
             "/swagger-ui.html",
             "/swagger-ui/**",
             "/v3/api-docs/**",

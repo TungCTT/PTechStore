@@ -9,6 +9,7 @@ import ProductPreOrderForm, {
 import ProductPromotions from "../../components/productDetail/ProductPromotions/ProductPromotions";
 import ProductPurchasePanel from "../../components/productDetail/ProductPurchasePanel/ProductPurchasePanel";
 import ProductQaSection from "../../components/productDetail/ProductQaSection/ProductQaSection";
+import ProductReviewsSection from "../../components/productDetail/ProductReviewsSection/ProductReviewsSection";
 import ProductSpecifications from "../../components/productDetail/ProductSpecifications/ProductSpecifications";
 import ProductStickyBar from "../../components/productDetail/ProductStickyBar/ProductStickyBar";
 import ProductStoreAndPaymentInfo from "../../components/productDetail/ProductStoreAndPaymentInfo/ProductStoreAndPaymentInfo";
@@ -650,7 +651,21 @@ export default function ProductDetail() {
           likedIds={likedIds}
           onToggleLike={toggleLike}
         />
-        <ProductQaSection onNotify={showSuccess} />
+        <ProductReviewsSection
+          productId={productView.id}
+          productName={productView.name}
+          isAuthenticated={isAuthenticated}
+          onRequireAuth={() => setShowAuthModal(true)}
+          onNotifySuccess={showSuccess}
+          onNotifyError={showError}
+        />
+        <ProductQaSection
+          productId={productView.id}
+          isAuthenticated={isAuthenticated}
+          onRequireAuth={() => setShowAuthModal(true)}
+          onNotifySuccess={showSuccess}
+          onNotifyError={showError}
+        />
       </div>
 
       <ProductStickyBar

@@ -95,6 +95,24 @@ const SIDEBAR_GROUPS = [
       },
     ],
   },
+  {
+    id: "engagement",
+    title: "Engagement",
+    items: [
+      {
+        label: "Đánh giá sản phẩm",
+        to: "/reviews-comments?section=reviews",
+        matchPath: "/reviews-comments",
+        section: "reviews",
+      },
+      {
+        label: "Bình luận & Hỏi đáp",
+        to: "/reviews-comments?section=comments",
+        matchPath: "/reviews-comments",
+        section: "comments",
+      },
+    ],
+  },
 ];
 
 function AdminLayout() {
@@ -116,6 +134,7 @@ function AdminLayout() {
     catalog: true,
     inventory: true,
     sales: true,
+    engagement: true,
   });
   const [gearOpen, setGearOpen] = useState(false);
   const gearRef = useRef(null);
@@ -205,6 +224,14 @@ function AdminLayout() {
         mainTabLabel: "#Hoàn tiền(Main)",
       };
     }
+    if (path.startsWith("/reviews-comments")) {
+      const label = sec === "comments" ? "Bình luận & Hỏi đáp" : "Đánh giá sản phẩm";
+      return {
+        groupId: "engagement",
+        breadcrumb: `Engagement: ${label}`,
+        mainTabLabel: `#${label}(Main)`,
+      };
+    }
     if (path.startsWith("/orders")) {
       const label =
         sec === "vouchers"
@@ -271,7 +298,11 @@ function AdminLayout() {
     if (item.section) {
       const currentSec =
         searchParams.get("section") ||
-        (item.matchPath === "/categories-brands" ? "categories" : "orders");
+        (item.matchPath === "/categories-brands"
+          ? "categories"
+          : item.matchPath === "/reviews-comments"
+          ? "reviews"
+          : "orders");
       return currentSec === item.section;
     }
     return true;
