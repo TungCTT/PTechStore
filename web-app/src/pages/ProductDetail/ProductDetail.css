@@ -17,9 +17,16 @@
   position: relative;
 }
 
+.pdp-col-left,
+.pdp-col-right {
+  position: sticky;
+  top: 76px;
+}
+
 /* Shared section heading & utilities used across ProductDetail subcomponents */
 .pdp-section-block {
   margin-top: 26px;
+  scroll-margin-top: 84px;
 }
 
 .pdp-section-head-row {
@@ -161,5 +168,11 @@
 @media (max-width: 960px) {
   .pdp-two-col {
     grid-template-columns: 1fr;
+  }
+
+  .pdp-col-left,
+  .pdp-col-right {
+    position: static;
+    top: auto;
   }
 }

@@ -15,7 +15,9 @@ import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -37,7 +39,9 @@ public class BrandService implements IBrandService {
     @Override
     @Cacheable(cacheNames = CacheConfig.BRANDS, key = "'all'")
     public List<BrandResponse> getAll() {
-        return brandRepository.findAll().stream().map(this::toResponse).toList();
+        return brandRepository.findAll().stream()
+                .map(this::toResponse)
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     @Override
