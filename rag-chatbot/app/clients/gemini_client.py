@@ -42,12 +42,15 @@ class GeminiClient:
         if not self.is_configured:
             return None
         if self._client is None:
-            self._client = genai.Client(api_key=self.settings.GEMINI_API_KEY.strip())
+            self._client = genai.Client(
+                api_key=self.settings.GEMINI_API_KEY.strip(),
+                http_options=types.HttpOptions(api_version="v1beta"),
+            )
         return self._client
 
     def _thinking_config(self) -> Optional[types.ThinkingConfig]:
-        budget = getattr(self.settings, "GEMINI_THINKING_BUDGET", 0)
-        if budget is not None and budget >= 0:
+        budget = getattr(self.settings, "GEMINI_THINKING_BUDGET", None)
+        if budget is not None and int(budget) > 0:
             return types.ThinkingConfig(thinking_budget=int(budget))
         return None
 

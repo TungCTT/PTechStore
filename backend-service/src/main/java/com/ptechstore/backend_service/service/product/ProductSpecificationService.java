@@ -24,6 +24,7 @@ import java.util.List;
 public class ProductSpecificationService implements IProductSpecificationService {
     ProductSpecificationRepository specificationRepository;
     ProductRepository productRepository;
+    ProductSearchService productSearchService;
 
     @Override
     @Transactional
@@ -38,8 +39,9 @@ public class ProductSpecificationService implements IProductSpecificationService
                 .map(item -> toEntity(product, item))
                 .toList();
 
-        return specificationRepository.saveAll(specifications)
-                .stream().map(this::toResponse).toList();
+        List<ProductSpecification> saved = specificationRepository.saveAllAndFlush(specifications);
+        productSearchService.indexProductQuietly(product);
+        return saved.stream().map(this::toResponse).toList();
     }
 
     @Override
@@ -66,15 +68,20 @@ public class ProductSpecificationService implements IProductSpecificationService
                 .map(item -> toEntity(product, item))
                 .toList();
 
-        return specificationRepository.saveAll(specifications)
-                .stream().map(this::toResponse).toList();
+        List<ProductSpecification> saved = specificationRepository.saveAllAndFlush(specifications);
+        productSearchService.indexProductQuietly(product);
+        return saved.stream().map(this::toResponse).toList();
     }
 
     @Override
     @Transactional
     @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
     public void delete(String id) {
-        specificationRepository.delete(findSpecification(id));
+        ProductSpecification spec = findSpecification(id);
+        var product = spec.getProduct();
+        specificationRepository.delete(spec);
+        specificationRepository.flush();
+        productSearchService.indexProductQuietly(product);
     }
 
     private ProductSpecification findSpecification(String id) {
