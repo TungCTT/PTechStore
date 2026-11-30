@@ -6,8 +6,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     # Gemini LLM & Embedding settings
     GEMINI_API_KEY: str = ""
-    GEMINI_ROUTER_MODEL: str = "gemini-2.5-flash"
-    GEMINI_GENERATOR_MODEL: str = "gemini-2.5-flash"
+    GEMINI_ROUTER_MODEL: str = "gemini-3.5-flash-lite"
+    GEMINI_GENERATOR_MODEL: str = "gemini-3.5-flash-lite"
     GEMINI_EMBEDDING_MODEL: str = "gemini-embedding-001"
     EMBEDDING_DIMENSION: int = 768
 
