@@ -4,6 +4,7 @@ import com.ptechstore.backend_service.model.Product;
 import com.ptechstore.backend_service.common.type.ProductStatus;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -21,10 +22,17 @@ public interface ProductRepository extends JpaRepository<Product, String> {
     boolean existsByBrand_Id(String brandId);
     boolean existsByCategory_Id(String categoryId);
 
+    @Override
+    @EntityGraph(attributePaths = {"brand", "category"})
+    List<Product> findAll();
+
+    @EntityGraph(attributePaths = {"brand", "category"})
     Optional<Product> findByIdAndStatus(String id, ProductStatus status);
 
+    @EntityGraph(attributePaths = {"brand", "category"})
     List<Product> findAllByStatus(ProductStatus status);
 
+    @EntityGraph(attributePaths = {"brand", "category"})
     @Query("""
             select p from Product p
             where p.status = :status
@@ -38,6 +46,7 @@ public interface ProductRepository extends JpaRepository<Product, String> {
                          @Param("brandId") String brandId,
                          Pageable pageable);
 
+    @EntityGraph(attributePaths = {"brand", "category"})
     @Query("""
             select p from Product p
             where p.status = :status
@@ -62,6 +71,7 @@ public interface ProductRepository extends JpaRepository<Product, String> {
                                    @Param("maxPrice") BigDecimal maxPrice,
                                    Pageable pageable);
 
+    @EntityGraph(attributePaths = {"brand", "category"})
     @Query("""
             select p from Product p
             where p.status = :status

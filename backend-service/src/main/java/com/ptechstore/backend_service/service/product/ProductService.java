@@ -14,7 +14,10 @@ import com.ptechstore.backend_service.dto.response.VariantAttributeResponse;
 import com.ptechstore.backend_service.exception.AppException;
 import com.ptechstore.backend_service.exception.ErrorCode;
 import com.ptechstore.backend_service.model.Product;
+import com.ptechstore.backend_service.model.ProductImage;
+import com.ptechstore.backend_service.model.ProductSpecification;
 import com.ptechstore.backend_service.model.ProductVariant;
+import com.ptechstore.backend_service.model.VariantAttribute;
 import com.ptechstore.backend_service.repository.BrandRepository;
 import com.ptechstore.backend_service.repository.CategoryRepository;
 import com.ptechstore.backend_service.repository.ProductImageRepository;
@@ -30,6 +33,7 @@ import lombok.experimental.FieldDefaults;
 import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -37,9 +41,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -90,21 +97,13 @@ public class ProductService implements IProductService {
     @Override
     @Cacheable(cacheNames = CacheConfig.PRODUCTS, key = "'all'")
     public List<ProductResponse> getAll() {
-        Map<String, RatingStat> ratingMap = loadRatingStatsMap();
-        return productRepository.findAllByStatus(ProductStatus.ACTIVE)
-                .stream()
-                .map(p -> toResponse(p, ratingMap.get(p.getId())))
-                .collect(Collectors.toCollection(ArrayList::new));
+        return toResponses(productRepository.findAllByStatus(ProductStatus.ACTIVE));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ProductResponse> getAllForAdmin() {
-        Map<String, RatingStat> ratingMap = loadRatingStatsMap();
-        return productRepository.findAll()
-                .stream()
-                .map(p -> toResponse(p, ratingMap.get(p.getId())))
-                .collect(Collectors.toCollection(ArrayList::new));
+        return toResponses(productRepository.findAll());
     }
 
     @Override
@@ -114,10 +113,10 @@ public class ProductService implements IProductService {
         String keywordPattern = toKeywordPattern(keyword);
         String normalizedCategory = normalizeParam(categoryId);
         String normalizedBrand = normalizeParam(brandId);
-        Map<String, RatingStat> ratingMap = loadRatingStatsMap();
-        return productRepository.search(ProductStatus.ACTIVE, keywordPattern,
-                        normalizedCategory, normalizedBrand, pageable)
-                .map(p -> toResponse(p, ratingMap.get(p.getId())));
+        Page<Product> productPage = productRepository.search(ProductStatus.ACTIVE, keywordPattern,
+                normalizedCategory, normalizedBrand, pageable);
+        List<ProductResponse> content = toResponses(productPage.getContent());
+        return new PageImpl<>(content, pageable, productPage.getTotalElements());
     }
 
     @Override
@@ -139,8 +138,8 @@ public class ProductService implements IProductService {
                         ProductStatus.ACTIVE, keywordPattern, normalizedCategory,
                         normalizedBrand, minPrice, maxPrice, pageable);
 
-        Map<String, RatingStat> ratingMap = loadRatingStatsMap();
-        return productPage.map(p -> toResponse(p, ratingMap.get(p.getId())));
+        List<ProductResponse> content = toResponses(productPage.getContent());
+        return new PageImpl<>(content, pageable, productPage.getTotalElements());
     }
 
     private String normalizeParam(String value) {
@@ -210,12 +209,82 @@ public class ProductService implements IProductService {
         return map;
     }
 
-    private ProductResponse toResponse(Product product) {
-        RatingStat stat = loadRatingStatsMap().get(product.getId());
-        return toResponse(product, stat);
+    private ArrayList<ProductResponse> toResponses(List<Product> products) {
+        if (products == null || products.isEmpty()) {
+            return new ArrayList<>();
+        }
+
+        Set<String> productIds = products.stream()
+                .map(Product::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        // Batch 1: Variants for all products
+        List<ProductVariant> allVariants = productVariantRepository.findAllByProduct_IdIn(productIds);
+        Map<String, List<ProductVariant>> variantsByProduct = new HashMap<>();
+        Set<String> variantIds = allVariants.stream()
+                .map(ProductVariant::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+        for (ProductVariant v : allVariants) {
+            if (v.getProduct() != null && v.getProduct().getId() != null) {
+                variantsByProduct.computeIfAbsent(v.getProduct().getId(), k -> new ArrayList<>()).add(v);
+            }
+        }
+
+        // Batch 2: Variant attributes for all variants
+        Map<String, List<VariantAttribute>> attrsByVariant = new HashMap<>();
+        if (!variantIds.isEmpty()) {
+            for (VariantAttribute attr : attributeRepository.findAllByProductVariant_IdIn(variantIds)) {
+                if (attr.getProductVariant() != null && attr.getProductVariant().getId() != null) {
+                    attrsByVariant.computeIfAbsent(attr.getProductVariant().getId(), k -> new ArrayList<>()).add(attr);
+                }
+            }
+        }
+
+        // Batch 3: Images for all products
+        Map<String, List<ProductImage>> imagesByProduct = new HashMap<>();
+        for (ProductImage img : productImageRepository.findAllByProduct_IdIn(productIds)) {
+            if (img.getProduct() != null && img.getProduct().getId() != null) {
+                imagesByProduct.computeIfAbsent(img.getProduct().getId(), k -> new ArrayList<>()).add(img);
+            }
+        }
+
+        // Batch 4: Specifications for all products
+        Map<String, List<ProductSpecification>> specsByProduct = new HashMap<>();
+        for (ProductSpecification spec : specificationRepository.findAllByProduct_IdIn(productIds)) {
+            if (spec.getProduct() != null && spec.getProduct().getId() != null) {
+                specsByProduct.computeIfAbsent(spec.getProduct().getId(), k -> new ArrayList<>()).add(spec);
+            }
+        }
+
+        // Batch 5: Approved review ratings for all products
+        Map<String, RatingStat> ratingMap = loadRatingStatsMap();
+
+        return products.stream()
+                .map(product -> buildProductResponse(
+                        product,
+                        variantsByProduct.getOrDefault(product.getId(), Collections.emptyList()),
+                        attrsByVariant,
+                        imagesByProduct.getOrDefault(product.getId(), Collections.emptyList()),
+                        specsByProduct.getOrDefault(product.getId(), Collections.emptyList()),
+                        ratingMap.get(product.getId())
+                ))
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
-    private ProductResponse toResponse(Product product, RatingStat ratingStat) {
+    private ProductResponse toResponse(Product product) {
+        List<ProductResponse> list = toResponses(List.of(product));
+        return list.isEmpty() ? null : list.get(0);
+    }
+
+    private ProductResponse buildProductResponse(
+            Product product,
+            List<ProductVariant> variants,
+            Map<String, List<VariantAttribute>> attrsByVariant,
+            List<ProductImage> images,
+            List<ProductSpecification> specs,
+            RatingStat ratingStat) {
         return ProductResponse.builder()
                 .id(product.getId())
                 .name(product.getName())
@@ -223,22 +292,25 @@ public class ProductService implements IProductService {
                 .status(product.getStatus())
                 .brand(toBrandResponse(product))
                 .category(toCategoryResponse(product))
-                .variants(productVariantRepository.findAllByProduct_Id(product.getId())
-                        .stream().map(this::toVariantResponse).collect(Collectors.toCollection(ArrayList::new)))
-                .images(productImageRepository.findAllByProduct_Id(product.getId())
-                        .stream().map(image -> ProductImageResponse.builder()
+                .variants(variants.stream()
+                        .map(v -> toVariantResponse(v, attrsByVariant.getOrDefault(v.getId(), Collections.emptyList())))
+                        .collect(Collectors.toCollection(ArrayList::new)))
+                .images(images.stream()
+                        .map(image -> ProductImageResponse.builder()
                                 .id(image.getId())
                                 .productId(product.getId())
                                 .url(image.getUrl())
-                                .build()).collect(Collectors.toCollection(ArrayList::new)))
-                .specifications(specificationRepository.findAllByProduct_Id(product.getId())
-                        .stream().map(specification -> ProductSpecificationResponse.builder()
+                                .build())
+                        .collect(Collectors.toCollection(ArrayList::new)))
+                .specifications(specs.stream()
+                        .map(specification -> ProductSpecificationResponse.builder()
                                 .id(specification.getId())
                                 .productId(product.getId())
                                 .name(specification.getName())
                                 .value(specification.getValue())
                                 .groupName(specification.getGroupName())
-                                .build()).collect(Collectors.toCollection(ArrayList::new)))
+                                .build())
+                        .collect(Collectors.toCollection(ArrayList::new)))
                 .averageRating(ratingStat != null && ratingStat.count() > 0 ? ratingStat.average() : null)
                 .reviewCount(ratingStat != null ? ratingStat.count() : 0L)
                 .build();
@@ -263,7 +335,7 @@ public class ProductService implements IProductService {
                 .build();
     }
 
-    private ProductVariantResponse toVariantResponse(ProductVariant variant) {
+    private ProductVariantResponse toVariantResponse(ProductVariant variant, List<VariantAttribute> attributes) {
         return ProductVariantResponse.builder()
                 .id(variant.getId())
                 .productId(variant.getProduct().getId())
@@ -272,13 +344,14 @@ public class ProductService implements IProductService {
                 .discountedPrice(promotionService.calculateDiscountedPrice(variant))
                 .stock(variant.getStock())
                 .imageUrl(variant.getImageUrl())
-                .attributes(attributeRepository.findAllByProductVariant_Id(variant.getId())
-                        .stream().map(attribute -> VariantAttributeResponse.builder()
+                .attributes(attributes.stream()
+                        .map(attribute -> VariantAttributeResponse.builder()
                                 .id(attribute.getId())
                                 .productVariantId(variant.getId())
                                 .name(attribute.getName())
                                 .value(attribute.getValue())
-                                .build()).collect(Collectors.toCollection(ArrayList::new)))
+                                .build())
+                        .collect(Collectors.toCollection(ArrayList::new)))
                 .build();
     }
 }
