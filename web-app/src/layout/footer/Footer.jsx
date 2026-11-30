@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import {
   CallIcon,
   MailIcon,
@@ -8,19 +9,19 @@ import Logo from "../../components/common/Logo/Logo";
 import "./Footer.css";
 
 const POLICY_LINKS = [
-  "Chính sách đổi trả (1 đổi 1 trong 7 ngày)",
-  "Chính sách hoàn tiền",
-  "Chính sách thanh toán & VNPay",
-  "Chính sách bảo hành chính hãng",
-  "Chính sách bảo mật thông tin",
+  { label: "Chính sách đổi trả (1 đổi 1 trong 7 ngày)", to: "/account?tab=policies" },
+  { label: "Chính sách hoàn tiền", to: "/account?tab=policies" },
+  { label: "Chính sách thanh toán & VNPay", to: "/account?tab=policies" },
+  { label: "Chính sách bảo hành chính hãng", to: "/account?tab=policies" },
+  { label: "Chính sách bảo mật thông tin", to: "/account?tab=policies" },
 ];
 
 const SERVICE_LINKS = [
-  "Tra cứu đơn hàng",
-  "Khuyến mãi đang diễn ra",
-  "Kho Voucher ưu đãi",
-  "Hạng thành viên & Tích điểm",
-  "Tài khoản của tôi",
+  { label: "Tra cứu đơn hàng", to: "/account?tab=orders" },
+  { label: "Khuyến mãi đang diễn ra", to: "/category/laptop" },
+  { label: "Kho Voucher ưu đãi", to: "/account?tab=vouchers" },
+  { label: "Hạng thành viên & Tích điểm", to: "/account?tab=tiers" },
+  { label: "Tài khoản của tôi", to: "/account" },
 ];
 
 const PAYMENT_METHODS = [
@@ -73,11 +74,11 @@ export default function Footer() {
           <div className="footer__col">
             <h3 className="footer__heading">Chính sách khách hàng</h3>
             <ul className="footer__list">
-              {POLICY_LINKS.map((label) => (
+              {POLICY_LINKS.map(({ label, to }) => (
                 <li key={label}>
-                  <button type="button" className="footer__link">
+                  <Link to={to} className="footer__link">
                     {label}
-                  </button>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -86,11 +87,11 @@ export default function Footer() {
           <div className="footer__col">
             <h3 className="footer__heading">Dịch vụ &amp; Tiện ích</h3>
             <ul className="footer__list">
-              {SERVICE_LINKS.map((label) => (
+              {SERVICE_LINKS.map(({ label, to }) => (
                 <li key={label}>
-                  <button type="button" className="footer__link">
+                  <Link to={to} className="footer__link">
                     {label}
-                  </button>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -137,13 +138,13 @@ export default function Footer() {
             © 2026 PTechStore. Tất cả quyền được bảo lưu.
           </p>
           <div className="footer__legal">
-            <button type="button" className="footer__legal-link">
+            <Link to="/account?tab=policies" className="footer__legal-link">
               Điều khoản sử dụng
-            </button>
+            </Link>
             <span aria-hidden="true">·</span>
-            <button type="button" className="footer__legal-link">
+            <Link to="/account?tab=policies" className="footer__legal-link">
               Chính sách bảo mật
-            </button>
+            </Link>
           </div>
         </div>
       </div>

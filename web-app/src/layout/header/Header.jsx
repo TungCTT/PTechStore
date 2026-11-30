@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import Dropdown from "../../components/common/Dropdown/Dropdown";
 import MegaMenu, { MegaMenuFlyout } from "../../components/home/MegaMenu/MegaMenu";
 import { formatVND, resolveProductImage } from "../../components/category/categoryData";
 import useClickOutside from "../../hooks/useClickOutside";
@@ -21,16 +20,6 @@ import {
 import Logo from "../../components/common/Logo/Logo";
 import AccountMenu from "./AccountMenu";
 import "./Header.css";
-
-const PROVI_LIST = [
-  "Hồ Chí Minh",
-  "Hà Nội",
-  "Đà Nẵng",
-  "Hải Phòng",
-  "Cần Thơ",
-  "Bình Dương",
-  "Đồng Nai",
-];
 
 const UTILITY_PERKS = [
   {
@@ -62,7 +51,6 @@ const UTILITY_PERKS = [
 export default function Header() {
   const navigate = useNavigate();
   const [keyword, setKeyword] = useState("");
-  const [province, setProvince] = useState("Hồ Chí Minh");
   const [megaOpen, setMegaOpen] = useState(false);
   const [activeMegaItem, setActiveMegaItem] = useState("laptop");
   const [suggestions, setSuggestions] = useState([]);
@@ -168,17 +156,17 @@ export default function Header() {
             </div>
 
             <div className="header__utility-actions">
-              <button type="button" className="header__utility-link">
+              <Link to="/account?tab=policies" className="header__utility-link">
                 <MapPinIcon size={14} />
-                <span>Cửa hàng gần bạn</span>
-              </button>
+                <span>Chính sách &amp; Cửa hàng</span>
+              </Link>
               <span className="header__utility-sep" aria-hidden="true">
                 |
               </span>
-              <button type="button" className="header__utility-link">
+              <Link to="/account?tab=orders" className="header__utility-link">
                 <PackageIcon size={14} />
                 <span>Tra cứu đơn hàng</span>
-              </button>
+              </Link>
               <span className="header__utility-sep" aria-hidden="true">
                 |
               </span>
@@ -230,37 +218,14 @@ export default function Header() {
             )}
           </div>
 
-          <Dropdown
-            panelClassName="header__location-panel"
-            trigger={({ open, toggle }) => (
-              <button
-                type="button"
-                className="header__btn header__btn--glass header__btn--location"
-                aria-haspopup="menu"
-                aria-expanded={open}
-                onClick={toggle}
-              >
-                <MapPinIcon size={17} />
-                <span className="header__btn-label">{province}</span>
-                <ChevronDownIcon size={15} />
-              </button>
-            )}
+          <div
+            className="header__btn header__btn--glass header__btn--location"
+            style={{ cursor: "default" }}
+            aria-label="Khu vực Hà Nội"
           >
-            <div className="header__location-list">
-              {PROVI_LIST.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  className={`header__location-item ${
-                    province === item ? "is-active" : ""
-                  }`}
-                  onClick={() => setProvince(item)}
-                >
-                  {item}
-                </button>
-              ))}
-            </div>
-          </Dropdown>
+            <MapPinIcon size={17} />
+            <span className="header__btn-label">Hà Nội</span>
+          </div>
 
           <div className="header__search-wrap" ref={searchWrapRef}>
             <form className="header__search" onSubmit={handleSearch} role="search">

@@ -17,7 +17,10 @@ import {
 import useNotification from "../../hooks/useNotification";
 import { getAllBrands } from "../../services/brandService";
 import { getAllCategories } from "../../services/categoryService";
-import { filterProductsByPrice } from "../../services/productService";
+import {
+  filterProductsByPrice,
+  getFeaturedProducts,
+} from "../../services/productService";
 import "./Category.css";
 
 const CATEGORY_DISPLAY_NAMES = {
@@ -165,6 +168,7 @@ export default function Category() {
   const [activeSort, setActiveSort] = useState("popular");
   const [likedIds, setLikedIds] = useState({});
   const [apiCards, setApiCards] = useState([]);
+  const [featuredCards, setFeaturedCards] = useState([]);
   const [categoryNameFromApi, setCategoryNameFromApi] = useState("");
   const [availableBrands, setAvailableBrands] = useState([
     { id: "all", label: "Tất cả", color: "#1e293b", isText: true },
@@ -256,8 +260,22 @@ export default function Category() {
           }
         }
 
+        let featuredList = [];
+        if (matchedCategory?.id) {
+          try {
+            featuredList = await getFeaturedProducts(matchedCategory.id, 8);
+          } catch {
+            featuredList = [];
+          }
+        }
+
         if (active) {
           setCategoryNameFromApi(matchedCategory?.name || "");
+          setFeaturedCards(
+            Array.isArray(featuredList) && featuredList.length > 0
+              ? featuredList.map((p, idx) => mapApiProductToCard(p, idx))
+              : []
+          );
         }
 
         const list = res?.content || [];
@@ -436,7 +454,11 @@ export default function Category() {
         {isLaptopCategory && (
           <CategoryFeaturedSection
             products={
-              apiCards.length > 0 ? apiCards.slice(0, 5) : FEATURED_PRODUCTS
+              featuredCards.length > 0
+                ? featuredCards
+                : apiCards.length > 0
+                ? apiCards.slice(0, 8)
+                : FEATURED_PRODUCTS
             }
             likedIds={likedIds}
             onToggleLike={handleToggleLike}

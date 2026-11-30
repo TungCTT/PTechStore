@@ -65,18 +65,18 @@ const SIDEBAR_ITEMS = [
   { key: "addresses", label: "Sổ địa chỉ", icon: MapPinIcon },
   { key: "tiers", label: "Hạng thành viên & Ưu đãi", icon: StarIcon },
   { key: "vouchers", label: "Mã giảm giá", icon: TagIcon },
-  { key: "reviews", label: "Đánh giá & Bình luận", icon: StarIcon },
   { key: "profile", label: "Thông tin tài khoản", icon: UserIcon },
+  { key: "reviews", label: "Đánh giá & Bình luận", icon: StarIcon },
   { key: "policies", label: "Chính sách & Cửa hàng", icon: ShieldCheckIcon },
 ];
 
 const QUICK_SHORTCUTS = [
   { key: "tiers", label: "Hạng thành viên", icon: StarIcon },
   { key: "vouchers", label: "Mã giảm giá", icon: TagIcon },
-  { key: "reviews", label: "Đánh giá & Bình luận", icon: StarIcon },
   { key: "orders", label: "Lịch sử mua hàng", icon: PackageIcon },
   { key: "addresses", label: "Sổ địa chỉ", icon: MapPinIcon },
   { key: "profile", label: "Thông tin tài khoản", icon: UserIcon },
+  { key: "reviews", label: "Đánh giá & Bình luận", icon: StarIcon },
 ];
 
 const VALID_TABS = new Set(SIDEBAR_ITEMS.map((item) => item.key));
