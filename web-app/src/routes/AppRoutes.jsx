@@ -16,6 +16,7 @@ import Checkout from "../pages/Checkout/Checkout";
 import OrderResult from "../pages/OrderResult/OrderResult";
 import BuildPc from "../pages/BuildPc/BuildPc";
 import Search from "../pages/Search/Search";
+import NotFound from "../pages/NotFound/NotFound";
 
 function ScrollToTop() {
   const { pathname, search } = useLocation();
@@ -53,6 +54,7 @@ const AppRoutes = () => {
             <Route path="/order-result" element={<OrderResult />} />
             <Route path="/account" element={<Account />} />
           </Route>
+          <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>
     </Router>
