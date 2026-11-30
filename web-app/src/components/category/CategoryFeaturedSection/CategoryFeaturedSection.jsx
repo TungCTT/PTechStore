@@ -1,12 +1,34 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FEATURED_PRODUCTS, formatVND } from "../categoryData";
 import "./CategoryFeaturedSection.css";
+
+const VISIBLE_COUNT = 5;
 
 export default function CategoryFeaturedSection({
   products = FEATURED_PRODUCTS,
   likedIds = {},
   onToggleLike,
 }) {
+  const [startIndex, setStartIndex] = useState(0);
+
+  const list = Array.isArray(products) && products.length > 0 ? products : FEATURED_PRODUCTS;
+  const maxStart = Math.max(0, list.length - VISIBLE_COUNT);
+
+  useEffect(() => {
+    setStartIndex(0);
+  }, [list.length]);
+
+  const handlePrev = () => {
+    setStartIndex((prev) => (prev <= 0 ? maxStart : prev - 1));
+  };
+
+  const handleNext = () => {
+    setStartIndex((prev) => (prev >= maxStart ? 0 : prev + 1));
+  };
+
+  const visibleProducts = list.slice(startIndex, startIndex + VISIBLE_COUNT);
+
   return (
     <section className="cat-featured-box">
       <div className="cat-featured-header">
@@ -17,16 +39,19 @@ export default function CategoryFeaturedSection({
       </div>
 
       <div className="cat-featured-carousel">
-        <button
-          type="button"
-          className="cat-carousel-arrow cat-carousel-arrow--left"
-          aria-label="Trước"
-        >
-          ‹
-        </button>
+        {list.length > VISIBLE_COUNT && (
+          <button
+            type="button"
+            className="cat-carousel-arrow cat-carousel-arrow--left"
+            aria-label="Trước"
+            onClick={handlePrev}
+          >
+            ‹
+          </button>
+        )}
 
         <div className="cat-featured-grid">
-          {products.slice(0, 5).map((item) => (
+          {visibleProducts.map((item) => (
             <div key={item.id} className="cat-feat-card">
               <div className="cat-feat-badges">
                 {item.discountPercent ? (
@@ -88,15 +113,17 @@ export default function CategoryFeaturedSection({
           ))}
         </div>
 
-        <button
-          type="button"
-          className="cat-carousel-arrow cat-carousel-arrow--right"
-          aria-label="Tiếp"
-        >
-          ›
-        </button>
+        {list.length > VISIBLE_COUNT && (
+          <button
+            type="button"
+            className="cat-carousel-arrow cat-carousel-arrow--right"
+            aria-label="Tiếp"
+            onClick={handleNext}
+          >
+            ›
+          </button>
+        )}
       </div>
     </section>
   );
 }
-

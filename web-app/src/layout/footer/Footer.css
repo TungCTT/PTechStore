@@ -93,12 +93,14 @@
 }
 
 .footer__link {
+  display: inline-block;
   padding: 0;
   border: none;
   background: none;
   font-size: 14px;
   color: var(--color-muted);
   text-align: left;
+  text-decoration: none;
   cursor: pointer;
   transition: color 0.15s ease;
 }
@@ -204,6 +206,7 @@
   font-size: 13px;
   color: var(--color-muted);
   cursor: pointer;
+  text-decoration: none;
 }
 
 .footer__legal-link:hover {

@@ -26,14 +26,6 @@ const PDP_PROMO_BANNERS = [
   },
 ];
 
-const formatPromoDiscount = (item) => {
-  if (!item || item.value == null) return "";
-  if (item.type === "PERCENTAGE") {
-    return `Giảm ${Number(item.value)}%`;
-  }
-  return `Giảm ${formatVND(item.value)}`;
-};
-
 const formatVoucherBadge = (voucher) => {
   if (!voucher) return "";
   if (voucher.type === "PERCENTAGE") {
@@ -176,43 +168,7 @@ export default function ProductPromotions({
         </div>
       </div>
 
-      {/* 2. Khuyến mãi đang áp dụng (nếu sản phẩm có Promotion) */}
-      {activePromotions.length > 0 && (
-        <div className="pdp-promo-box">
-          <div className="pdp-promo-header">
-            <span className="pdp-gift-icon">🎁</span>
-            <span>Khuyến mãi đang áp dụng</span>
-          </div>
-          <ul className="pdp-promo-list">
-            {activePromotions.map((promo, idx) => {
-              const discountLabel = formatPromoDiscount(promo.matchedItem);
-              return (
-                <li key={promo.id || idx}>
-                  <span className="pdp-promo-num">{idx + 1}</span>
-                  <div className="pdp-promo-content">
-                    <div className="pdp-promo-title-row">
-                      <strong>{promo.name}</strong>
-                      {discountLabel && (
-                        <span className="pdp-promo-tag">{discountLabel}</span>
-                      )}
-                    </div>
-                    {promo.description && (
-                      <p className="pdp-promo-desc">{promo.description}</p>
-                    )}
-                    {promo.endDate && (
-                      <span className="pdp-promo-date">
-                        Áp dụng đến {promo.endDate}
-                      </span>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-
-      {/* 3. Thanh kéo ngang trái/phải chọn & lưu Voucher */}
+      {/* 2. Thanh kéo ngang trái/phải chọn & lưu Voucher */}
       {availableVouchers.length > 0 && (
         <div className="pdp-voucher-carousel-box">
           <div className="pdp-promo-header pdp-voucher-header">

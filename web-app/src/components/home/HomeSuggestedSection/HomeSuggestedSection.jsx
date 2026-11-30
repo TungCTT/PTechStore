@@ -5,7 +5,11 @@ import {
   formatVND,
   mapApiProductToCard,
 } from "../../category/categoryData";
-import { getAllProducts } from "../../../services/productService";
+import {
+  getAllProducts,
+  getRecentlyViewedProductIds,
+  getRecommendedProducts,
+} from "../../../services/productService";
 import "./HomeSuggestedSection.css";
 
 const EXCLUDED_SLUGS = new Set(["dien-thoai", "may-tinh-bang"]);
@@ -17,6 +21,19 @@ export default function HomeSuggestedSection() {
   useEffect(() => {
     let active = true;
     const loadSuggested = async () => {
+      try {
+        const recentIds = getRecentlyViewedProductIds();
+        const recommended = await getRecommendedProducts(recentIds, 5);
+        if (active && Array.isArray(recommended) && recommended.length > 0) {
+          setSuggestedProducts(
+            recommended.slice(0, 5).map((p, idx) => mapApiProductToCard(p, idx))
+          );
+          return;
+        }
+      } catch {
+        // Fallback xuống getAllProducts bên dưới nếu API recommended gặp lỗi
+      }
+
       try {
         const all = await getAllProducts();
         const filtered = Array.isArray(all)
