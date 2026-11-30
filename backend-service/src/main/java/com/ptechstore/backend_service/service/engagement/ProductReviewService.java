@@ -3,6 +3,7 @@ package com.ptechstore.backend_service.service.engagement;
 import com.ptechstore.backend_service.common.type.ModerationStatus;
 import com.ptechstore.backend_service.common.type.OrderStatus;
 import com.ptechstore.backend_service.common.type.PredefinedRole;
+import com.ptechstore.backend_service.configuration.CacheConfig;
 import com.ptechstore.backend_service.dto.request.ModerationUpdateRequest;
 import com.ptechstore.backend_service.dto.request.ProductReviewCreationRequest;
 import com.ptechstore.backend_service.dto.response.ProductReviewResponse;
@@ -23,6 +24,7 @@ import com.ptechstore.backend_service.repository.UserRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -30,9 +32,13 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -99,9 +105,7 @@ public class ProductReviewService {
                 ? 0.0
                 : Math.round(((double) sum / approved.size()) * 10.0) / 10.0;
 
-        List<ProductReviewResponse> responses = approved.stream()
-                .map(this::toResponse)
-                .toList();
+        List<ProductReviewResponse> responses = toResponses(approved);
 
         return ProductReviewSummaryResponse.builder()
                 .averageRating(avg)
@@ -132,10 +136,7 @@ public class ProductReviewService {
     @Transactional(readOnly = true)
     public List<ProductReviewResponse> getMyReviews() {
         User currentUser = getCurrentUser();
-        return productReviewRepository.findAllByUser_IdOrderByCreatedAtDesc(currentUser.getId())
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        return toResponses(productReviewRepository.findAllByUser_IdOrderByCreatedAtDesc(currentUser.getId()));
     }
 
     @Transactional(readOnly = true)
@@ -143,10 +144,11 @@ public class ProductReviewService {
         List<ProductReview> list = (status == null)
                 ? productReviewRepository.findAllByOrderByCreatedAtDesc()
                 : productReviewRepository.findAllByStatusOrderByCreatedAtDesc(status);
-        return list.stream().map(this::toResponse).toList();
+        return toResponses(list);
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
     public ProductReviewResponse moderate(String id, ModerationUpdateRequest request) {
         ProductReview review = productReviewRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.REVIEW_NOT_EXISTED));
@@ -168,6 +170,7 @@ public class ProductReviewService {
     }
 
     @Transactional
+    @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
     public void delete(String id) {
         ProductReview review = productReviewRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.REVIEW_NOT_EXISTED));
@@ -219,6 +222,39 @@ public class ProductReviewService {
                         || PredefinedRole.ADMIN_ROLE.equals(a.getAuthority()));
     }
 
+    private List<ProductReviewResponse> toResponses(List<ProductReview> reviews) {
+        if (reviews == null || reviews.isEmpty()) {
+            return List.of();
+        }
+        Set<String> productIds = reviews.stream()
+                .map(ProductReview::getProduct)
+                .filter(Objects::nonNull)
+                .map(Product::getId)
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
+
+        Map<String, String> thumbnailMap = buildThumbnailMap(productIds);
+        return reviews.stream()
+                .map(r -> {
+                    String pid = r.getProduct() != null ? r.getProduct().getId() : null;
+                    return toResponse(r, pid != null ? thumbnailMap.get(pid) : null);
+                })
+                .toList();
+    }
+
+    private Map<String, String> buildThumbnailMap(Set<String> productIds) {
+        if (productIds == null || productIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<String, String> map = new HashMap<>();
+        for (ProductImage img : productImageRepository.findAllByProduct_IdIn(productIds)) {
+            if (img.getProduct() != null && img.getProduct().getId() != null) {
+                map.putIfAbsent(img.getProduct().getId(), img.getUrl());
+            }
+        }
+        return map;
+    }
+
     private String resolveProductThumbnail(String productId) {
         List<ProductImage> images = productImageRepository.findAllByProduct_Id(productId);
         return images.isEmpty() ? null : images.get(0).getUrl();
@@ -226,13 +262,19 @@ public class ProductReviewService {
 
     private ProductReviewResponse toResponse(ProductReview review) {
         Product product = review.getProduct();
+        String thumb = product != null ? resolveProductThumbnail(product.getId()) : null;
+        return toResponse(review, thumb);
+    }
+
+    private ProductReviewResponse toResponse(ProductReview review, String productThumbnail) {
+        Product product = review.getProduct();
         User user = review.getUser();
         OrderItem orderItem = review.getOrderItem();
         return ProductReviewResponse.builder()
                 .id(review.getId())
                 .productId(product != null ? product.getId() : null)
                 .productName(product != null ? product.getName() : null)
-                .productThumbnail(product != null ? resolveProductThumbnail(product.getId()) : null)
+                .productThumbnail(productThumbnail)
                 .orderItemId(orderItem != null ? orderItem.getId() : null)
                 .userId(user != null ? user.getId() : null)
                 .userFullName(user != null ? user.getFullName() : null)

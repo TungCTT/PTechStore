@@ -55,7 +55,7 @@ const mapEsDocToCard = (doc, idx = 0) => {
     discountPercent,
     promoNote: isLaptop
       ? "Tặng Balo PTech + Giảm 20% khi mua kèm Chuột, Bàn phím cơ, Tai nghe"
-      : "Giảm thêm 5% tối đa 200.000đ khi mua kèm Laptop / Build PC tại PTechStore",
+      : "Tích điểm P-Member & dùng Voucher giảm đến 500.000đ",
     badgeOverlay: null,
     rating: 5,
     image: resolveProductImage(

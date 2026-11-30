@@ -21,4 +21,6 @@ public class ProductResponse {
     List<ProductVariantResponse> variants;
     List<ProductImageResponse> images;
     List<ProductSpecificationResponse> specifications;
+    Double averageRating;
+    Long reviewCount;
 }

@@ -94,23 +94,18 @@ export default function BrandProductGrid({
                   <span className="cb-fast-ship">🚚 2 Giờ</span>
                 )}
               </div>
-              <button
-                type="button"
-                className="cb-like-btn"
-                onClick={() => onToggleLike?.(item.id)}
-                aria-label="Yêu thích"
+              <Link
+                to={`/products/${item.id}`}
+                style={{
+                  fontSize: "12px",
+                  fontWeight: 600,
+                  color: "#2563eb",
+                  textDecoration: "none",
+                  whiteSpace: "nowrap",
+                }}
               >
-                <svg
-                  width="18"
-                  height="18"
-                  viewBox="0 0 24 24"
-                  fill={likedIds[item.id] ? "#d70018" : "none"}
-                  stroke={likedIds[item.id] ? "#d70018" : "#2563eb"}
-                  strokeWidth="2"
-                >
-                  <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
-                </svg>
-              </button>
+                Xem chi tiết ›
+              </Link>
             </div>
           </div>
         ))}
