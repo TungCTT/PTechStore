@@ -1,0 +1,206 @@
+.home-bottom-section {
+  padding: 6px 0 36px;
+}
+
+.home-bottom-banners {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.home-promo-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 16px;
+  padding: 18px 24px;
+  min-height: 132px;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  text-decoration: none;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.11);
+  transition: transform 0.22s ease, box-shadow 0.22s ease;
+  isolation: isolate;
+}
+
+.home-promo-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 18px 36px rgba(15, 23, 42, 0.18);
+}
+
+.home-promo-card--member {
+  background:
+    radial-gradient(circle at 88% 20%, rgba(254, 215, 102, 0.32) 0%, transparent 46%),
+    radial-gradient(circle at 12% 95%, rgba(255, 138, 128, 0.25) 0%, transparent 50%),
+    linear-gradient(128deg, #7f0010 0%, #c80016 52%, #ef233c 100%);
+}
+
+.home-promo-card--voucher {
+  background:
+    radial-gradient(circle at 86% 22%, rgba(56, 189, 248, 0.34) 0%, transparent 48%),
+    radial-gradient(circle at 10% 95%, rgba(129, 140, 248, 0.28) 0%, transparent 50%),
+    linear-gradient(128deg, #0b132b 0%, #172554 52%, #1d4ed8 100%);
+}
+
+/* Subtle decorative ring & grid sheen */
+.home-promo-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.12) 1px, transparent 1px);
+  background-size: 18px 18px;
+  opacity: 0.25;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.home-promo-card::after {
+  content: "";
+  position: absolute;
+  right: -46px;
+  bottom: -54px;
+  width: 210px;
+  height: 210px;
+  border-radius: 999px;
+  border: 24px solid rgba(255, 255, 255, 0.08);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.home-promo-body {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+
+.home-promo-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  align-self: flex-start;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(6px);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.home-promo-body h3 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 1.22;
+  letter-spacing: -0.2px;
+}
+
+.home-promo-body p {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.42;
+  color: rgba(255, 255, 255, 0.88);
+  max-width: 390px;
+}
+
+.home-promo-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.home-promo-tag {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 11px;
+  font-weight: 600;
+  color: #ffffff;
+}
+
+.home-promo-right {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.home-promo-medallion {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.16);
+  transition: transform 0.22s ease;
+}
+
+.home-promo-card:hover .home-promo-medallion {
+  transform: scale(1.06) rotate(-3deg);
+}
+
+.home-promo-cta {
+  padding: 7px 15px;
+  border-radius: 999px;
+  background: #ffffff;
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.home-promo-card:hover .home-promo-cta {
+  transform: translateX(2px);
+}
+
+.home-promo-card--member .home-promo-cta {
+  color: #b80014;
+}
+
+.home-promo-card--voucher .home-promo-cta {
+  color: #1d4ed8;
+}
+
+@media (max-width: 960px) {
+  .home-bottom-banners {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 560px) {
+  .home-promo-card {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 22px 20px;
+  }
+
+  .home-promo-right {
+    flex-direction: row;
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .home-promo-medallion {
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+  }
+}

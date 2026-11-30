@@ -20,7 +20,12 @@ import useAuth from "../../hooks/useAuth";
 import useNotification from "../../hooks/useNotification";
 import { useAppDispatch } from "../../redux/hooks";
 import { addItemToCart } from "../../redux/slices/cartSlice";
-import { getAllProducts, getProductById } from "../../services/productService";
+import {
+  getAllProducts,
+  getProductById,
+  getRelatedProducts,
+  recordRecentlyViewedProduct,
+} from "../../services/productService";
 import { getActivePromotions } from "../../services/promotionService";
 import { getAllTiers } from "../../services/tierService";
 import {
@@ -92,6 +97,7 @@ export default function ProductDetail() {
           const data = await getProductById(productId);
           if (active && data) {
             loadedProduct = data;
+            recordRecentlyViewedProduct(data.id);
             setApiProduct(data);
             setActiveImageIdx(0);
             setDescExpanded(false);
@@ -102,31 +108,24 @@ export default function ProductDetail() {
       }
 
       try {
-        const all = await getAllProducts();
-        if (active && Array.isArray(all) && all.length > 0) {
-          if (!loadedProduct) {
+        if (!loadedProduct) {
+          const all = await getAllProducts();
+          if (active && Array.isArray(all) && all.length > 0) {
             loadedProduct = all[0];
+            recordRecentlyViewedProduct(loadedProduct.id);
             setApiProduct(all[0]);
             setActiveImageIdx(0);
             setDescExpanded(false);
           }
+        }
 
-          const others = all.filter(
-            (p) => String(p.id) !== String(loadedProduct?.id || productId)
-          );
-          const sameCategory = others.filter(
-            (p) =>
-              loadedProduct?.category?.id &&
-              String(p.category?.id) === String(loadedProduct.category.id)
-          );
-          const diffCategory = others.filter(
-            (p) =>
-              !loadedProduct?.category?.id ||
-              String(p.category?.id) !== String(loadedProduct.category.id)
-          );
-          const prioritized = [...sameCategory, ...diffCategory].slice(0, 4);
+        const targetId = loadedProduct?.id || productId;
+        const relatedList = targetId
+          ? await getRelatedProducts(targetId, 4)
+          : [];
 
-          const mapped = prioritized.map((p, index) => {
+        if (active && Array.isArray(relatedList) && relatedList.length > 0) {
+          const mapped = relatedList.map((p, index) => {
             const firstVariant = p.variants?.[0];
             const rawPrice = Number(firstVariant?.price) || 0;
             const rawDiscounted = Number(firstVariant?.discountedPrice);
