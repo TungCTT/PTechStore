@@ -10,6 +10,7 @@ import StockEntry from "../pages/StockEntry/StockEntry";
 import Orders from "../pages/Orders/Orders";
 import RefundRequests from "../pages/RefundRequests/RefundRequests";
 import VectorManagement from "../pages/VectorManagement/VectorManagement";
+import ReviewsComments from "../pages/ReviewsComments/ReviewsComments";
 
 function AppRoutes() {
   return (
@@ -31,6 +32,7 @@ function AppRoutes() {
         <Route path="orders" element={<Orders />} />
         <Route path="refund-requests" element={<RefundRequests />} />
         <Route path="vector-sync" element={<VectorManagement />} />
+        <Route path="reviews-comments" element={<ReviewsComments />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

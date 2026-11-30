@@ -88,6 +88,9 @@ export default function AccountMenu() {
         <DropdownItem to="/account?tab=profile" icon={UserIcon}>
           Thông tin tài khoản
         </DropdownItem>
+        <DropdownItem to="/account?tab=reviews" icon={StarIcon}>
+          Đánh giá &amp; Bình luận
+        </DropdownItem>
       </div>
 
       <div className="account-menu__footer">
