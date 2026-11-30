@@ -15,19 +15,31 @@ export default function ProductGallery({
       {subtitle && <p className="pdp-subtitle">{subtitle}</p>}
 
       <div className="pdp-quick-links">
-        <button type="button" className="pdp-quick-link" onClick={onToggleLike}>
+        <a
+          href="#pdp-reviews"
+          className="pdp-quick-link"
+          onClick={(e) => {
+            const el = document.getElementById("pdp-reviews");
+            if (el) {
+              e.preventDefault();
+              el.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          }}
+        >
           <svg
             width="17"
             height="17"
             viewBox="0 0 24 24"
-            fill={isLiked ? "#d70018" : "none"}
-            stroke={isLiked ? "#d70018" : "#2563eb"}
+            fill="none"
+            stroke="#2563eb"
             strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
           >
-            <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21.2l7.8-7.7 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
+            <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
           </svg>
-          <span>Yêu thích</span>
-        </button>
+          <span>Đánh giá</span>
+        </a>
         <span className="pdp-quick-sep">|</span>
         <a
           href="#pdp-qa"

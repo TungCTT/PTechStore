@@ -25,7 +25,11 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -72,20 +76,15 @@ public class ProductCommentService {
 
     @Transactional(readOnly = true)
     public List<ProductCommentResponse> getApprovedByProduct(String targetId) {
-        return productCommentRepository
-                .findAllByTargetIdAndStatusOrderByCreatedAtDesc(targetId, ModerationStatus.APPROVED)
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        return toResponses(
+                productCommentRepository.findAllByTargetIdAndStatusOrderByCreatedAtDesc(targetId, ModerationStatus.APPROVED)
+        );
     }
 
     @Transactional(readOnly = true)
     public List<ProductCommentResponse> getMyComments() {
         User currentUser = getCurrentUser();
-        return productCommentRepository.findAllByUser_IdOrderByCreatedAtDesc(currentUser.getId())
-                .stream()
-                .map(this::toResponse)
-                .toList();
+        return toResponses(productCommentRepository.findAllByUser_IdOrderByCreatedAtDesc(currentUser.getId()));
     }
 
     @Transactional(readOnly = true)
@@ -93,7 +92,7 @@ public class ProductCommentService {
         List<ProductComment> list = (status == null)
                 ? productCommentRepository.findAllByOrderByCreatedAtDesc()
                 : productCommentRepository.findAllByStatusOrderByCreatedAtDesc(status);
-        return list.stream().map(this::toResponse).toList();
+        return toResponses(list);
     }
 
     @Transactional
@@ -158,17 +157,59 @@ public class ProductCommentService {
                         || PredefinedRole.ADMIN_ROLE.equals(a.getAuthority()));
     }
 
+    private List<ProductCommentResponse> toResponses(List<ProductComment> comments) {
+        if (comments == null || comments.isEmpty()) {
+            return List.of();
+        }
+        Set<String> targetIds = comments.stream()
+                .map(ProductComment::getTargetId)
+                .filter(StringUtils::hasText)
+                .collect(Collectors.toSet());
+
+        Map<String, Product> productMap = new HashMap<>();
+        if (!targetIds.isEmpty()) {
+            for (Product p : productRepository.findAllById(targetIds)) {
+                if (p.getId() != null) {
+                    productMap.put(p.getId(), p);
+                }
+            }
+        }
+
+        Map<String, String> thumbnailMap = new HashMap<>();
+        if (!productMap.isEmpty()) {
+            for (ProductImage img : productImageRepository.findAllByProduct_IdIn(productMap.keySet())) {
+                if (img.getProduct() != null && img.getProduct().getId() != null) {
+                    thumbnailMap.putIfAbsent(img.getProduct().getId(), img.getUrl());
+                }
+            }
+        }
+
+        return comments.stream()
+                .map(c -> {
+                    Product p = productMap.get(c.getTargetId());
+                    String thumb = p != null ? thumbnailMap.get(p.getId()) : null;
+                    return toResponse(c, p, thumb);
+                })
+                .toList();
+    }
+
     private String resolveProductThumbnail(String productId) {
         List<ProductImage> images = productImageRepository.findAllByProduct_Id(productId);
         return images.isEmpty() ? null : images.get(0).getUrl();
     }
 
     private ProductCommentResponse toResponse(ProductComment comment) {
-        User user = comment.getUser();
         String targetId = comment.getTargetId();
         Product product = StringUtils.hasText(targetId)
                 ? productRepository.findById(targetId).orElse(null)
                 : null;
+        String thumb = product != null ? resolveProductThumbnail(product.getId()) : null;
+        return toResponse(comment, product, thumb);
+    }
+
+    private ProductCommentResponse toResponse(ProductComment comment, Product product, String productThumbnail) {
+        User user = comment.getUser();
+        String targetId = comment.getTargetId();
         ProductComment parent = comment.getParentComment();
 
         return ProductCommentResponse.builder()
@@ -177,7 +218,7 @@ public class ProductCommentService {
                 .parentCommentId(parent != null ? parent.getId() : null)
                 .productId(product != null ? product.getId() : targetId)
                 .productName(product != null ? product.getName() : null)
-                .productThumbnail(product != null ? resolveProductThumbnail(product.getId()) : null)
+                .productThumbnail(productThumbnail)
                 .userId(user != null ? user.getId() : null)
                 .userFullName(user != null ? user.getFullName() : null)
                 .userEmail(user != null ? user.getEmail() : null)

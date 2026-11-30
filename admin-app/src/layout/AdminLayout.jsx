@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback, useMemo } from "react";
+import React, { useState, useRef, useCallback, useEffect, useMemo } from "react";
 import {
   Outlet,
   useLocation,
@@ -16,6 +16,7 @@ import Logo from "../components/common/Logo/Logo";
 import UserAvatar from "../components/common/UserAvatar/UserAvatar";
 import Toast from "../components/common/Toast/Toast";
 import { IconGear, IconPrint, IconRefresh } from "../components/common/Icons/Icons";
+import { getAllComments, getAllReviews } from "../services/moderationService";
 import { getUserDisplayName } from "../utils/userDisplay";
 import "./AdminLayout.css";
 
@@ -137,7 +138,31 @@ function AdminLayout() {
     engagement: true,
   });
   const [gearOpen, setGearOpen] = useState(false);
+  const [pendingModerationCount, setPendingModerationCount] = useState(0);
   const gearRef = useRef(null);
+
+  const loadPendingModerationCount = useCallback(async () => {
+    try {
+      const [pendingRevs, pendingComs] = await Promise.all([
+        getAllReviews("PENDING"),
+        getAllComments("PENDING"),
+      ]);
+      setPendingModerationCount(
+        (Array.isArray(pendingRevs) ? pendingRevs.length : 0) +
+          (Array.isArray(pendingComs) ? pendingComs.length : 0)
+      );
+    } catch {
+      // Ignore transient errors
+    }
+  }, []);
+
+  useEffect(() => {
+    loadPendingModerationCount();
+    const handleUpdated = () => loadPendingModerationCount();
+    window.addEventListener("admin:moderation-updated", handleUpdated);
+    return () =>
+      window.removeEventListener("admin:moderation-updated", handleUpdated);
+  }, [loadPendingModerationCount]);
 
   // State cho Tab Form (Mở thành tab mới khi Thêm/Sửa)
   const [formTab, setFormTab] = useState(null);
@@ -159,7 +184,10 @@ function AdminLayout() {
 
   const handleManualSync = async () => {
     setGearOpen(false);
-    await dispatch(fetchAllAdminData());
+    await Promise.all([
+      dispatch(fetchAllAdminData()),
+      loadPendingModerationCount(),
+    ]);
     showSuccess("Đã đồng bộ dữ liệu mới nhất từ máy chủ.");
   };
 
@@ -173,8 +201,8 @@ function AdminLayout() {
     const pendingOrders = orders.filter((o) => o.status === "PENDING").length;
     const pendingRefunds = refundRequests.filter((r) => r.status === "PENDING").length;
     const lowStock = variants.filter((v) => Number(v.stock) <= 5).length;
-    return pendingOrders + pendingRefunds + lowStock;
-  }, [orders, refundRequests, variants]);
+    return pendingOrders + pendingRefunds + lowStock + pendingModerationCount;
+  }, [orders, refundRequests, variants, pendingModerationCount]);
 
   // Xác định Breadcrumb & Main Tab theo đường dẫn hiện tại
   const pageMeta = useMemo(() => {
@@ -351,7 +379,7 @@ function AdminLayout() {
 
           <span
             className="adm-header__badge"
-            title="Tổng số đơn chờ xử lý + phiếu hoàn tiền chờ duyệt + SKU sắp hết hàng"
+            title="Tổng số đơn chờ xử lý + hoàn tiền chờ duyệt + đánh giá/bình luận chờ duyệt + SKU sắp hết hàng"
           >
             {badgeCount}
           </span>

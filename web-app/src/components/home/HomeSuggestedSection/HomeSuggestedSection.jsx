@@ -16,7 +16,6 @@ const EXCLUDED_SLUGS = new Set(["dien-thoai", "may-tinh-bang"]);
 
 export default function HomeSuggestedSection() {
   const [suggestedProducts, setSuggestedProducts] = useState([]);
-  const [likedIds, setLikedIds] = useState({});
 
   useEffect(() => {
     let active = true;
@@ -65,10 +64,6 @@ export default function HomeSuggestedSection() {
     suggestedProducts.length > 0
       ? suggestedProducts
       : FEATURED_PRODUCTS.slice(0, 5);
-
-  const toggleLike = (id) => {
-    setLikedIds((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
 
   return (
     <section className="home-below-hero container">
@@ -151,9 +146,7 @@ export default function HomeSuggestedSection() {
         {/* 5 Product Cards Grid */}
         <div className="home-suggest-grid-wrap">
           <div className="home-suggest-grid">
-            {displayList.map((item) => {
-              const isLiked = Boolean(likedIds[item.id]);
-              return (
+            {displayList.map((item) => (
                 <article key={item.id} className="home-suggest-card">
                   {/* Top Badges */}
                   <div className="home-suggest-card__badges">
@@ -228,29 +221,21 @@ export default function HomeSuggestedSection() {
                       <strong>2 Giờ</strong>
                     </span>
 
-                    <button
-                      type="button"
-                      className={`home-suggest-like-btn ${
-                        isLiked ? "is-liked" : ""
-                      }`}
-                      onClick={() => toggleLike(item.id)}
-                      aria-label="Yêu thích"
+                    <Link
+                      to={`/products/${item.id}`}
+                      style={{
+                        fontSize: "12px",
+                        fontWeight: 600,
+                        color: "#2563eb",
+                        textDecoration: "none",
+                        whiteSpace: "nowrap",
+                      }}
                     >
-                      <svg
-                        width="19"
-                        height="19"
-                        viewBox="0 0 24 24"
-                        fill={isLiked ? "#d70018" : "none"}
-                        stroke={isLiked ? "#d70018" : "#2563eb"}
-                        strokeWidth="2"
-                      >
-                        <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                      </svg>
-                    </button>
+                      Xem chi tiết ›
+                    </Link>
                   </div>
                 </article>
-              );
-            })}
+            ))}
           </div>
         </div>
       </div>

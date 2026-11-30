@@ -675,6 +675,15 @@
   font-style: normal;
 }
 
+.hcs-rating--empty {
+  color: #94a3b8;
+  font-weight: 600;
+}
+
+.hcs-rating--empty em {
+  color: #cbd5e1;
+}
+
 .hcs-like-btn {
   border: 0;
   background: transparent;
