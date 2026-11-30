@@ -19,6 +19,7 @@ import com.ptechstore.backend_service.repository.BrandRepository;
 import com.ptechstore.backend_service.repository.CategoryRepository;
 import com.ptechstore.backend_service.repository.ProductImageRepository;
 import com.ptechstore.backend_service.repository.ProductRepository;
+import com.ptechstore.backend_service.repository.ProductReviewRepository;
 import com.ptechstore.backend_service.repository.ProductSpecificationRepository;
 import com.ptechstore.backend_service.repository.ProductVariantRepository;
 import com.ptechstore.backend_service.repository.VariantAttributeRepository;
@@ -36,7 +37,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
@@ -48,6 +51,7 @@ public class ProductService implements IProductService {
     CategoryRepository categoryRepository;
     ProductVariantRepository productVariantRepository;
     ProductImageRepository productImageRepository;
+    ProductReviewRepository productReviewRepository;
     ProductSpecificationRepository specificationRepository;
     VariantAttributeRepository attributeRepository;
     IPromotionService promotionService;
@@ -86,15 +90,21 @@ public class ProductService implements IProductService {
     @Override
     @Cacheable(cacheNames = CacheConfig.PRODUCTS, key = "'all'")
     public List<ProductResponse> getAll() {
+        Map<String, RatingStat> ratingMap = loadRatingStatsMap();
         return productRepository.findAllByStatus(ProductStatus.ACTIVE)
-                .stream().map(this::toResponse).collect(Collectors.toCollection(ArrayList::new));
+                .stream()
+                .map(p -> toResponse(p, ratingMap.get(p.getId())))
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<ProductResponse> getAllForAdmin() {
+        Map<String, RatingStat> ratingMap = loadRatingStatsMap();
         return productRepository.findAll()
-                .stream().map(this::toResponse).collect(Collectors.toCollection(ArrayList::new));
+                .stream()
+                .map(p -> toResponse(p, ratingMap.get(p.getId())))
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     @Override
@@ -104,9 +114,10 @@ public class ProductService implements IProductService {
         String keywordPattern = toKeywordPattern(keyword);
         String normalizedCategory = normalizeParam(categoryId);
         String normalizedBrand = normalizeParam(brandId);
+        Map<String, RatingStat> ratingMap = loadRatingStatsMap();
         return productRepository.search(ProductStatus.ACTIVE, keywordPattern,
                         normalizedCategory, normalizedBrand, pageable)
-                .map(this::toResponse);
+                .map(p -> toResponse(p, ratingMap.get(p.getId())));
     }
 
     @Override
@@ -128,7 +139,8 @@ public class ProductService implements IProductService {
                         ProductStatus.ACTIVE, keywordPattern, normalizedCategory,
                         normalizedBrand, minPrice, maxPrice, pageable);
 
-        return productPage.map(this::toResponse);
+        Map<String, RatingStat> ratingMap = loadRatingStatsMap();
+        return productPage.map(p -> toResponse(p, ratingMap.get(p.getId())));
     }
 
     private String normalizeParam(String value) {
@@ -186,7 +198,24 @@ public class ProductService implements IProductService {
                 .orElseThrow(() -> new AppException(ErrorCode.BRAND_NOT_EXISTED)));
     }
 
+    private Map<String, RatingStat> loadRatingStatsMap() {
+        Map<String, RatingStat> map = new HashMap<>();
+        for (Object[] row : productReviewRepository.findRatingStatsByProduct()) {
+            if (row != null && row.length >= 3 && row[0] != null) {
+                double avg = row[1] != null ? Math.round(((Number) row[1]).doubleValue() * 10.0) / 10.0 : 0.0;
+                long count = row[2] != null ? ((Number) row[2]).longValue() : 0L;
+                map.put(String.valueOf(row[0]), new RatingStat(avg, count));
+            }
+        }
+        return map;
+    }
+
     private ProductResponse toResponse(Product product) {
+        RatingStat stat = loadRatingStatsMap().get(product.getId());
+        return toResponse(product, stat);
+    }
+
+    private ProductResponse toResponse(Product product, RatingStat ratingStat) {
         return ProductResponse.builder()
                 .id(product.getId())
                 .name(product.getName())
@@ -210,8 +239,12 @@ public class ProductService implements IProductService {
                                 .value(specification.getValue())
                                 .groupName(specification.getGroupName())
                                 .build()).collect(Collectors.toCollection(ArrayList::new)))
+                .averageRating(ratingStat != null && ratingStat.count() > 0 ? ratingStat.average() : null)
+                .reviewCount(ratingStat != null ? ratingStat.count() : 0L)
                 .build();
     }
+
+    private record RatingStat(double average, long count) {}
 
     private BrandResponse toBrandResponse(Product product) {
         return BrandResponse.builder()

@@ -131,6 +131,7 @@ function ReviewsComments() {
       setComments((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
     }
     setSelectedItem((prev) => (prev?.id === updated.id ? updated : prev));
+    window.dispatchEvent(new CustomEvent("admin:moderation-updated"));
   };
 
   const handleQuickModerate = async (item, nextStatus) => {
@@ -203,6 +204,7 @@ function ReviewsComments() {
         setSelectedItem(null);
         closeFormTab();
       }
+      window.dispatchEvent(new CustomEvent("admin:moderation-updated"));
       showSuccess("Đã xóa thành công!");
     } catch (err) {
       showError(err?.message || "Không thể xóa mục này.");

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import MegaMenu, { MegaMenuFlyout } from "../../components/home/MegaMenu/MegaMenu";
 import { formatVND, resolveProductImage } from "../../components/category/categoryData";
 import useClickOutside from "../../hooks/useClickOutside";
@@ -50,6 +50,7 @@ const UTILITY_PERKS = [
 
 export default function Header() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [keyword, setKeyword] = useState("");
   const [megaOpen, setMegaOpen] = useState(false);
   const [activeMegaItem, setActiveMegaItem] = useState("laptop");
@@ -62,6 +63,18 @@ export default function Header() {
 
   useClickOutside(megaRef, () => setMegaOpen(false));
   useClickOutside(searchWrapRef, () => setSuggestOpen(false));
+
+  useEffect(() => {
+    if (location.pathname === "/search") {
+      const q = new URLSearchParams(location.search).get("keyword") || "";
+      setKeyword(q);
+      setSuggestOpen(false);
+    } else {
+      setKeyword("");
+      setSuggestions([]);
+      setSuggestOpen(false);
+    }
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     const q = keyword.trim();
@@ -124,7 +137,12 @@ export default function Header() {
       <div className="header__notibar">
         <div className="container header__notibar-inner">
           <span className="header__notibar-dot" aria-hidden="true" />
-          <span>Black Friday 2026 sắp trở lại – Đăng ký ngay!</span>
+          <Link
+            to="/account?tab=vouchers"
+            style={{ color: "inherit", textDecoration: "none" }}
+          >
+            Ưu đãi P-Member &amp; Kho Voucher giảm đến 500.000đ – Thu thập ngay!
+          </Link>
         </div>
       </div>
 

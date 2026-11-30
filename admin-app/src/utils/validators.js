@@ -160,13 +160,22 @@ export const validateVariantForm = (values, existingVariants = [], editingVarian
   }
 
   const attrs = Array.isArray(values.attributes) ? values.attributes : [];
+  let validAttrCount = 0;
   attrs.forEach((attr, idx) => {
     const attrName = (attr.name || "").trim();
     const attrValue = (attr.value || "").trim();
     if (!attrName && attrValue) {
       errors[`attr.${idx}.name`] = "Vui lòng nhập tên thuộc tính";
+    } else if (attrName && !attrValue) {
+      errors[`attr.${idx}.value`] = "Vui lòng nhập giá trị thuộc tính";
+    } else if (attrName && attrValue) {
+      validAttrCount += 1;
     }
   });
+
+  if (validAttrCount === 0) {
+    errors.attributes = "Vui lòng nhập ít nhất 1 thuộc tính (tên & giá trị) cho biến thể";
+  }
 
   return errors;
 };

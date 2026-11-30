@@ -67,11 +67,8 @@ const COMMON_SPEC_TEMPLATES = [
 ];
 
 const COMMON_ATTR_TEMPLATES = [
+  "Phiên bản",
   "Màu sắc",
-  "RAM",
-  "Ổ cứng",
-  "Dung lượng",
-  "Kích thước",
 ];
 
 const createEmptyAttrRow = (name = "", value = "") => ({ name, value });
@@ -1653,11 +1650,17 @@ function Products() {
                                   setVariantErrors((prev) => ({
                                     ...prev,
                                     [`attr.${idx}.name`]: "",
+                                    attributes: "",
                                   }));
                                 }}
                               />
                               <input
                                 type="text"
+                                className={
+                                  variantErrors[`attr.${idx}.value`]
+                                    ? "input-error"
+                                    : ""
+                                }
                                 value={attr.value || ""}
                                 onChange={(e) => {
                                   const val = e.target.value;
@@ -1666,6 +1669,11 @@ function Products() {
                                     attributes: editVarAttrs.map((row, j) =>
                                       j === idx ? { ...row, value: val } : row
                                     ),
+                                  }));
+                                  setVariantErrors((prev) => ({
+                                    ...prev,
+                                    [`attr.${idx}.value`]: "",
+                                    attributes: "",
                                   }));
                                 }}
                               />
@@ -1687,14 +1695,21 @@ function Products() {
                                 ×
                               </button>
                             </div>
-                            {variantErrors[`attr.${idx}.name`] && (
+                            {(variantErrors[`attr.${idx}.name`] ||
+                              variantErrors[`attr.${idx}.value`]) && (
                               <div className="field-inline-error">
-                                {variantErrors[`attr.${idx}.name`]}
+                                {variantErrors[`attr.${idx}.name`] ||
+                                  variantErrors[`attr.${idx}.value`]}
                               </div>
                             )}
                           </div>
                         ))}
                       </div>
+                      {variantErrors.attributes && (
+                        <div className="field-inline-error">
+                          {variantErrors.attributes}
+                        </div>
+                      )}
                     </div>
 
                     <div className="form-actions">

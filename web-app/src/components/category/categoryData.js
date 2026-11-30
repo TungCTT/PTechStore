@@ -639,11 +639,16 @@ export const mapApiProductToCard = (p, index = 0) => {
     studentText: isLaptop
       ? "P-Student giảm thêm đến 1.000.000đ"
       : "Bảo hành chính hãng 12 - 36 tháng",
-    promoNote: isLaptop
-      ? fallback.promoNote
-      : "Giảm thêm 5% tối đa 200.000đ khi mua kèm Laptop / Build PC tại PTechStore",
+    promoNote:
+      price >= 300000
+        ? "Tích điểm P-Member & dùng Voucher giảm đến 500.000đ"
+        : "Tích điểm P-Member · Bảo hành chính hãng 1 đổi 1",
     badgeOverlay: isLaptop ? fallback.badgeOverlay : null,
-    rating: 5,
+    rating:
+      Number(p.reviewCount) > 0 && Number(p.averageRating) > 0
+        ? Number(Number(p.averageRating).toFixed(1))
+        : null,
+    reviewCount: Number(p.reviewCount) || 0,
     comingSoon: false,
     image: resolveProductImage(p, index),
   };
