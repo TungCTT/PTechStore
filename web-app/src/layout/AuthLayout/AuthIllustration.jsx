@@ -41,7 +41,6 @@ export default function AuthIllustration() {
         <rect x="312" y="228" width="68" height="14" rx="7" fill="rgba(255,255,255,0.9)" />
       </svg>
 
-      <span className="auth-illustration__chip auth-illustration__chip--sale">-20%</span>
       <span className="auth-illustration__chip auth-illustration__chip--verified">
         Chính hãng 100%
       </span>

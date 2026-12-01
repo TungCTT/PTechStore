@@ -1,5 +1,7 @@
 package com.ptechstore.backend_service.dto.request;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotBlank;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
@@ -31,5 +33,7 @@ public class AddressCreationRequest {
     @NotBlank
     String detailAddress;
 
-    boolean isDefault;
+    @JsonProperty("default")
+    @JsonAlias("isDefault")
+    Boolean isDefault;
 }

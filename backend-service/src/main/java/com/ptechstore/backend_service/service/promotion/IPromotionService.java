@@ -5,7 +5,9 @@ import com.ptechstore.backend_service.dto.response.PromotionResponse;
 import com.ptechstore.backend_service.model.ProductVariant;
 
 import java.math.BigDecimal;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 
 public interface IPromotionService {
     PromotionResponse create(PromotionRequest request);
@@ -15,4 +17,5 @@ public interface IPromotionService {
     PromotionResponse update(String id, PromotionRequest request);
     void delete(String id);
     BigDecimal calculateDiscountedPrice(ProductVariant variant);
+    Map<String, BigDecimal> calculateDiscountedPrices(Collection<ProductVariant> variants);
 }

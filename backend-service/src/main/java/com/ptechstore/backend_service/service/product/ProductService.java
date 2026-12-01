@@ -258,14 +258,16 @@ public class ProductService implements IProductService {
             }
         }
 
-        // Batch 5: Approved review ratings for all products
+        // Batch 5: Approved review ratings & active promotions for all products/variants
         Map<String, RatingStat> ratingMap = loadRatingStatsMap();
+        Map<String, BigDecimal> discountedPriceMap = promotionService.calculateDiscountedPrices(allVariants);
 
         return products.stream()
                 .map(product -> buildProductResponse(
                         product,
                         variantsByProduct.getOrDefault(product.getId(), Collections.emptyList()),
                         attrsByVariant,
+                        discountedPriceMap,
                         imagesByProduct.getOrDefault(product.getId(), Collections.emptyList()),
                         specsByProduct.getOrDefault(product.getId(), Collections.emptyList()),
                         ratingMap.get(product.getId())
@@ -282,6 +284,7 @@ public class ProductService implements IProductService {
             Product product,
             List<ProductVariant> variants,
             Map<String, List<VariantAttribute>> attrsByVariant,
+            Map<String, BigDecimal> discountedPriceMap,
             List<ProductImage> images,
             List<ProductSpecification> specs,
             RatingStat ratingStat) {
@@ -293,7 +296,11 @@ public class ProductService implements IProductService {
                 .brand(toBrandResponse(product))
                 .category(toCategoryResponse(product))
                 .variants(variants.stream()
-                        .map(v -> toVariantResponse(v, attrsByVariant.getOrDefault(v.getId(), Collections.emptyList())))
+                        .map(v -> toVariantResponse(
+                                v,
+                                attrsByVariant.getOrDefault(v.getId(), Collections.emptyList()),
+                                discountedPriceMap.getOrDefault(v.getId(), v.getPrice())
+                        ))
                         .collect(Collectors.toCollection(ArrayList::new)))
                 .images(images.stream()
                         .map(image -> ProductImageResponse.builder()
@@ -335,13 +342,16 @@ public class ProductService implements IProductService {
                 .build();
     }
 
-    private ProductVariantResponse toVariantResponse(ProductVariant variant, List<VariantAttribute> attributes) {
+    private ProductVariantResponse toVariantResponse(
+            ProductVariant variant,
+            List<VariantAttribute> attributes,
+            BigDecimal discountedPrice) {
         return ProductVariantResponse.builder()
                 .id(variant.getId())
                 .productId(variant.getProduct().getId())
                 .sku(variant.getSku())
                 .price(variant.getPrice())
-                .discountedPrice(promotionService.calculateDiscountedPrice(variant))
+                .discountedPrice(discountedPrice)
                 .stock(variant.getStock())
                 .imageUrl(variant.getImageUrl())
                 .attributes(attributes.stream()

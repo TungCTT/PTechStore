@@ -121,6 +121,57 @@ public class PromotionService implements IPromotionService {
         return bestPrice;
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public java.util.Map<String, BigDecimal> calculateDiscountedPrices(java.util.Collection<ProductVariant> variants) {
+        if (variants == null || variants.isEmpty()) {
+            return java.util.Map.of();
+        }
+
+        java.util.Set<String> variantIds = new java.util.HashSet<>();
+        for (ProductVariant v : variants) {
+            if (v != null && v.getId() != null) {
+                variantIds.add(v.getId());
+            }
+        }
+        if (variantIds.isEmpty()) {
+            return java.util.Map.of();
+        }
+
+        java.util.Map<String, List<PromotionItem>> promoByVariant = new java.util.HashMap<>();
+        for (PromotionItem pi : promotionItemRepository.findActivePromotionsByVariantIds(variantIds, LocalDate.now())) {
+            if (pi.getProductVariant() != null && pi.getProductVariant().getId() != null) {
+                promoByVariant
+                        .computeIfAbsent(pi.getProductVariant().getId(), k -> new java.util.ArrayList<>())
+                        .add(pi);
+            }
+        }
+
+        java.util.Map<String, BigDecimal> result = new java.util.HashMap<>(variants.size());
+        for (ProductVariant v : variants) {
+            if (v == null || v.getId() == null) continue;
+            BigDecimal originalPrice = v.getPrice();
+            if (originalPrice == null) {
+                result.put(v.getId(), BigDecimal.ZERO);
+                continue;
+            }
+            List<PromotionItem> activeItems = promoByVariant.get(v.getId());
+            if (activeItems == null || activeItems.isEmpty()) {
+                result.put(v.getId(), originalPrice);
+                continue;
+            }
+            BigDecimal bestPrice = originalPrice;
+            for (PromotionItem item : activeItems) {
+                BigDecimal candidate = computeDiscountedPrice(originalPrice, item.getType(), item.getValue());
+                if (candidate.compareTo(bestPrice) < 0) {
+                    bestPrice = candidate;
+                }
+            }
+            result.put(v.getId(), bestPrice);
+        }
+        return result;
+    }
+
     private Promotion findPromotion(String id) {
         return promotionRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.PROMOTION_NOT_EXISTED));
