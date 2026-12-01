@@ -48,14 +48,20 @@ flowchart LR
 - **Build PC**: Tự chọn cấu hình linh kiện theo từng danh mục và thêm đồng loạt vào giỏ hàng.
 - **Giỏ hàng & Thanh toán**: Áp dụng mã giảm giá (Voucher), tự động tính chiết khấu hạng thành viên (P-Member) & phí vận chuyển, thanh toán **VNPay** hoặc **COD**, nhận tại cửa hàng hoặc giao hàng tận nơi.
 - **Tài khoản cá nhân**: Quản lý sổ địa chỉ, theo dõi đơn hàng & vận đơn (`carrier`, `trackingCode`), yêu cầu hoàn tiền, lịch sử tích điểm/hạng thành viên, kho voucher, quản lý đánh giá & bình luận.
-- **AI Chatbot Widget**: Tư vấn chọn sản phẩm, so sánh cấu hình và gợi ý mua hàng trực tiếp theo dữ liệu thật của cửa hàng.
+- **Widget AI Chatbot tích hợp**: Trò chuyện trực tiếp với trợ lý tư vấn sản phẩm ngay trên mọi trang (chi tiết ở mục 3).
 
 ### 2. Trang quản trị (`admin-app`)
 - Quản lý **Sản phẩm, Biến thể (SKU), Thuộc tính, Thông số kỹ thuật, Danh mục, Thương hiệu, Nhà cung cấp**, upload ảnh trực tiếp lên **AWS S3**.
 - Quản lý **Nhập kho (Stock Entry)**, **Đơn hàng & Vận đơn (Shipment)**, **Yêu cầu hoàn tiền (Refund)**, **Khuyến mãi (Promotion)**, **Mã giảm giá (Voucher)**, **Hạng thành viên (Tier)** và **Người dùng**.
 - **Kiểm duyệt Đánh giá & Bình luận (Moderation)**: Duyệt, từ chối và phản hồi đánh giá/câu hỏi của khách hàng ngay trên cổng Admin kèm badge thông báo số lượng chờ duyệt.
 
-### 3. Điểm nhấn kỹ thuật & Tối ưu hệ thống
+### 3. Trợ lý AI Chatbot RAG (`rag-chatbot`)
+- **Phân loại ý định hai tầng (Local DL Intent Router + LLM Fallback)**: Sử dụng mô hình **PhoBERT** chạy cục bộ qua **ONNX Runtime** kết hợp phát hiện ngoài phân phối (**Centroid OOD Rejection**) để định tuyến nhanh câu hỏi (tư vấn sản phẩm, hỏi chính sách, tra cứu đơn hàng, tán gẫu...) và tự động fallback sang **Google Gemini** với các câu phức tạp.
+- **Hybrid Retrieval (RAG)**: Kết hợp tìm kiếm ngữ nghĩa vector trên **PostgreSQL (`pgvector`)** (`gemini-embedding-001`, 768 chiều) và tìm kiếm từ khóa trên **Elasticsearch** cho cả sản phẩm lẫn tài liệu chính sách cửa hàng.
+- **Tư vấn & Gợi ý sản phẩm theo dữ liệu thật**: Truy vấn giá, tồn kho và thông số thực tế từ `backend-service`, trả về thẻ sản phẩm có thể bấm xem chi tiết ngay trong khung chat.
+- **Nhớ ngữ cảnh hội thoại**: Lưu lịch sử hội thoại theo phiên trên **Redis** (`SESSION_TTL_SECONDS`, `MAX_HISTORY_MESSAGES`) giúp khách hỏi nối tiếp tự nhiên.
+
+### 4. Điểm nhấn kỹ thuật & Tối ưu hệ thống
 - **Khử truy vấn N+1**: Tối ưu bằng `@EntityGraph` và batch query `IN (...)` trên `ProductService`, `OrderService`, `ProductReviewService`, `ProductCommentService` và `PromotionService`.
 - **Database Indexing**: Đánh composite/single index cho các bảng truy vấn nóng (`orders`, `order_item`, `product_variant`, `product_image`, `product_specification`, `reviews`, `comments`, `shipment`, `invalidated_token`).
 - **Chống Race Condition / Oversell**: Sử dụng Pessimistic Write Lock (`@Lock(PESSIMISTIC_WRITE)`) khi trừ tồn kho, áp voucher, cập nhật giỏ hàng và cộng điểm thành viên.
@@ -116,15 +122,37 @@ VNPAY_TMN_CODE=your-vnpay-tmn-code
 VNPAY_SECRET_KEY=your-vnpay-secret-key
 ```
 
-Tạo file `.env` trong `rag-chatbot/` bằng cách copy từ file mẫu [`rag-chatbot/.env.example`](rag-chatbot/.env.example) rồi điền các khóa cần thiết:
-```bash
-cp rag-chatbot/.env.example rag-chatbot/.env
+Tạo file `.env` trong `rag-chatbot/` (có thể copy từ [`rag-chatbot/.env.example`](rag-chatbot/.env.example)):
+```env
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_ROUTER_MODEL=gemini-2.5-flash
+GEMINI_GENERATOR_MODEL=gemini-2.5-flash
+GEMINI_EMBEDDING_MODEL=gemini-embedding-001
+EMBEDDING_DIMENSION=768
+GEMINI_THINKING_BUDGET=0
+
+SPRING_BOOT_BASE_URL=http://localhost:8080/ptech
+SPRING_BOOT_TIMEOUT=15.0
+
+ELASTICSEARCH_URL=http://localhost:9200
+ES_PRODUCT_INDEX=ptech_products
+ES_POLICY_INDEX=ptech_policies
+
+POSTGRES_DSN=postgresql://postgres:postgres@localhost:5432/ptech
+PG_PRODUCT_TABLE=rag_product_embeddings
+
+REDIS_URL=redis://localhost:6379/0
+SESSION_TTL_SECONDS=86400
+MAX_HISTORY_MESSAGES=12
+
+LOCAL_INTENT_ROUTER_ENABLED=true
+LOCAL_INTENT_MODEL_TYPE=phobert
+LOCAL_INTENT_MODEL_DIR=artifacts/intent_router
+
+APP_HOST=0.0.0.0
+APP_PORT=8000
+CORS_ORIGINS=["http://localhost:3000","http://localhost:8080"]
 ```
-Các biến chính cần cấu hình trong `rag-chatbot/.env`:
-- **Google Gemini**: `GEMINI_API_KEY`, `GEMINI_ROUTER_MODEL`, `GEMINI_GENERATOR_MODEL`, `GEMINI_EMBEDDING_MODEL`
-- **Kết nối dịch vụ**: `SPRING_BOOT_BASE_URL` (`http://localhost:8080/ptech`), `POSTGRES_DSN` (`postgresql://postgres:postgres@localhost:5432/ptech`), `REDIS_URL` (`redis://localhost:6379/0`), `ELASTICSEARCH_URL` (`http://localhost:9200`)
-- **Local Intent Router (PhoBERT + OOD)**: `LOCAL_INTENT_ROUTER_ENABLED=true`, `LOCAL_INTENT_MODEL_TYPE=phobert`, `LOCAL_INTENT_MODEL_DIR=artifacts/intent_router`
-- **Server & CORS**: `APP_PORT=8000`, `CORS_ORIGINS=["http://localhost:3000","http://localhost:8080"]`
 
 ### Bước 3: Chạy các dịch vụ
 
