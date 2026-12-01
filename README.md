@@ -116,7 +116,15 @@ VNPAY_TMN_CODE=your-vnpay-tmn-code
 VNPAY_SECRET_KEY=your-vnpay-secret-key
 ```
 
-Tạo file `.env` trong `rag-chatbot/` với `GEMINI_API_KEY`, thông tin kết nối PostgreSQL và Redis tương ứng.
+Tạo file `.env` trong `rag-chatbot/` bằng cách copy từ file mẫu [`rag-chatbot/.env.example`](rag-chatbot/.env.example) rồi điền các khóa cần thiết:
+```bash
+cp rag-chatbot/.env.example rag-chatbot/.env
+```
+Các biến chính cần cấu hình trong `rag-chatbot/.env`:
+- **Google Gemini**: `GEMINI_API_KEY`, `GEMINI_ROUTER_MODEL`, `GEMINI_GENERATOR_MODEL`, `GEMINI_EMBEDDING_MODEL`
+- **Kết nối dịch vụ**: `SPRING_BOOT_BASE_URL` (`http://localhost:8080/ptech`), `POSTGRES_DSN` (`postgresql://postgres:postgres@localhost:5432/ptech`), `REDIS_URL` (`redis://localhost:6379/0`), `ELASTICSEARCH_URL` (`http://localhost:9200`)
+- **Local Intent Router (PhoBERT + OOD)**: `LOCAL_INTENT_ROUTER_ENABLED=true`, `LOCAL_INTENT_MODEL_TYPE=phobert`, `LOCAL_INTENT_MODEL_DIR=artifacts/intent_router`
+- **Server & CORS**: `APP_PORT=8000`, `CORS_ORIGINS=["http://localhost:3000","http://localhost:8080"]`
 
 ### Bước 3: Chạy các dịch vụ
 
