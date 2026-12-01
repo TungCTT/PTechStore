@@ -221,7 +221,7 @@ export const LAPTOP_MEGA_DATA = {
   brandTitle: "Thương hiệu Laptop",
   priceTitle: "Phân khúc giá Laptop",
   brands: [
-    { id: "apple", label: " MacBook", color: "#111827", fontWeight: 700 },
+    { id: "apple", label: "MacBook", color: "#111827", fontWeight: 700 },
     { id: "asus", label: "ASUS", color: "#0f172a", fontWeight: 800, letterSpacing: "0.06em" },
     { id: "lenovo", label: "Lenovo", color: "#dc2626", fontWeight: 800 },
     { id: "dell", label: "DELL", color: "#0369a1", fontWeight: 800 },
@@ -538,7 +538,7 @@ export const HERO_SLIDES = [
     id: "slide-macbook",
     tabTop: "MACBOOK & ULTRABOOK",
     tabSub: "Mỏng nhẹ, hiệu năng đỉnh",
-    brand: " MacBook",
+    brand: "MacBook",
     title: "MacBook Pro 14 & MacBook Air M3 Chính Hãng",
     priceText: "Giá từ 27.99 Triệu",
     perks: [

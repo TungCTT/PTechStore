@@ -1,5 +1,7 @@
 package com.ptechstore.backend_service.controller;
 
+import com.ptechstore.backend_service.common.annotation.RateLimit;
+import com.ptechstore.backend_service.common.type.RateLimitType;
 import com.ptechstore.backend_service.dto.custom.ApiResponse;
 import com.ptechstore.backend_service.dto.request.PasswordCreationRequest;
 import com.ptechstore.backend_service.dto.request.UserCreationRequest;
@@ -23,6 +25,7 @@ public class UserController {
     IUserService userService;
 
     @PostMapping
+    @RateLimit(requests = 60, duration = 60, type = RateLimitType.IP)
     ApiResponse<UserResponse> createUser(@RequestBody @Valid UserCreationRequest request) {
         return ApiResponse.<UserResponse>builder()
                 .result(userService.createUser(request))

@@ -92,7 +92,7 @@ public enum ErrorCode {
     CONTENT_REQUIRED(1083, "Content must not be blank", HttpStatus.BAD_REQUEST),
     REVIEW_PURCHASE_REQUIRED(1084, "Bạn cần mua và nhận hàng thành công sản phẩm này trước khi đánh giá", HttpStatus.BAD_REQUEST),
     ORDER_PAYMENT_REQUIRED(1085, "Đơn hàng VNPay cần được thanh toán trước khi xử lý hoặc giao hàng", HttpStatus.BAD_REQUEST),
-    TOO_MANY_REQUESTS(1071, "Too many requests, please try again later", HttpStatus.TOO_MANY_REQUESTS),
+    TOO_MANY_REQUESTS(1086, "Too many requests, please try again later", HttpStatus.TOO_MANY_REQUESTS),
     ;
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {

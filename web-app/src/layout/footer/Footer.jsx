@@ -30,7 +30,12 @@ const PAYMENT_METHODS = [
   "COD",
 ];
 
-const SOCIAL_CHANNELS = ["Facebook", "YouTube", "TikTok", "Zalo"];
+const SOCIAL_CHANNELS = [
+  { label: "Facebook", href: "https://www.facebook.com" },
+  { label: "YouTube", href: "https://www.youtube.com" },
+  { label: "TikTok", href: "https://www.tiktok.com" },
+  { label: "Zalo", href: "https://zalo.me" },
+];
 
 export default function Footer() {
   return (
@@ -53,18 +58,28 @@ export default function Footer() {
               <li>
                 <CallIcon size={16} />
                 <span>
-                  Mua hàng &amp; Tư vấn: <strong>1800 0000</strong> (08:00 - 21:30)
+                  Mua hàng &amp; Tư vấn:{" "}
+                  <a href="tel:18000000" className="footer__contact-link">
+                    <strong>1800 0000</strong>
+                  </a>{" "}
+                  (08:00 - 21:30)
                 </span>
               </li>
               <li>
                 <ShieldCheckIcon size={16} />
                 <span>
-                  Hỗ trợ &amp; Bảo hành: <strong>1800 0001</strong> (08:00 - 21:30)
+                  Hỗ trợ &amp; Bảo hành:{" "}
+                  <a href="tel:18000001" className="footer__contact-link">
+                    <strong>1800 0001</strong>
+                  </a>{" "}
+                  (08:00 - 21:30)
                 </span>
               </li>
               <li>
                 <MailIcon size={16} />
-                <span>support@ptechstore.com</span>
+                <a href="mailto:support@ptechstore.com" className="footer__contact-link">
+                  support@ptechstore.com
+                </a>
               </li>
             </ul>
             <button
@@ -126,10 +141,16 @@ export default function Footer() {
             <div className="footer__block">
               <span className="footer__sublabel">Kết nối với chúng tôi</span>
               <div className="footer__socials">
-                {SOCIAL_CHANNELS.map((channel) => (
-                  <button type="button" key={channel} className="footer__social-btn">
-                    {channel}
-                  </button>
+                {SOCIAL_CHANNELS.map(({ label, href }) => (
+                  <a
+                    key={label}
+                    href={href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="footer__social-btn"
+                  >
+                    {label}
+                  </a>
                 ))}
               </div>
             </div>

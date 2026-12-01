@@ -474,10 +474,12 @@ function ShowcaseProductCard({ item, isLiked, onToggleLike }) {
   return (
     <article className="hcs-card">
       <div className="hcs-card__badges">
-        <span className="hcs-badge-discount">
-          Giảm {item.discountPercent || 10}%
-        </span>
-        <span className="hcs-badge-installment">Trả góp 0%</span>
+        {item.discountPercent > 0 && (
+          <span className="hcs-badge-discount">
+            Giảm {item.discountPercent}%
+          </span>
+        )}
+        <span className="hcs-badge-installment">Chính hãng</span>
       </div>
 
       <Link to={`/products/${item.id}`} className="hcs-card__thumb">

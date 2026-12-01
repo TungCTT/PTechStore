@@ -1,6 +1,8 @@
 package com.ptechstore.backend_service.controller;
 
+import com.ptechstore.backend_service.common.annotation.RateLimit;
 import com.ptechstore.backend_service.common.type.ModerationStatus;
+import com.ptechstore.backend_service.common.type.RateLimitType;
 import com.ptechstore.backend_service.dto.custom.ApiResponse;
 import com.ptechstore.backend_service.dto.request.ModerationUpdateRequest;
 import com.ptechstore.backend_service.dto.request.ProductReviewCreationRequest;
@@ -40,6 +42,7 @@ public class ProductReviewController {
     }
 
     @PostMapping
+    @RateLimit(requests = 60, duration = 60, type = RateLimitType.USER)
     ApiResponse<ProductReviewResponse> create(@RequestBody @Valid ProductReviewCreationRequest request) {
         return ApiResponse.<ProductReviewResponse>builder()
                 .result(productReviewService.create(request))

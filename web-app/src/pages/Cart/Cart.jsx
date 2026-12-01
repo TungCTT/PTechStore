@@ -427,35 +427,31 @@ export default function Cart() {
                 </button>
               </div>
 
-              {/* QR App Box */}
-              <div className="cart-qr-card">
-                <div className="cart-qr-box" aria-hidden="true">
-                  <svg viewBox="0 0 80 80" width="66" height="66">
-                    <rect width="80" height="80" fill="#ffffff" />
-                    <rect x="4" y="4" width="22" height="22" fill="none" stroke="#0f172a" strokeWidth="4" />
-                    <rect x="10" y="10" width="10" height="10" fill="#0f172a" />
-                    <rect x="54" y="4" width="22" height="22" fill="none" stroke="#0f172a" strokeWidth="4" />
-                    <rect x="60" y="10" width="10" height="10" fill="#0f172a" />
-                    <rect x="4" y="54" width="22" height="22" fill="none" stroke="#0f172a" strokeWidth="4" />
-                    <rect x="10" y="60" width="10" height="10" fill="#0f172a" />
-                    <rect x="32" y="8" width="6" height="6" fill="#0f172a" />
-                    <rect x="42" y="14" width="6" height="12" fill="#0f172a" />
-                    <rect x="8" y="34" width="14" height="6" fill="#0f172a" />
-                    <rect x="52" y="34" width="10" height="6" fill="#0f172a" />
-                    <rect x="66" y="42" width="10" height="10" fill="#0f172a" />
-                    <rect x="34" y="56" width="12" height="6" fill="#0f172a" />
-                    <rect x="52" y="54" width="8" height="18" fill="#0f172a" />
-                    <rect x="64" y="64" width="12" height="12" fill="#0f172a" />
-                    <rect x="31" y="31" width="18" height="18" rx="3" fill="#d70018" />
-                    <text x="40" y="44" textAnchor="middle" fill="#ffffff" fontSize="12" fontWeight="800">
-                      P
-                    </text>
+              {/* Cam kết mua sắm PTechStore */}
+              <div className="cart-trust-card">
+                <div className="cart-trust-item">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#d70018" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M12 2l8 3v6c0 5-3.4 9.4-8 11-4.6-1.6-8-6-8-11V5z" />
+                    <path d="M9 12l2 2 4-4" />
                   </svg>
+                  <span>Chính hãng 100% · Xuất VAT đầy đủ</span>
                 </div>
-                <p>
-                  Đăng nhập qua ứng dụng PTechStore để tận hưởng thêm nhiều ưu
-                  đãi
-                </p>
+                <div className="cart-trust-item">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#d70018" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="1" y="3" width="15" height="13" />
+                    <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+                    <circle cx="5.5" cy="18.5" r="2.5" />
+                    <circle cx="18.5" cy="18.5" r="2.5" />
+                  </svg>
+                  <span>Miễn phí giao hàng cho đơn từ 300.000đ</span>
+                </div>
+                <div className="cart-trust-item">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#d70018" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="2" y="5" width="20" height="14" rx="2" />
+                    <line x1="2" y1="10" x2="22" y2="10" />
+                  </svg>
+                  <span>Hỗ trợ VNPay &amp; COD · Đổi trả 7 ngày</span>
+                </div>
               </div>
             </div>
           </div>

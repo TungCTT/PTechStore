@@ -59,7 +59,7 @@ export default function CategoryFeaturedSection({
                 ) : (
                   <span />
                 )}
-                <span className="cat-badge-blue">Trả góp 0%</span>
+                <span className="cat-badge-blue">Chính hãng</span>
               </div>
 
               <Link to={`/products/${item.id}`} className="cat-feat-img-wrap">
