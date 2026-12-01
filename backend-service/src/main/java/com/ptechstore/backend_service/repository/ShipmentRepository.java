@@ -20,5 +20,7 @@ public interface ShipmentRepository extends JpaRepository<Shipment, String> {
 
     List<Shipment> findAllByOrder_IdOrderByCreatedAtDesc(String orderId);
 
+    List<Shipment> findAllByOrder_IdInOrderByCreatedAtDesc(Collection<String> orderIds);
+
     boolean existsByOrder_Id(String orderId);
 }

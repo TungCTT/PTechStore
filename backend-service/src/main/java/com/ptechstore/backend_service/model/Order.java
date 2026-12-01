@@ -12,7 +12,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Entity(name = "CustomerOrder")
-@Table(name = "customer_order")
+@Table(name = "customer_order", indexes = {
+        @Index(name = "idx_customer_order_user_created", columnList = "user_id, created_at"),
+        @Index(name = "idx_customer_order_status", columnList = "status")
+})
 @Getter
 @Setter
 @NoArgsConstructor

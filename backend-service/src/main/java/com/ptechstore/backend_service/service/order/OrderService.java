@@ -192,32 +192,29 @@ public class OrderService implements IOrderService {
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<OrderResponse> getAll(OrderStatus status) {
         List<Order> orders = status == null
                 ? orderRepository.findAllByOrderByCreatedAtDesc()
                 : orderRepository.findAllByStatusOrderByCreatedAtDesc(status);
 
-        return orders.stream()
-                .map(order -> toResponse(order, orderItemRepository.findAllByOrder_Id(order.getId())))
-                .toList();
+        return toResponses(orders);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<OrderResponse> getMyOrders() {
         User currentUser = getCurrentUser();
-        return orderRepository.findAllByUser_IdOrderByCreatedAtDesc(currentUser.getId()).stream()
-                .map(order -> toResponse(order, orderItemRepository.findAllByOrder_Id(order.getId())))
-                .toList();
+        return toResponses(orderRepository.findAllByUser_IdOrderByCreatedAtDesc(currentUser.getId()));
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<OrderResponse> getByUserId(String userId) {
         if (!userRepository.existsById(userId))
             throw new AppException(ErrorCode.USER_NOT_EXISTED);
 
-        return orderRepository.findAllByUser_IdOrderByCreatedAtDesc(userId).stream()
-                .map(order -> toResponse(order, orderItemRepository.findAllByOrder_Id(order.getId())))
-                .toList();
+        return toResponses(orderRepository.findAllByUser_IdOrderByCreatedAtDesc(userId));
     }
 
     @Override
@@ -585,11 +582,57 @@ public class OrderService implements IOrderService {
         }
     }
 
-    private OrderResponse toResponse(Order order, List<OrderItem> items) {
-        List<OrderItemResponse> itemResponses = items.stream()
-                .map(this::toItemResponse)
-                .toList();
+    private List<OrderResponse> toResponses(List<Order> orders) {
+        if (orders == null || orders.isEmpty()) {
+            return List.of();
+        }
 
+        java.util.Set<String> orderIds = orders.stream()
+                .map(Order::getId)
+                .filter(java.util.Objects::nonNull)
+                .collect(java.util.stream.Collectors.toSet());
+
+        // Batch 1: OrderItems + ProductVariant
+        java.util.Map<String, List<OrderItem>> itemsByOrder = new java.util.HashMap<>();
+        for (OrderItem item : orderItemRepository.findAllByOrder_IdIn(orderIds)) {
+            if (item.getOrder() != null && item.getOrder().getId() != null) {
+                itemsByOrder.computeIfAbsent(item.getOrder().getId(), k -> new ArrayList<>()).add(item);
+            }
+        }
+
+        // Batch 2: VoucherUsage + Voucher
+        java.util.Map<String, String> voucherCodeByOrder = new java.util.HashMap<>();
+        for (VoucherUsage vu : voucherUsageRepository.findAllByOrder_IdIn(orderIds)) {
+            if (vu.getOrder() != null && vu.getOrder().getId() != null && vu.getVoucher() != null) {
+                voucherCodeByOrder.putIfAbsent(vu.getOrder().getId(), vu.getVoucher().getCode());
+            }
+        }
+
+        // Batch 3: Shipments (already ordered by createdAt DESC)
+        java.util.Map<String, Shipment> latestShipmentByOrder = new java.util.HashMap<>();
+        java.util.Map<String, LocalDateTime> deliveredAtByOrder = new java.util.HashMap<>();
+        for (Shipment s : shipmentRepository.findAllByOrder_IdInOrderByCreatedAtDesc(orderIds)) {
+            if (s.getOrder() == null || s.getOrder().getId() == null) continue;
+            String oid = s.getOrder().getId();
+            latestShipmentByOrder.putIfAbsent(oid, s);
+            if (s.getDeliveredAt() != null && DELIVERED_SHIPMENT_STATUSES.contains(s.getStatus())) {
+                deliveredAtByOrder.merge(oid, s.getDeliveredAt(),
+                        (existing, candidate) -> candidate.isAfter(existing) ? candidate : existing);
+            }
+        }
+
+        return orders.stream()
+                .map(order -> buildOrderResponse(
+                        order,
+                        itemsByOrder.getOrDefault(order.getId(), List.of()),
+                        voucherCodeByOrder.get(order.getId()),
+                        latestShipmentByOrder.get(order.getId()),
+                        deliveredAtByOrder.get(order.getId())
+                ))
+                .toList();
+    }
+
+    private OrderResponse toResponse(Order order, List<OrderItem> items) {
         String voucherCode = voucherUsageRepository.findByOrder_Id(order.getId())
                 .map(vu -> vu.getVoucher().getCode())
                 .orElse(null);
@@ -602,6 +645,19 @@ public class OrderService implements IOrderService {
 
         Shipment latestShipment = shipmentRepository.findFirstByOrder_IdOrderByCreatedAtDesc(order.getId())
                 .orElse(null);
+
+        return buildOrderResponse(order, items, voucherCode, latestShipment, deliveredAt);
+    }
+
+    private OrderResponse buildOrderResponse(
+            Order order,
+            List<OrderItem> items,
+            String voucherCode,
+            Shipment latestShipment,
+            LocalDateTime deliveredAt) {
+        List<OrderItemResponse> itemResponses = items.stream()
+                .map(this::toItemResponse)
+                .toList();
 
         return OrderResponse.builder()
                 .id(order.getId())

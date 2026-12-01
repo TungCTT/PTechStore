@@ -8,7 +8,9 @@ import java.math.BigDecimal;
 import java.util.List;
 
 @Entity
-@Table(name = "product_variant")
+@Table(name = "product_variant", indexes = {
+        @Index(name = "idx_product_variant_product", columnList = "product_id")
+})
 @Getter
 @Setter
 @NoArgsConstructor

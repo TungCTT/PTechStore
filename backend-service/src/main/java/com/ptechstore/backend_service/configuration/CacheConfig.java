@@ -19,6 +19,8 @@ public class CacheConfig {
     public static final String CATEGORIES = "categories";
     public static final String BRANDS = "brands";
     public static final String PRODUCTS = "products";
+    public static final String PRODUCT_FEATURED = "productFeatured";
+    public static final String PRODUCT_RELATED = "productRelated";
 
     @Bean
     public RedisCacheManager cacheManager(RedisConnectionFactory connectionFactory) {
@@ -39,6 +41,8 @@ public class CacheConfig {
                 .withCacheConfiguration(CATEGORIES, defaults.entryTtl(Duration.ofHours(1)))
                 .withCacheConfiguration(BRANDS, defaults.entryTtl(Duration.ofHours(1)))
                 .withCacheConfiguration(PRODUCTS, defaults.entryTtl(Duration.ofMinutes(3)))
+                .withCacheConfiguration(PRODUCT_FEATURED, defaults.entryTtl(Duration.ofMinutes(5)))
+                .withCacheConfiguration(PRODUCT_RELATED, defaults.entryTtl(Duration.ofMinutes(5)))
                 .build();
     }
 }

@@ -1,6 +1,7 @@
 package com.ptechstore.backend_service.dto.request;
 
-import jakarta.validation.constraints.NotBlank;
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.*;
 import lombok.experimental.FieldDefaults;
 
@@ -16,5 +17,7 @@ public class AddressUpdateRequest {
     String district;
     String ward;
     String detailAddress;
-    boolean isDefault;
+    @JsonProperty("default")
+    @JsonAlias("isDefault")
+    Boolean isDefault;
 }

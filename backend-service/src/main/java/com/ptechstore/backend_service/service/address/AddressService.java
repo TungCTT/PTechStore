@@ -41,9 +41,10 @@ public class AddressService implements IAddressService {
         address.setDistrict(request.getDistrict());
         address.setWard(request.getWard());
         address.setDetailAddress(request.getDetailAddress());
-        address.setDefault(request.isDefault());
+        boolean isDefault = Boolean.TRUE.equals(request.getIsDefault());
+        address.setDefault(isDefault);
 
-        if (request.isDefault())
+        if (isDefault)
             clearOtherDefaults(targetUser.getId(), null);
 
         return toResponse(addressRepository.save(address));
@@ -78,9 +79,10 @@ public class AddressService implements IAddressService {
         address.setDistrict(request.getDistrict());
         address.setWard(request.getWard());
         address.setDetailAddress(request.getDetailAddress());
-        address.setDefault(request.isDefault());
+        boolean isDefault = Boolean.TRUE.equals(request.getIsDefault());
+        address.setDefault(isDefault);
 
-        if (request.isDefault())
+        if (isDefault)
             clearOtherDefaults(address.getUser().getId(), id);
 
         return toResponse(addressRepository.save(address));
