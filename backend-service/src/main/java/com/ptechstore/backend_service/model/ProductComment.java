@@ -8,7 +8,12 @@ import lombok.experimental.FieldDefaults;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "comments")
+@Table(name = "comments", indexes = {
+        @Index(name = "idx_comments_target_status", columnList = "target_id, status"),
+        @Index(name = "idx_comments_user", columnList = "user_id"),
+        @Index(name = "idx_comments_parent", columnList = "parent_comment_id"),
+        @Index(name = "idx_comments_status_created", columnList = "status, created_at")
+})
 @Getter
 @Setter
 @NoArgsConstructor

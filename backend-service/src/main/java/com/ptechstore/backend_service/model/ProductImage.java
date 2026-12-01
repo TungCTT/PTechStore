@@ -5,7 +5,9 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 
 @Entity
-@Table(name = "product_image")
+@Table(name = "product_image", indexes = {
+        @Index(name = "idx_product_image_product", columnList = "product_id")
+})
 @Getter
 @Setter
 @AllArgsConstructor

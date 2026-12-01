@@ -1,5 +1,6 @@
 package com.ptechstore.backend_service.service.product;
 
+import com.ptechstore.backend_service.configuration.CacheConfig;
 import com.ptechstore.backend_service.dto.response.ProductResponse;
 import com.ptechstore.backend_service.dto.response.ProductVariantResponse;
 import com.ptechstore.backend_service.repository.OrderItemRepository;
@@ -8,6 +9,7 @@ import com.ptechstore.backend_service.repository.UserRepository;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -177,11 +179,15 @@ public class ProductRecommendationService {
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(
+            cacheNames = CacheConfig.PRODUCT_FEATURED,
+            key = "(#categoryId != null ? #categoryId : 'all') + ':' + #limit"
+    )
     public List<ProductResponse> getFeatured(String categoryId, int limit) {
         int safeLimit = Math.max(1, Math.min(limit, 20));
         List<ProductResponse> allProducts = productService.getAll();
         if (allProducts == null || allProducts.isEmpty()) {
-            return List.of();
+            return new ArrayList<>();
         }
 
         List<ProductResponse> candidates = StringUtils.hasText(categoryId)
@@ -191,7 +197,7 @@ public class ProductRecommendationService {
                 : allProducts;
 
         if (candidates.isEmpty()) {
-            return List.of();
+            return new ArrayList<>();
         }
 
         Map<String, Long> soldMap = new HashMap<>();
@@ -237,15 +243,19 @@ public class ProductRecommendationService {
         return scored.stream()
                 .limit(safeLimit)
                 .map(ScoredProduct::product)
-                .toList();
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     @Transactional(readOnly = true)
+    @Cacheable(
+            cacheNames = CacheConfig.PRODUCT_RELATED,
+            key = "#productId + ':' + #limit"
+    )
     public List<ProductResponse> getRelated(String productId, int limit) {
         int safeLimit = Math.max(1, Math.min(limit, 12));
         List<ProductResponse> allProducts = productService.getAll();
         if (allProducts == null || allProducts.isEmpty()) {
-            return List.of();
+            return new ArrayList<>();
         }
 
         ProductResponse target = allProducts.stream()
@@ -329,7 +339,7 @@ public class ProductRecommendationService {
         return scored.stream()
                 .limit(safeLimit)
                 .map(ScoredProduct::product)
-                .toList();
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
     private double resolveMinPrice(ProductResponse p) {

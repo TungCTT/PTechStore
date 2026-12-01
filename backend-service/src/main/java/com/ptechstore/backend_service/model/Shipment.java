@@ -8,7 +8,9 @@ import lombok.experimental.FieldDefaults;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "shipment")
+@Table(name = "shipment", indexes = {
+        @Index(name = "idx_shipment_order", columnList = "order_id")
+})
 @Getter
 @Setter
 @NoArgsConstructor
