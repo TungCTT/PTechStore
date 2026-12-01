@@ -176,12 +176,24 @@ npm start
 ```bash
 cd admin-app
 npm install
-npm start
+
+# Linux / macOS:
+PORT=3001 npm start
+
+# Windows PowerShell:
+$env:PORT=3001; npm start
 ```
+*(Hoặc tạo file `admin-app/.env` với dòng `PORT=3001` rồi chạy `npm start`.)*
 
 **4. AI RAG Chatbot (`http://localhost:8000`)**
 ```bash
 cd rag-chatbot
+
+# Windows (chạy nhanh bằng script có sẵn):
+.\start.ps1
+# hoặc CMD: start.bat
+
+# Hoặc chạy thủ công (mọi hệ điều hành):
 pip install -r requirements.txt
 uvicorn app.main:app --reload --port 8000
 ```
