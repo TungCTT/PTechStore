@@ -79,6 +79,7 @@
 }
 
 .cat-badge-blue {
+  margin-left: auto;
   background: #dbeafe;
   color: #2563eb;
   font-size: 10.5px;

@@ -155,7 +155,10 @@ export const validateVariantForm = (values, existingVariants = [], editingVarian
     errors.stock = "Tồn kho không được âm";
   }
 
-  if (values.imageUrl && String(values.imageUrl).trim().length > 255) {
+  const imageUrl = String(values.imageUrl || "").trim();
+  if (!imageUrl) {
+    errors.imageUrl = "Vui lòng thêm ảnh đại diện cho biến thể";
+  } else if (imageUrl.length > 255) {
     errors.imageUrl = "URL ảnh đại diện biến thể tối đa 255 ký tự";
   }
 

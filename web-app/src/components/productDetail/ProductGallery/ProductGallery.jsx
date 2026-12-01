@@ -148,20 +148,6 @@ export default function ProductGallery({
       </div>
 
       <div className="pdp-thumbs">
-        <button type="button" className="pdp-thumb pdp-thumb--feature">
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-          >
-            <rect x="3" y="5" width="18" height="14" rx="3" />
-            <polygon points="10 9 15 12 10 15 10 9" fill="currentColor" />
-          </svg>
-          <span>Video</span>
-        </button>
         {images.map((imgUrl, idx) => (
           <button
             key={idx}

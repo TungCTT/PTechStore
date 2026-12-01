@@ -693,32 +693,28 @@
 }
 
 /* QR Card */
-.cart-qr-card {
+.cart-trust-card {
   background: #ffffff;
   border-radius: 12px;
-  padding: 12px 14px;
+  padding: 14px 16px;
   box-shadow: 0 1px 6px rgba(15, 23, 42, 0.05);
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: column;
+  gap: 10px;
 }
 
-.cart-qr-box {
-  width: 72px;
-  height: 72px;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
+.cart-trust-item {
   display: flex;
   align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: #334155;
+  font-weight: 500;
 }
 
-.cart-qr-card p {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.45;
-  color: #334155;
+.cart-trust-item svg {
+  flex-shrink: 0;
 }
 
 @media (max-width: 960px) {
