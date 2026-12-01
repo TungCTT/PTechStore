@@ -115,6 +115,18 @@ export default function Checkout() {
     };
   }, [user?.id]);
 
+  useEffect(() => {
+    if (deliveryMethod !== "DELIVERY" || useNewAddress || !selectedAddressId) return;
+    const chosen = addresses.find((a) => a.id === selectedAddressId);
+    if (!chosen) return;
+    if (chosen.recipientName) {
+      setRecipientName(chosen.recipientName);
+    }
+    if (chosen.phone) {
+      setRecipientPhone(chosen.phone);
+    }
+  }, [deliveryMethod, useNewAddress, selectedAddressId, addresses]);
+
   const summary = useMemo(() => {
     let totalQty = 0;
     let totalOriginal = 0;
