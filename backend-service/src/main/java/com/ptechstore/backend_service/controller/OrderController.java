@@ -85,6 +85,7 @@ public class OrderController {
     }
 
     @PatchMapping("/{orderId}/return")
+    @PreAuthorize("hasRole('ADMIN')")
     ApiResponse<OrderResponse> returnMyOrder(
             @PathVariable String orderId,
             @RequestBody(required = false) OrderReturnRequest request) {

@@ -108,6 +108,20 @@ export const REFUND_STATUS_META = {
   CANCELLED: { label: "Đã hủy", tone: "muted" },
 };
 
+export const SHIPMENT_STATUS_META = {
+  PREPARING: { label: "Đang chuẩn bị", tone: "warning" },
+  SHIPPED: { label: "Đang vận chuyển", tone: "info" },
+  IN_TRANSIT: { label: "Đang trung chuyển", tone: "info" },
+  DELIVERED: { label: "Đã giao hàng", tone: "success" },
+  FAILED: { label: "Giao thất bại", tone: "danger" },
+  RETURNED: { label: "Đã hoàn trả", tone: "muted" },
+};
+
+export const CARRIER_LABELS = {
+  STORE_PICKUP: "Nhận tại cửa hàng",
+  STANDARD_DELIVERY: "Giao hàng tiêu chuẩn",
+};
+
 export const getOrderStatusMeta = (status) =>
   ORDER_STATUS_META[status] || { label: status || "—", tone: "muted" };
 
@@ -119,5 +133,13 @@ export const getPaymentStatusMeta = (paymentStatus) =>
 
 export const getRefundStatusMeta = (status) =>
   REFUND_STATUS_META[status] || { label: status || "—", tone: "muted" };
+
+export const getShipmentStatusMeta = (status) =>
+  SHIPMENT_STATUS_META[status] || { label: status || "—", tone: "muted" };
+
+export const formatCarrierLabel = (carrier) => {
+  if (!carrier) return "—";
+  return CARRIER_LABELS[carrier] || carrier;
+};
 
 export const shortId = (id) => (id ? String(id).slice(0, 8).toUpperCase() : "—");

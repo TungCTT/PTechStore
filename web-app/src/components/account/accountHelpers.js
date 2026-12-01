@@ -24,6 +24,45 @@ export const PAYMENT_METHOD_LABELS = {
   OTHER: "Khác",
 };
 
+export const SHIPMENT_STATUS_LABELS = {
+  PREPARING: "Đang chuẩn bị hàng",
+  SHIPPED: "Đã bàn giao vận chuyển",
+  IN_TRANSIT: "Đang vận chuyển",
+  DELIVERED: "Đã giao hàng",
+  FAILED: "Giao thất bại",
+  RETURNED: "Đã hoàn trả",
+};
+
+export const CARRIER_LABELS = {
+  STORE_PICKUP: "Nhận tại cửa hàng",
+  STANDARD_DELIVERY: "Giao hàng tiêu chuẩn",
+};
+
+export const formatCarrierLabel = (carrier) => {
+  if (!carrier) return "";
+  return CARRIER_LABELS[carrier] || carrier;
+};
+
+export const toLocalDateInputValue = (date = new Date()) => {
+  const d = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(d.getTime())) return "";
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+};
+
+export const parseLocalDateBoundary = (dateStr, endOfDay = false) => {
+  if (!dateStr || typeof dateStr !== "string") return null;
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
+  if (!match) return null;
+  const [, y, m, d] = match.map(Number);
+  const dt = endOfDay
+    ? new Date(y, m - 1, d, 23, 59, 59, 999)
+    : new Date(y, m - 1, d, 0, 0, 0, 0);
+  return Number.isNaN(dt.getTime()) ? null : dt.getTime();
+};
+
 export const formatDateVN = (dateStr) => {
   if (!dateStr) return "";
   const date = new Date(dateStr);

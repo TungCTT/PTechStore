@@ -43,3 +43,114 @@
   color: var(--c-text-sub);
   border-color: #e0e0e0;
 }
+
+.order-shipment-box {
+  padding: 14px 16px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius);
+  background: #fafbfc;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.order-shipment-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.order-shipment-sub {
+  margin-left: 10px;
+  font-size: 12.5px;
+  color: var(--c-text-sub);
+}
+
+.status-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  border: 1px solid transparent;
+}
+
+.status-pill.tone-warning {
+  background: #fff4e0;
+  color: var(--c-warning);
+  border-color: #ffe0b2;
+}
+
+.status-pill.tone-info {
+  background: var(--c-navy-soft);
+  color: var(--c-navy);
+  border-color: #cfd4e6;
+}
+
+.status-pill.tone-success {
+  background: #e8f5e9;
+  color: var(--c-success);
+  border-color: #c8e6c9;
+}
+
+.status-pill.tone-danger {
+  background: #fdecea;
+  color: var(--c-danger);
+  border-color: #f5c6cb;
+}
+
+.status-pill.tone-muted {
+  background: #f1f1f1;
+  color: var(--c-text-sub);
+  border-color: #e0e0e0;
+}
+
+.order-shipment-note {
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: #fff4e0;
+  color: var(--c-warning);
+  border: 1px solid #ffe0b2;
+  font-size: 12.5px;
+}
+
+.order-shipment-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px 16px;
+  font-size: 13px;
+}
+
+.order-shipment-meta span {
+  color: var(--c-text-sub);
+}
+
+.order-shipment-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 12px;
+  align-items: end;
+  padding-top: 8px;
+  border-top: 1px dashed var(--c-border);
+}
+
+.order-shipment-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.order-shipment-hint {
+  font-size: 11.5px;
+  color: var(--c-text-sub);
+}
+
+@media (max-width: 768px) {
+  .order-shipment-form {
+    grid-template-columns: 1fr;
+  }
+}

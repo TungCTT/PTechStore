@@ -30,6 +30,9 @@ import {
   toDateInputValue,
   getOrderStatusMeta,
   getPaymentStatusMeta,
+  getShipmentStatusMeta,
+  formatCarrierLabel,
+  PAYMENT_METHOD_LABELS,
 } from "../../utils/formatters";
 import { applyConditions } from "../../utils/filterConditions";
 import { exportRowsToCsv } from "../../utils/exportCsv";
@@ -53,6 +56,18 @@ const ORDER_STATUSES = [
 ];
 
 const PAYMENT_STATUSES = ["PENDING", "PAID", "FAILED", "REFUNDED"];
+const VNPAY_FULFILLMENT_STATUSES = ["PROCESSING", "SHIPPED", "DELIVERED"];
+
+const isStorePickupOrder = (order) =>
+  String(order?.shippingAddress || "")
+    .trim()
+    .toLowerCase()
+    .startsWith("nhận tại cửa hàng");
+
+const isVnpayFulfillmentBlocked = (order, targetStatus) =>
+  order?.paymentMethod === "VNPAY" &&
+  order?.paymentStatus !== "PAID" &&
+  VNPAY_FULFILLMENT_STATUSES.includes(targetStatus);
 
 const INITIAL_VOUCHER_DRAFT = {
   code: "",
@@ -107,6 +122,8 @@ function Orders() {
   const [selectedIds, setSelectedIds] = useState([]);
 
   const [selectedOrder, setSelectedOrder] = useState(null);
+  const [shipmentCarrier, setShipmentCarrier] = useState("");
+  const [shipmentTrackingCode, setShipmentTrackingCode] = useState("");
   const [conflictState, setConflictState] = useState(null);
 
   // Voucher Draft
@@ -151,21 +168,46 @@ function Orders() {
     [variants, productMap]
   );
 
+  const syncShipmentDraft = useCallback((order) => {
+    if (!order) return;
+    setShipmentCarrier(order.carrier === "STORE_PICKUP" ? "" : order.carrier || "");
+    setShipmentTrackingCode(order.trackingCode || "");
+  }, []);
+
   const handleOpenOrderDetailTab = useCallback(
     (order) => {
       setSelectedOrder(order);
+      syncShipmentDraft(order);
       openFormTab(`#Đơn #${order.orderCode}`);
     },
-    [openFormTab]
+    [openFormTab, syncShipmentDraft]
   );
 
   const handleUpdateOrderStatus = useCallback(
-    async (order, nextStatus, nextPaymentStatus, forceOverwrite = false) => {
+    async (
+      order,
+      nextStatus,
+      nextPaymentStatus,
+      forceOverwrite = false,
+      shipmentExtra = {}
+    ) => {
       const baseHash = computeSnapshotHash(order, ["status", "paymentStatus"]);
       const payload = {
         status: nextStatus || order.status,
-        paymentStatus: nextPaymentStatus || order.paymentStatus,
       };
+      if (
+        nextPaymentStatus !== undefined &&
+        nextPaymentStatus !== null &&
+        nextPaymentStatus !== ""
+      ) {
+        payload.paymentStatus = nextPaymentStatus;
+      }
+      if (shipmentExtra.carrier && shipmentExtra.carrier.trim()) {
+        payload.carrier = shipmentExtra.carrier.trim();
+      }
+      if (shipmentExtra.trackingCode && shipmentExtra.trackingCode.trim()) {
+        payload.trackingCode = shipmentExtra.trackingCode.trim();
+      }
 
       try {
         const updated = await updateOrderStatus(order.id, payload, {
@@ -175,6 +217,7 @@ function Orders() {
         dispatch(upsertOrder(updated));
         if (selectedOrder?.id === updated.id) {
           setSelectedOrder(updated);
+          syncShipmentDraft(updated);
         }
         if (payload.status === "CANCELLED") {
           dispatch(fetchAllAdminData({ silent: true }));
@@ -196,7 +239,7 @@ function Orders() {
         }
       }
     },
-    [dispatch, selectedOrder?.id, showError, showSuccess]
+    [dispatch, selectedOrder?.id, showError, showSuccess, syncShipmentDraft]
   );
 
   const orderAdvancedFields = useMemo(
@@ -423,11 +466,15 @@ function Orders() {
                 value={o.status}
                 onClick={(e) => e.stopPropagation()}
                 onChange={(e) =>
-                  handleUpdateOrderStatus(o, e.target.value, o.paymentStatus)
+                  handleUpdateOrderStatus(o, e.target.value, undefined)
                 }
               >
                 {ORDER_STATUSES.map((st) => (
-                  <option key={st} value={st}>
+                  <option
+                    key={st}
+                    value={st}
+                    disabled={isVnpayFulfillmentBlocked(o, st)}
+                  >
                     {getOrderStatusMeta(st).label}
                   </option>
                 ))}
@@ -583,7 +630,11 @@ function Orders() {
             { id: conflictState.orderId, orderCode: "" },
             conflictState.localDraftData.status,
             conflictState.localDraftData.paymentStatus,
-            true
+            true,
+            {
+              carrier: conflictState.localDraftData.carrier,
+              trackingCode: conflictState.localDraftData.trackingCode,
+            }
           );
         }}
       />
@@ -711,12 +762,23 @@ function Orders() {
                       handleUpdateOrderStatus(
                         selectedOrder,
                         e.target.value,
-                        selectedOrder.paymentStatus
+                        undefined,
+                        false,
+                        isStorePickupOrder(selectedOrder)
+                          ? {}
+                          : {
+                              carrier: shipmentCarrier,
+                              trackingCode: shipmentTrackingCode,
+                            }
                       )
                     }
                   >
                     {ORDER_STATUSES.map((st) => (
-                      <option key={st} value={st}>
+                      <option
+                        key={st}
+                        value={st}
+                        disabled={isVnpayFulfillmentBlocked(selectedOrder, st)}
+                      >
                         {getOrderStatusMeta(st).label}
                       </option>
                     ))}
@@ -743,6 +805,128 @@ function Orders() {
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <div className="order-shipment-box">
+                <div className="order-shipment-head">
+                  <div>
+                    <strong>Thông tin vận chuyển / nhận hàng</strong>
+                    <span className="order-shipment-sub">
+                      {isStorePickupOrder(selectedOrder)
+                        ? "Nhận tại cửa hàng"
+                        : "Giao hàng tận nơi"}{" "}
+                      ·{" "}
+                      {PAYMENT_METHOD_LABELS[selectedOrder.paymentMethod] ||
+                        selectedOrder.paymentMethod}
+                    </span>
+                  </div>
+                  <span
+                    className={`status-pill tone-${
+                      selectedOrder.shipmentStatus
+                        ? getShipmentStatusMeta(selectedOrder.shipmentStatus).tone
+                        : "muted"
+                    }`}
+                  >
+                    {selectedOrder.shipmentStatus
+                      ? getShipmentStatusMeta(selectedOrder.shipmentStatus).label
+                      : "Chưa tạo vận đơn"}
+                  </span>
+                </div>
+
+                {selectedOrder.paymentMethod === "VNPAY" &&
+                  selectedOrder.paymentStatus !== "PAID" && (
+                    <div className="order-shipment-note">
+                      Đơn VNPAY chưa thanh toán — chỉ có thể chuyển sang Đang xử lý,
+                      Đang giao hoặc Đã giao sau khi thanh toán thành công.
+                    </div>
+                  )}
+
+                <div className="order-shipment-meta">
+                  <div>
+                    <span>Đơn vị vận chuyển:</span>{" "}
+                    <strong>{formatCarrierLabel(selectedOrder.carrier)}</strong>
+                  </div>
+                  <div>
+                    <span>Mã vận đơn:</span>{" "}
+                    <strong className="mono">
+                      {selectedOrder.trackingCode || "—"}
+                    </strong>
+                  </div>
+                  <div>
+                    <span>Ngày gửi:</span>{" "}
+                    <strong>{formatDateTime(selectedOrder.shippedAt)}</strong>
+                  </div>
+                  <div>
+                    <span>Ngày giao:</span>{" "}
+                    <strong>{formatDateTime(selectedOrder.deliveredAt)}</strong>
+                  </div>
+                </div>
+
+                {!isStorePickupOrder(selectedOrder) &&
+                  selectedOrder.status !== "CANCELLED" &&
+                  selectedOrder.status !== "RETURNED" && (
+                    <div className="order-shipment-form">
+                      <div className="ptech-field">
+                        <label className="ptech-field__label">
+                          Đơn vị vận chuyển
+                        </label>
+                        <input
+                          type="text"
+                          list="ptech-carrier-options"
+                          className="ptech-field__input"
+                          value={shipmentCarrier}
+                          onChange={(e) => setShipmentCarrier(e.target.value)}
+                          placeholder="VD: GHN, GHTK, VNPost..."
+                        />
+                        <datalist id="ptech-carrier-options">
+                          <option value="GHN" />
+                          <option value="GHTK" />
+                          <option value="VNPost" />
+                          <option value="Viettel Post" />
+                          <option value="J&T Express" />
+                          <option value="STANDARD_DELIVERY" />
+                        </datalist>
+                      </div>
+
+                      <div className="ptech-field">
+                        <label className="ptech-field__label">Mã vận đơn</label>
+                        <input
+                          type="text"
+                          className="ptech-field__input"
+                          value={shipmentTrackingCode}
+                          onChange={(e) => setShipmentTrackingCode(e.target.value)}
+                          placeholder="VD: GHN-998877"
+                        />
+                      </div>
+
+                      <div className="order-shipment-actions">
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={!VNPAY_FULFILLMENT_STATUSES.includes(selectedOrder.status)}
+                          onClick={() =>
+                            handleUpdateOrderStatus(
+                              selectedOrder,
+                              selectedOrder.status,
+                              undefined,
+                              false,
+                              {
+                                carrier: shipmentCarrier,
+                                trackingCode: shipmentTrackingCode,
+                              }
+                            )
+                          }
+                        >
+                          Lưu vận đơn
+                        </Button>
+                        {!VNPAY_FULFILLMENT_STATUSES.includes(selectedOrder.status) && (
+                          <span className="order-shipment-hint">
+                            Chuyển sang Đang xử lý / Đang giao để lưu vận đơn.
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  )}
               </div>
 
               <div className="dt-scroll">

@@ -7,6 +7,7 @@ import com.ptechstore.backend_service.dto.response.PaymentUrlResponse;
 import com.ptechstore.backend_service.service.payment.IPaymentService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.validation.Valid;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
 import lombok.experimental.FieldDefaults;
@@ -39,7 +40,7 @@ public class PaymentController {
     }
 
     @PostMapping("/create")
-    ApiResponse<PaymentUrlResponse> create(HttpServletRequest request, @RequestBody PaymentRequest paymentRequest) {
+    ApiResponse<PaymentUrlResponse> create(HttpServletRequest request, @RequestBody @Valid PaymentRequest paymentRequest) {
         return ApiResponse.<PaymentUrlResponse>builder()
                 .result(paymentService.createPayUrl(request, paymentRequest))
                 .build();
