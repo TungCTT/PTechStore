@@ -148,7 +148,10 @@ public class ProductReviewService {
     }
 
     @Transactional
-    @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
+    @CacheEvict(
+            cacheNames = {CacheConfig.PRODUCTS, CacheConfig.PRODUCT_FEATURED, CacheConfig.PRODUCT_RELATED},
+            allEntries = true
+    )
     public ProductReviewResponse moderate(String id, ModerationUpdateRequest request) {
         ProductReview review = productReviewRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.REVIEW_NOT_EXISTED));
@@ -170,7 +173,10 @@ public class ProductReviewService {
     }
 
     @Transactional
-    @CacheEvict(cacheNames = CacheConfig.PRODUCTS, allEntries = true)
+    @CacheEvict(
+            cacheNames = {CacheConfig.PRODUCTS, CacheConfig.PRODUCT_FEATURED, CacheConfig.PRODUCT_RELATED},
+            allEntries = true
+    )
     public void delete(String id) {
         ProductReview review = productReviewRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.REVIEW_NOT_EXISTED));
