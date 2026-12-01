@@ -24,15 +24,8 @@ const QUICK_KEYWORDS = [
 
 const mapEsDocToCard = (doc, idx = 0) => {
   const price = Number(doc.minPrice) || 0;
-  const maxPrice = Number(doc.maxPrice) || 0;
-  const oldPrice =
-    maxPrice > price
-      ? maxPrice
-      : price > 0
-        ? Math.round((price * 1.15) / 10000) * 10000
-        : 0;
-  const discountPercent =
-    oldPrice > price ? Math.round(((oldPrice - price) / oldPrice) * 100) : 12;
+  const oldPrice = null;
+  const discountPercent = 0;
 
   const catSlug = (doc.categorySlug || "").toLowerCase();
   const catName = doc.categoryName || "Sản phẩm";
@@ -53,11 +46,10 @@ const mapEsDocToCard = (doc, idx = 0) => {
     price,
     oldPrice,
     discountPercent,
-    promoNote: isLaptop
-      ? "Tặng Balo PTech + Giảm 20% khi mua kèm Chuột, Bàn phím cơ, Tai nghe"
-      : "Tích điểm P-Member & dùng Voucher giảm đến 500.000đ",
+    promoNote: "Tích điểm P-Member & dùng Voucher giảm đến 500.000đ",
     badgeOverlay: null,
-    rating: 5,
+    rating: Number(doc.averageRating) || 0,
+    reviewCount: Number(doc.reviewCount) || 0,
     image: resolveProductImage(
       {
         name: doc.name,

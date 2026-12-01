@@ -509,6 +509,7 @@
 }
 
 .hcs-badge-installment {
+  margin-left: auto;
   background: #dbeafe;
   color: #2563eb;
   font-size: 10.5px;

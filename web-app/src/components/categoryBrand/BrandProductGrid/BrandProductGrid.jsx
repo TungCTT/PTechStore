@@ -25,8 +25,10 @@ export default function BrandProductGrid({
         {visibleProducts.map((item) => (
           <div key={item.id} className="cb-prod-card">
             <div className="cb-prod-badges">
-              <span className="cb-badge-red">Giảm {item.discountPercent}%</span>
-              <span className="cb-badge-blue">Trả góp 0%</span>
+              {item.discountPercent > 0 && (
+                <span className="cb-badge-red">Giảm {item.discountPercent}%</span>
+              )}
+              <span className="cb-badge-blue">Chính hãng</span>
             </div>
 
             <Link to={`/products/${item.id}`} className="cb-prod-img-wrap">

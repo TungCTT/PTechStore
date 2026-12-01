@@ -120,8 +120,23 @@ export const buildProductView = (apiProduct) => {
     })
     .filter(Boolean);
 
+  const variantImages = variants
+    .map((v) => String(v?.imageUrl || "").trim())
+    .filter((url) => url && !url.includes("placehold.co"));
+
+  const combinedImages = [];
+  const seenImageUrls = new Set();
+  [...apiImages, ...variantImages].forEach((url) => {
+    if (!seenImageUrls.has(url)) {
+      seenImageUrls.add(url);
+      combinedImages.push(url);
+    }
+  });
+
   const images =
-    apiImages.length > 0 ? apiImages : [resolveProductImage(apiProduct, 0)];
+    combinedImages.length > 0
+      ? combinedImages
+      : [resolveProductImage(apiProduct, 0)];
 
   const specifications = (apiProduct.specifications || []).map((s) => ({
     name: s.name,
