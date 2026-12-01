@@ -197,7 +197,12 @@ export default function Header() {
         </div>
 
         <div className="container header__main-inner">
-          <Link to="/" className="header__logo" aria-label="PTechStore - Trang chủ">
+          <Link
+            to="/"
+            className="header__logo"
+            aria-label="PTechStore - Trang chủ"
+            onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+          >
             <Logo variant="red-header" />
           </Link>
 

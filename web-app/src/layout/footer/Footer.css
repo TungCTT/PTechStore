@@ -20,6 +20,8 @@
 .footer__logo {
   display: inline-flex;
   margin-bottom: 12px;
+  text-decoration: none;
+  cursor: pointer;
 }
 
 .footer__desc {

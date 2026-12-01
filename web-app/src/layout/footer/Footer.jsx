@@ -38,9 +38,14 @@ export default function Footer() {
       <div className="container footer__main">
         <div className="footer__grid">
           <div className="footer__col footer__brand">
-            <div className="footer__logo">
+            <Link
+              to="/"
+              className="footer__logo"
+              aria-label="PTechStore - Trang chủ"
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+            >
               <Logo variant="red-dark" />
-            </div>
+            </Link>
             <p className="footer__desc">
               Hệ thống bán lẻ thiết bị công nghệ chính hãng, bảo hành minh bạch và giao hàng toàn quốc.
             </p>
