@@ -17,6 +17,7 @@ import com.ptechstore.backend_service.model.Product;
 import com.ptechstore.backend_service.model.ProductImage;
 import com.ptechstore.backend_service.model.ProductSpecification;
 import com.ptechstore.backend_service.model.ProductVariant;
+import com.ptechstore.backend_service.producer.ProductEsSyncProducer;
 import com.ptechstore.backend_service.repository.ProductImageRepository;
 import com.ptechstore.backend_service.repository.ProductRepository;
 import com.ptechstore.backend_service.repository.ProductSpecificationRepository;
@@ -87,6 +88,7 @@ public class ProductSearchService {
     ProductImageRepository productImageRepository;
     ProductSpecificationRepository specificationRepository;
     IPromotionService promotionService;
+    ProductEsSyncProducer productEsSyncProducer;
 
     @Transactional(readOnly = true)
     public long reindexAll() {
@@ -122,13 +124,34 @@ public class ProductSearchService {
     }
 
     public void indexProductQuietly(Product product) {
+        if (product == null || product.getId() == null) {
+            return;
+        }
+        if (product.getStatus() != ProductStatus.ACTIVE) {
+            productEsSyncProducer.publishDelete(product.getId());
+            return;
+        }
+        productEsSyncProducer.publishUpsert(product.getId());
+    }
+
+    public void deleteProductQuietly(String productId) {
+        if (productId == null) {
+            return;
+        }
+        productEsSyncProducer.publishDelete(productId);
+    }
+
+    @Transactional(readOnly = true)
+    public void syncProductById(String productId) {
+        if (productId == null) {
+            return;
+        }
+        Product product = productRepository.findById(productId).orElse(null);
+        if (product == null || product.getStatus() != ProductStatus.ACTIVE) {
+            deleteProductFromEs(productId);
+            return;
+        }
         try {
-            if (product == null || product.getStatus() != ProductStatus.ACTIVE) {
-                if (product != null) {
-                    deleteProductQuietly(product.getId());
-                }
-                return;
-            }
             ensureIndexExists();
             ProductDocument doc = toDocument(product);
             elasticsearchClient.index(i -> i
@@ -138,19 +161,22 @@ public class ProductSearchService {
                     .refresh(Refresh.True)
             );
         } catch (Exception ex) {
-            log.warn("[Elasticsearch] Failed to index product {}: {}",
-                    product != null ? product.getId() : "null", ex.getMessage());
+            throw new RuntimeException("Failed to index product " + productId + " to Elasticsearch", ex);
         }
     }
 
-    public void deleteProductQuietly(String productId) {
+    public void deleteProductFromEs(String productId) {
+        if (productId == null) {
+            return;
+        }
         try {
-            if (productId == null) return;
             boolean exists = elasticsearchClient.indices().exists(e -> e.index(INDEX_NAME)).value();
-            if (!exists) return;
+            if (!exists) {
+                return;
+            }
             elasticsearchClient.delete(d -> d.index(INDEX_NAME).id(productId));
         } catch (Exception ex) {
-            log.warn("[Elasticsearch] Failed to delete product {} from ES: {}", productId, ex.getMessage());
+            throw new RuntimeException("Failed to delete product " + productId + " from Elasticsearch", ex);
         }
     }
 
