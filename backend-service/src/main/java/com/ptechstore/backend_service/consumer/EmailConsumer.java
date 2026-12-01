@@ -38,7 +38,9 @@ public class EmailConsumer {
                 default -> log.warn("Unknown email type: {}", emailMessage.getEmailType());
             }
         } catch (Exception e) {
-            log.error("Failed to process email message for: {}", emailMessage.getRecipientEmail(), e);
+            log.error("Failed to process email message id={} for: {} (will retry / route to DLQ)",
+                    emailMessage.getMessageId(), emailMessage.getRecipientEmail(), e);
+            throw e;
         }
     }
 }
