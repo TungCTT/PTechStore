@@ -175,8 +175,9 @@ export default function HeroSection() {
                     </strong>
                   </div>
                   <p className="hero-smember-desc">
-                    Đăng nhập P-Member để lưu cấu hình Build PC và nhận chiết
-                    khấu thành viên.
+                    {isAuthenticated
+                      ? "Sẵn sàng Build PC, săn voucher độc quyền và tích điểm nâng hạng P-Member."
+                      : "Đăng nhập P-Member để lưu cấu hình Build PC và nhận chiết khấu thành viên."}
                   </p>
                   {!isAuthenticated && (
                     <div className="hero-smember-auth">
