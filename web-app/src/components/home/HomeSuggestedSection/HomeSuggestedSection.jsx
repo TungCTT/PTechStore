@@ -150,11 +150,13 @@ export default function HomeSuggestedSection() {
                 <article key={item.id} className="home-suggest-card">
                   {/* Top Badges */}
                   <div className="home-suggest-card__badges">
-                    <span className="home-suggest-badge-discount">
-                      Giảm {item.discountPercent || 10}%
-                    </span>
+                    {item.discountPercent > 0 && (
+                      <span className="home-suggest-badge-discount">
+                        Giảm {item.discountPercent}%
+                      </span>
+                    )}
                     <span className="home-suggest-badge-installment">
-                      Trả góp 0%
+                      Chính hãng
                     </span>
                   </div>
 

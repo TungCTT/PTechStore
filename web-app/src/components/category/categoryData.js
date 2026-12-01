@@ -575,13 +575,10 @@ export const mapApiProductToCard = (p, index = 0) => {
     rawDiscounted > 0 && rawDiscounted < rawPrice;
 
   const price = hasRealPromo ? rawDiscounted : rawPrice;
-  const oldPrice = hasRealPromo
-    ? rawPrice
-    : Math.round((price * 1.15) / 10000) * 10000;
-  const discountPercent =
-    oldPrice > price
-      ? Math.round(((oldPrice - price) / oldPrice) * 100)
-      : 12;
+  const oldPrice = hasRealPromo ? rawPrice : null;
+  const discountPercent = hasRealPromo
+    ? Math.round(((rawPrice - rawDiscounted) / rawPrice) * 100)
+    : 0;
 
   const catSlug = (p.category?.slug || "").toLowerCase();
   const catName = p.category?.name || "";

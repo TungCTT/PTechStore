@@ -188,10 +188,10 @@ export default function Header() {
               <span className="header__utility-sep" aria-hidden="true">
                 |
               </span>
-              <button type="button" className="header__utility-link">
+              <a href="tel:18000000" className="header__utility-link">
                 <CallIcon size={14} />
-                <span>1800 2097</span>
-              </button>
+                <span>1800 0000</span>
+              </a>
             </div>
           </div>
         </div>

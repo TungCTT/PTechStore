@@ -1549,6 +1549,7 @@ function Products() {
                           }));
                         }}
                         error={variantErrors.imageUrl}
+                        required
                       />
                       <label className="img-upload-label">
                         {uploadingImageKey === "edit_variant"
@@ -1562,12 +1563,16 @@ function Products() {
                           onChange={(e) => {
                             const f = e.target.files?.[0];
                             e.target.value = "";
-                            handleUploadSingleImage(f, "edit_variant", (url) =>
+                            handleUploadSingleImage(f, "edit_variant", (url) => {
                               setVarValues((prev) => ({
                                 ...prev,
                                 imageUrl: url,
-                              }))
-                            );
+                              }));
+                              setVariantErrors((prev) => ({
+                                ...prev,
+                                imageUrl: "",
+                              }));
+                            });
                           }}
                         />
                       </label>

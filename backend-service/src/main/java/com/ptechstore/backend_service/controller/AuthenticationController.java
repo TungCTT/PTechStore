@@ -1,6 +1,8 @@
 package com.ptechstore.backend_service.controller;
 
 import com.nimbusds.jose.JOSEException;
+import com.ptechstore.backend_service.common.annotation.RateLimit;
+import com.ptechstore.backend_service.common.type.RateLimitType;
 import com.ptechstore.backend_service.dto.custom.ApiResponse;
 import com.ptechstore.backend_service.dto.request.AuthenticationRequest;
 import com.ptechstore.backend_service.dto.request.IntrospectRequest;
@@ -33,6 +35,7 @@ public class AuthenticationController {
     }
 
     @PostMapping("/token")
+    @RateLimit(requests = 60, duration = 60, type = RateLimitType.IP)
     ApiResponse<AuthenticationResponse> authenticate(@RequestBody @Valid AuthenticationRequest request){
         var result = authenticationService.authenticate(request);
         return ApiResponse.<AuthenticationResponse>builder()

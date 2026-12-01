@@ -25,8 +25,10 @@ export default function CategoryProductGrid({
         {visibleProducts.map((item) => (
           <div key={item.id} className="cat-prod-card">
             <div className="cat-prod-badges">
-              <span className="cat-badge-red">Giảm {item.discountPercent}%</span>
-              <span className="cat-badge-blue">Trả góp 0%</span>
+              {item.discountPercent > 0 && (
+                <span className="cat-badge-red">Giảm {item.discountPercent}%</span>
+              )}
+              <span className="cat-badge-blue">Chính hãng</span>
             </div>
 
             <Link to={`/products/${item.id}`} className="cat-prod-img-wrap">

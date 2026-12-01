@@ -78,6 +78,7 @@ export default function ProductDetail() {
   const [tiers, setTiers] = useState([]);
 
   const [selectedAttrs, setSelectedAttrs] = useState({});
+  const [selectedVariantId, setSelectedVariantId] = useState(null);
   const [quantity, setQuantity] = useState(1);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [descExpanded, setDescExpanded] = useState(false);
@@ -240,12 +241,20 @@ export default function ProductDetail() {
       }
     });
     setSelectedAttrs(initAttrs);
+    setSelectedVariantId(firstVariant?.id || null);
   }, [productView]);
 
-  // Tìm đúng variant khớp với tất cả thuộc tính đang chọn
+  // Tìm đúng variant khớp với variant được chọn trực tiếp hoặc tất cả thuộc tính đang chọn
   const matchedVariant = useMemo(() => {
     const variants = productView.variants || [];
     if (variants.length === 0) return null;
+
+    if (selectedVariantId) {
+      const directMatch = variants.find(
+        (v) => String(v.id) === String(selectedVariantId)
+      );
+      if (directMatch) return directMatch;
+    }
 
     const attrEntries = Object.entries(selectedAttrs).filter(([, val]) =>
       Boolean(val)
@@ -275,7 +284,7 @@ export default function ProductDetail() {
     });
 
     return bestVariant;
-  }, [productView.variants, selectedAttrs]);
+  }, [productView.variants, selectedAttrs, selectedVariantId]);
 
   // Reset số lượng về 1 khi đổi biến thể
   useEffect(() => {
@@ -406,7 +415,29 @@ export default function ProductDetail() {
     }
   };
 
+  const handleSelectVariant = (variant) => {
+    if (!variant) return;
+    setSelectedVariantId(variant.id);
+    const syncedAttrs = {};
+    (variant.attributes || []).forEach((a) => {
+      if (a?.name && a?.value) {
+        syncedAttrs[a.name] = a.value;
+      }
+    });
+    setSelectedAttrs(syncedAttrs);
+
+    if (variant.imageUrl) {
+      const imgIdx = (productView.images || []).findIndex(
+        (img) => img === variant.imageUrl
+      );
+      if (imgIdx >= 0) {
+        setActiveImageIdx(imgIdx);
+      }
+    }
+  };
+
   const handleSelectAttr = (attrName, attrValue, idx) => {
+    setSelectedVariantId(null);
     const nextAttrs = { ...selectedAttrs, [attrName]: attrValue };
     const variants = productView.variants || [];
     const entries = Object.entries(nextAttrs).filter(([, v]) => Boolean(v));
@@ -614,6 +645,9 @@ export default function ProductDetail() {
               originalPrice={originalPrice}
               discountPercent={discountPercent}
               selectedVariant={matchedVariant}
+              variants={productView.variants}
+              fallbackImage={productView.images?.[0]}
+              onSelectVariant={handleSelectVariant}
               tierInfo={tierInfo}
               attributeGroups={productView.attributeGroups}
               selectedAttrs={selectedAttrs}
