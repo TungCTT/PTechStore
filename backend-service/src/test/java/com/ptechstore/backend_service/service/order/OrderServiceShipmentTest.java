@@ -7,9 +7,12 @@ import com.ptechstore.backend_service.common.type.ShipmentStatus;
 import com.ptechstore.backend_service.dto.request.OrderReturnRequest;
 import com.ptechstore.backend_service.dto.request.OrderStatusUpdateRequest;
 import com.ptechstore.backend_service.dto.response.OrderResponse;
+import com.ptechstore.backend_service.exception.AppException;
+import com.ptechstore.backend_service.exception.ErrorCode;
 import com.ptechstore.backend_service.model.Order;
 import com.ptechstore.backend_service.model.Shipment;
 import com.ptechstore.backend_service.model.User;
+import com.ptechstore.backend_service.producer.EmailProducer;
 import com.ptechstore.backend_service.repository.CartItemRepository;
 import com.ptechstore.backend_service.repository.CartRepository;
 import com.ptechstore.backend_service.repository.OrderItemRepository;
@@ -78,6 +81,8 @@ class OrderServiceShipmentTest {
     private VoucherService voucherService;
     @Mock
     private ILoyaltyPointService loyaltyPointService;
+    @Mock
+    private EmailProducer emailProducer;
 
     @InjectMocks
     private OrderService orderService;
@@ -153,6 +158,7 @@ class OrderServiceShipmentTest {
         assertEquals(savedShipment.getShippedAt(), response.getShippedAt());
         assertNull(response.getDeliveredAt());
         verify(loyaltyPointService, never()).awardPointsForOrder(any());
+        verify(emailProducer, never()).sendOrderPaidEmailEvent(any(), any());
     }
 
     @Test
@@ -193,6 +199,7 @@ class OrderServiceShipmentTest {
         assertEquals(originalShippedAt, response.getShippedAt());
         assertEquals(existingShipment.getDeliveredAt(), response.getDeliveredAt());
         verify(loyaltyPointService).awardPointsForOrder(order);
+        verify(emailProducer).sendOrderPaidEmailEvent(order, null);
     }
 
     @Test
@@ -237,6 +244,7 @@ class OrderServiceShipmentTest {
         assertEquals(ShipmentStatus.DELIVERED, response.getShipmentStatus());
         assertEquals(savedShipment.getDeliveredAt(), response.getDeliveredAt());
         verify(loyaltyPointService).awardPointsForOrder(order);
+        verify(emailProducer).sendOrderPaidEmailEvent(order, null);
     }
 
     @Test
@@ -276,6 +284,7 @@ class OrderServiceShipmentTest {
         assertEquals(PaymentStatus.PAID, response.getPaymentStatus());
         assertEquals(originalDeliveredAt, response.getDeliveredAt());
         verify(loyaltyPointService).awardPointsForOrder(order);
+        verify(emailProducer).sendOrderPaidEmailEvent(order, null);
     }
 
     @Test
@@ -403,5 +412,74 @@ class OrderServiceShipmentTest {
         assertEquals(expectedDeliveredAt, response.getDeliveredAt());
         assertEquals(ShipmentStatus.FAILED, response.getShipmentStatus());
         assertEquals("VNP-003", response.getTrackingCode());
+    }
+
+    @Test
+    void updateStatus_unpaidVnpayToProcessingShippedOrDelivered_throwsOrderPaymentRequired() {
+        for (PaymentStatus unpaidStatus : List.of(PaymentStatus.PENDING, PaymentStatus.FAILED)) {
+            for (OrderStatus target : List.of(OrderStatus.PROCESSING, OrderStatus.SHIPPED, OrderStatus.DELIVERED)) {
+                Order order = buildOrder("order-vnpay-" + unpaidStatus + "-" + target,
+                        "ORD-20261202-000100", OrderStatus.PENDING, "123 Nguyen Trai, Ha Noi");
+                order.setPaymentMethod(PaymentMethod.VNPAY);
+                order.setPaymentStatus(unpaidStatus);
+
+                when(orderRepository.findById(order.getId())).thenReturn(Optional.of(order));
+                when(orderItemRepository.findAllByOrder_Id(order.getId())).thenReturn(List.of());
+
+                OrderStatusUpdateRequest request = OrderStatusUpdateRequest.builder()
+                        .status(target)
+                        .build();
+
+                AppException ex = assertThrows(AppException.class,
+                        () -> orderService.updateStatus(order.getId(), request));
+                assertEquals(ErrorCode.ORDER_PAYMENT_REQUIRED, ex.getErrorCode());
+            }
+        }
+
+        verify(orderRepository, never()).save(any());
+        verify(shipmentRepository, never()).save(any());
+        verify(loyaltyPointService, never()).awardPointsForOrder(any());
+        verify(emailProducer, never()).sendOrderPaidEmailEvent(any(), any());
+    }
+
+    @Test
+    void updateStatus_paidVnpayToShipped_createsShipmentWithoutDuplicateLoyaltyOrEmail() {
+        Order order = buildOrder("order-vnpay-paid", "ORD-20261202-000101",
+                OrderStatus.CONFIRMED, "123 Nguyen Trai, Ha Noi");
+        order.setPaymentMethod(PaymentMethod.VNPAY);
+        order.setPaymentStatus(PaymentStatus.PAID);
+        stubSavedOrderAndEmptyRelations(order);
+
+        AtomicReference<Shipment> persisted = new AtomicReference<>();
+        when(shipmentRepository.findFirstByOrder_IdOrderByCreatedAtDesc(order.getId()))
+                .thenAnswer(inv -> Optional.ofNullable(persisted.get()));
+        when(shipmentRepository.save(any(Shipment.class))).thenAnswer(inv -> {
+            Shipment s = inv.getArgument(0);
+            persisted.set(s);
+            return s;
+        });
+        when(shipmentRepository.findFirstByOrder_IdAndStatusInAndDeliveredAtIsNotNullOrderByDeliveredAtDesc(
+                eq(order.getId()), anyCollection())).thenReturn(Optional.empty());
+
+        OrderStatusUpdateRequest request = OrderStatusUpdateRequest.builder()
+                .status(OrderStatus.SHIPPED)
+                .carrier("GHN")
+                .trackingCode("GHN-123")
+                .build();
+
+        OrderResponse response = orderService.updateStatus(order.getId(), request);
+
+        Shipment savedShipment = persisted.get();
+        assertNotNull(savedShipment);
+        assertEquals(ShipmentStatus.SHIPPED, savedShipment.getStatus());
+        assertEquals("GHN", savedShipment.getCarrier());
+        assertEquals("GHN-123", savedShipment.getTrackingCode());
+        assertNotNull(savedShipment.getShippedAt());
+
+        assertEquals(ShipmentStatus.SHIPPED, response.getShipmentStatus());
+        assertEquals("GHN", response.getCarrier());
+        assertEquals("GHN-123", response.getTrackingCode());
+        verify(loyaltyPointService, never()).awardPointsForOrder(any());
+        verify(emailProducer, never()).sendOrderPaidEmailEvent(any(), any());
     }
 }

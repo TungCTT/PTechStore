@@ -4,6 +4,7 @@ import lombok.*;
 import lombok.experimental.FieldDefaults;
 
 import java.util.Date;
+import java.util.Map;
 
 @Data
 @Builder
@@ -17,5 +18,6 @@ public class EmailMessage {
     String fullName;
     String subject;
     Date createdAt;
+    Map<String, Object> payload;
 }
 

@@ -2,6 +2,7 @@ package com.ptechstore.backend_service.consumer;
 
 import com.ptechstore.backend_service.configuration.MQConfig;
 import com.ptechstore.backend_service.dto.custom.EmailMessage;
+import com.ptechstore.backend_service.producer.EmailProducer;
 import com.ptechstore.backend_service.service.mail.IEmailService;
 import lombok.AccessLevel;
 import lombok.RequiredArgsConstructor;
@@ -19,6 +20,11 @@ public class EmailConsumer {
 
     @RabbitListener(queues = MQConfig.EMAIL_QUEUE)
     public void handleEmailMessage(EmailMessage emailMessage) {
+        if (emailMessage == null || emailMessage.getEmailType() == null) {
+            log.warn("Received invalid email message: {}", emailMessage);
+            return;
+        }
+
         try {
             log.info("📥 [RabbitMQ Consumer] Received email message: id={}, type={}, recipient={}",
                     emailMessage.getMessageId(),
@@ -26,7 +32,9 @@ public class EmailConsumer {
                     emailMessage.getRecipientEmail());
 
             switch (emailMessage.getEmailType()) {
-                case "WELCOME_REGISTER" -> emailService.sendWelcomeEmail(emailMessage);
+                case EmailProducer.TYPE_WELCOME_REGISTER -> emailService.sendWelcomeEmail(emailMessage);
+                case EmailProducer.TYPE_ORDER_CREATED -> emailService.sendOrderCreatedEmail(emailMessage);
+                case EmailProducer.TYPE_ORDER_PAID -> emailService.sendOrderPaidEmail(emailMessage);
                 default -> log.warn("Unknown email type: {}", emailMessage.getEmailType());
             }
         } catch (Exception e) {

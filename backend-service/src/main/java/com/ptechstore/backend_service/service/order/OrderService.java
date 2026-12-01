@@ -22,6 +22,7 @@ import com.ptechstore.backend_service.model.Shipment;
 import com.ptechstore.backend_service.model.User;
 import com.ptechstore.backend_service.model.Voucher;
 import com.ptechstore.backend_service.model.VoucherUsage;
+import com.ptechstore.backend_service.producer.EmailProducer;
 import com.ptechstore.backend_service.repository.CartItemRepository;
 import com.ptechstore.backend_service.repository.CartRepository;
 import com.ptechstore.backend_service.repository.OrderItemRepository;
@@ -68,6 +69,8 @@ import java.util.TreeMap;
 public class OrderService implements IOrderService {
     static final String CARRIER_STORE_PICKUP = "STORE_PICKUP";
     static final String CARRIER_STANDARD_DELIVERY = "STANDARD_DELIVERY";
+    static final BigDecimal FREE_SHIP_THRESHOLD = new BigDecimal("300000");
+    static final BigDecimal STANDARD_SHIP_FEE = new BigDecimal("30000");
     static final List<ShipmentStatus> DELIVERED_SHIPMENT_STATUSES = List.of(
             ShipmentStatus.DELIVERED,
             ShipmentStatus.RETURNED
@@ -87,6 +90,7 @@ public class OrderService implements IOrderService {
     IPromotionService promotionService;
     VoucherService voucherService;
     ILoyaltyPointService loyaltyPointService;
+    EmailProducer emailProducer;
 
     @Override
     @Transactional
@@ -140,7 +144,7 @@ public class OrderService implements IOrderService {
 
         BigDecimal baseDiscount = resolveDiscountAmount(request.getDiscountAmount(), user, itemsSubtotal);
         BigDecimal discountAmount = baseDiscount.add(voucherDiscount).min(itemsSubtotal);
-        BigDecimal shippingFee = request.getShippingFee() == null ? BigDecimal.ZERO : request.getShippingFee();
+        BigDecimal shippingFee = resolveShippingFee(request.getShippingFee(), request.getShippingAddress(), itemsSubtotal);
         BigDecimal totalAmount = itemsSubtotal.subtract(discountAmount).add(shippingFee);
 
         Order order = new Order();
@@ -187,6 +191,8 @@ public class OrderService implements IOrderService {
         List<OrderItem> savedItems = orderItemRepository.saveAll(orderItems);
 
         syncUserCartAfterOrder(user.getId(), requestedQuantities);
+
+        emailProducer.sendOrderCreatedEmailEvent(savedOrder, savedItems);
 
         return toResponse(savedOrder, savedItems);
     }
@@ -244,20 +250,31 @@ public class OrderService implements IOrderService {
 
         validateStatusTransition(currentStatus, targetStatus);
 
+        PaymentStatus effectivePaymentStatus = previousPaymentStatus;
+        if (request.getPaymentStatus() != null) {
+            effectivePaymentStatus = request.getPaymentStatus();
+        } else if (targetStatus == OrderStatus.DELIVERED
+                && order.getPaymentMethod() == PaymentMethod.COD
+                && previousPaymentStatus == PaymentStatus.PENDING) {
+            effectivePaymentStatus = PaymentStatus.PAID;
+        }
+
+        boolean isFulfillmentStatus = targetStatus == OrderStatus.PROCESSING
+                || targetStatus == OrderStatus.SHIPPED
+                || targetStatus == OrderStatus.DELIVERED;
+        if (order.getPaymentMethod() == PaymentMethod.VNPAY
+                && isFulfillmentStatus
+                && effectivePaymentStatus != PaymentStatus.PAID) {
+            throw new AppException(ErrorCode.ORDER_PAYMENT_REQUIRED);
+        }
+
         if (!isRestockedStatus(currentStatus) && isRestockedStatus(targetStatus)) {
             restoreStock(orderItems);
             releaseVoucherUsage(id);
         }
 
         order.setStatus(targetStatus);
-
-        if (request.getPaymentStatus() != null) {
-            order.setPaymentStatus(request.getPaymentStatus());
-        } else if (targetStatus == OrderStatus.DELIVERED
-                && order.getPaymentMethod() == PaymentMethod.COD
-                && order.getPaymentStatus() == PaymentStatus.PENDING) {
-            order.setPaymentStatus(PaymentStatus.PAID);
-        }
+        order.setPaymentStatus(effectivePaymentStatus);
 
         Order savedOrder = orderRepository.save(order);
         syncShipmentOnStatusChange(savedOrder, targetStatus, request.getCarrier(), request.getTrackingCode());
@@ -265,6 +282,7 @@ public class OrderService implements IOrderService {
         PaymentStatus updatedPaymentStatus = savedOrder.getPaymentStatus();
         if (previousPaymentStatus != PaymentStatus.PAID && updatedPaymentStatus == PaymentStatus.PAID) {
             loyaltyPointService.awardPointsForOrder(savedOrder);
+            emailProducer.sendOrderPaidEmailEvent(savedOrder, null);
         } else if (previousPaymentStatus == PaymentStatus.PAID && updatedPaymentStatus == PaymentStatus.REFUNDED) {
             loyaltyPointService.revokePointsForOrder(savedOrder, null);
         }
@@ -282,6 +300,9 @@ public class OrderService implements IOrderService {
             throw new AppException(ErrorCode.UNAUTHORIZED);
 
         if (order.getStatus() != OrderStatus.PENDING)
+            throw new AppException(ErrorCode.ORDER_CANNOT_BE_CANCELLED);
+
+        if (order.getPaymentStatus() == PaymentStatus.PAID)
             throw new AppException(ErrorCode.ORDER_CANNOT_BE_CANCELLED);
 
         List<OrderItem> orderItems = orderItemRepository.findAllByOrder_Id(id);
@@ -403,7 +424,7 @@ public class OrderService implements IOrderService {
     }
 
     private BigDecimal resolveDiscountAmount(BigDecimal requestedDiscount, User user, BigDecimal itemsSubtotal) {
-        if (requestedDiscount != null)
+        if (requestedDiscount != null && isCurrentUserAdmin())
             return requestedDiscount;
 
         return userTierRepository.findByUser_Id(user.getId())
@@ -416,6 +437,16 @@ public class OrderService implements IOrderService {
                             .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
                 })
                 .orElse(BigDecimal.ZERO);
+    }
+
+    private BigDecimal resolveShippingFee(BigDecimal requestedShippingFee, String shippingAddress, BigDecimal itemsSubtotal) {
+        if (requestedShippingFee != null && isCurrentUserAdmin())
+            return requestedShippingFee;
+
+        if (isStorePickupAddress(shippingAddress) || itemsSubtotal.compareTo(FREE_SHIP_THRESHOLD) >= 0)
+            return BigDecimal.ZERO;
+
+        return STANDARD_SHIP_FEE;
     }
 
     private String generateUniqueOrderCode() {
@@ -492,8 +523,12 @@ public class OrderService implements IOrderService {
     }
 
     private boolean isStorePickup(Order order) {
-        return order.getShippingAddress() != null
-                && order.getShippingAddress().trim().toLowerCase(Locale.ROOT).startsWith("nhận tại cửa hàng");
+        return isStorePickupAddress(order.getShippingAddress());
+    }
+
+    private boolean isStorePickupAddress(String shippingAddress) {
+        return shippingAddress != null
+                && shippingAddress.trim().toLowerCase(Locale.ROOT).startsWith("nhận tại cửa hàng");
     }
 
     private String resolveCarrier(String requestedCarrier, String existingCarrier, Order order) {
