@@ -640,7 +640,7 @@ export const mapApiProductToCard = (p, index = 0) => {
       price >= 300000
         ? "Tích điểm P-Member & dùng Voucher giảm đến 500.000đ"
         : "Tích điểm P-Member · Bảo hành chính hãng 1 đổi 1",
-    badgeOverlay: isLaptop ? fallback.badgeOverlay : null,
+    badgeOverlay: null,
     rating:
       Number(p.reviewCount) > 0 && Number(p.averageRating) > 0
         ? Number(Number(p.averageRating).toFixed(1))
