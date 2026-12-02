@@ -192,3 +192,31 @@
   color: #2563eb;
 }
 
+@media (max-width: 640px) {
+  .cat-filter-sort-wrap {
+    margin-top: 18px;
+  }
+
+  .cat-filter-popover,
+  .cat-filter-popover--brand {
+    min-width: min(260px, calc(100vw - 32px));
+    max-width: calc(100vw - 32px);
+  }
+
+  .cat-filter-chip {
+    height: 34px;
+    padding: 0 10px;
+    font-size: 12px;
+  }
+
+  .cat-sort-pills {
+    gap: 8px;
+  }
+
+  .cat-sort-pill {
+    height: 34px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+}
+
