@@ -39,13 +39,6 @@ export default function CategoryProductGrid({
                 <span className="cat-overlay-office">⊞ Office</span>
               )}
               <img src={item.image} alt={item.name} />
-              {(item.isLaptop === undefined || item.isLaptop) && (
-                <div className="cat-feat-Sw-icons">
-                  <span style={{ background: "#1e3a8a" }}>Ps</span>
-                  <span style={{ background: "#7c2d12" }}>Ai</span>
-                  <span style={{ background: "#dc2626" }}>W</span>
-                </div>
-              )}
             </Link>
 
             <div className="cat-spec-mini-tags">
@@ -81,10 +74,33 @@ export default function CategoryProductGrid({
 
             <div className="cat-prod-bottom">
               <div className="cat-prod-bottom-left">
-                <span className="cat-fast-ship">🚚 2 Giờ</span>
-                {item.rating && (
-                  <span className="cat-prod-rating">⭐ {item.rating}</span>
-                )}
+                <span className="cat-fast-ship">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                    <rect x="1" y="3" width="15" height="13" />
+                    <polygon points="16 8 20 8 23 11 23 16 16 16 16 8" />
+                    <circle cx="5.5" cy="18.5" r="2.5" />
+                    <circle cx="18.5" cy="18.5" r="2.5" />
+                  </svg>
+                  <strong>2 Giờ</strong>
+                </span>
+                <span
+                  className="cat-prod-rating"
+                  style={{
+                    color: Number(item.reviewCount) > 0 ? "#111827" : "#94a3b8",
+                  }}
+                >
+                  <span
+                    style={{
+                      color: Number(item.reviewCount) > 0 ? "#f59e0b" : "#94a3b8",
+                      marginRight: 3,
+                    }}
+                  >
+                    {Number(item.reviewCount) > 0 ? "★" : "☆"}
+                  </span>
+                  {Number(item.reviewCount) > 0
+                    ? `${Number(item.rating).toFixed(1).replace(/\.0$/, "")} (${item.reviewCount})`
+                    : "0"}
+                </span>
               </div>
               <Link
                 to={`/products/${item.id}`}

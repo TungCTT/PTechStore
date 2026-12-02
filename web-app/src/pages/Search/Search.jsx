@@ -5,10 +5,11 @@ import CategoryProductGrid from "../../components/category/CategoryProductGrid/C
 import CategoryTopNav from "../../components/category/CategoryTopNav/CategoryTopNav";
 import {
   PRICE_RANGE_OPTIONS,
+  mapApiProductToCard,
   resolveProductImage,
 } from "../../components/category/categoryData";
 import useNotification from "../../hooks/useNotification";
-import { esSearchProducts } from "../../services/productService";
+import { esSearchProducts, getAllProducts } from "../../services/productService";
 import "./Search.css";
 
 const QUICK_KEYWORDS = [
@@ -91,14 +92,53 @@ export default function Search() {
     const fetchResults = async () => {
       setLoading(true);
       try {
-        const res = await esSearchProducts({
-          keyword: keyword || undefined,
-          page: 0,
-          size: 40,
-        });
+        const [esRes, allProductsRes] = await Promise.allSettled([
+          esSearchProducts({
+            keyword: keyword || undefined,
+            page: 0,
+            size: 40,
+          }),
+          getAllProducts(),
+        ]);
         if (!active) return;
+
+        const res = esRes.status === "fulfilled" ? esRes.value : null;
         const list = res?.content || [];
-        setCards(list.map((doc, idx) => mapEsDocToCard(doc, idx)));
+        const productById = new Map();
+        if (allProductsRes.status === "fulfilled" && Array.isArray(allProductsRes.value)) {
+          allProductsRes.value.forEach((p) => {
+            if (p?.id) productById.set(String(p.id), p);
+          });
+        }
+
+        const mappedCards = list.map((doc, idx) => {
+          const fullProduct = productById.get(String(doc.id));
+          if (fullProduct) {
+            const card = mapApiProductToCard(fullProduct, idx);
+            return {
+              ...card,
+              categorySlug: (
+                fullProduct.category?.slug ||
+                doc.categorySlug ||
+                ""
+              ).toLowerCase(),
+              categoryName:
+                fullProduct.category?.name || doc.categoryName || "Sản phẩm",
+              brand: (
+                fullProduct.brand?.slug ||
+                fullProduct.brand?.name ||
+                doc.brandSlug ||
+                doc.brandName ||
+                ""
+              ).toLowerCase(),
+              brandName:
+                fullProduct.brand?.name || doc.brandName || "Chính hãng",
+            };
+          }
+          return mapEsDocToCard(doc, idx);
+        });
+
+        setCards(mappedCards);
         setTotalElements(res?.totalElements ?? list.length);
       } catch {
         if (!active) return;
