@@ -3,6 +3,7 @@
   color: #111827;
   padding-bottom: 84px;
   position: relative;
+  overflow-x: clip;
 }
 
 .pdp-main {
@@ -21,6 +22,7 @@
 .pdp-col-right {
   position: sticky;
   top: 76px;
+  min-width: 0;
 }
 
 /* Shared section heading & utilities used across ProductDetail subcomponents */
@@ -167,12 +169,13 @@
 
 @media (max-width: 960px) {
   .pdp-two-col {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .pdp-col-left,
   .pdp-col-right {
     position: static;
     top: auto;
+    min-width: 0;
   }
 }
