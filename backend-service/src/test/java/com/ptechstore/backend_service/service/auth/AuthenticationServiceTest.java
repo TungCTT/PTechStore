@@ -3,9 +3,11 @@ package com.ptechstore.backend_service.service.auth;
 import com.ptechstore.backend_service.common.type.PredefinedRole;
 import com.ptechstore.backend_service.dto.request.AuthenticationRequest;
 import com.ptechstore.backend_service.dto.request.ExchangeTokenRequest;
+import com.ptechstore.backend_service.dto.request.ForgotPasswordRequest;
 import com.ptechstore.backend_service.dto.request.IntrospectRequest;
 import com.ptechstore.backend_service.dto.request.LogoutRequest;
 import com.ptechstore.backend_service.dto.request.RefreshRequest;
+import com.ptechstore.backend_service.dto.request.ResetPasswordRequest;
 import com.ptechstore.backend_service.dto.response.AuthenticationResponse;
 import com.ptechstore.backend_service.dto.response.ExchangeTokenResponse;
 import com.ptechstore.backend_service.dto.response.IntrospectResponse;
@@ -16,6 +18,7 @@ import com.ptechstore.backend_service.model.InvalidatedToken;
 import com.ptechstore.backend_service.model.Permission;
 import com.ptechstore.backend_service.model.Role;
 import com.ptechstore.backend_service.model.User;
+import com.ptechstore.backend_service.producer.EmailProducer;
 import com.ptechstore.backend_service.repository.InvalidatedTokenRepository;
 import com.ptechstore.backend_service.repository.RoleRepository;
 import com.ptechstore.backend_service.repository.UserRepository;
@@ -28,9 +31,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.util.ReflectionTestUtils;
 
+import java.time.Duration;
 import java.util.Optional;
 import java.util.Set;
 
@@ -60,6 +66,12 @@ class AuthenticationServiceTest {
     private OutboundUserClient outboundUserClient;
     @Mock
     private ILoyaltyPointService loyaltyPointService;
+    @Mock
+    private StringRedisTemplate stringRedisTemplate;
+    @Mock
+    private ValueOperations<String, String> valueOperations;
+    @Mock
+    private EmailProducer emailProducer;
 
     private AuthenticationService authenticationService;
 
@@ -72,7 +84,9 @@ class AuthenticationServiceTest {
                 passwordEncoder,
                 outboundIdentityClient,
                 outboundUserClient,
-                loyaltyPointService
+                loyaltyPointService,
+                stringRedisTemplate,
+                emailProducer
         );
         ReflectionTestUtils.setField(authenticationService, "signerKey", TEST_SIGNER_KEY);
         ReflectionTestUtils.setField(authenticationService, "validDuration", 3600L);
@@ -255,5 +269,68 @@ class AuthenticationServiceTest {
 
         assertDoesNotThrow(() -> authenticationService.logout(LogoutRequest.builder().token(token).build()));
         verify(invalidatedTokenRepository, never()).save(any());
+    }
+
+    @Test
+    void forgotPassword_existingEmail_stores6DigitOtpInRedisAndSendsEmail() {
+        User user = buildSampleUser();
+        when(userRepository.findByEmail("customer@ptechstore.com")).thenReturn(Optional.of(user));
+        when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
+
+        authenticationService.forgotPassword(ForgotPasswordRequest.builder()
+                .email("  Customer@PTechStore.com ")
+                .build());
+
+        ArgumentCaptor<String> otpCaptor = ArgumentCaptor.forClass(String.class);
+        verify(valueOperations).set(
+                eq("forgot_password_otp:customer@ptechstore.com"),
+                otpCaptor.capture(),
+                eq(Duration.ofMinutes(5))
+        );
+        String generatedOtp = otpCaptor.getValue();
+        assertTrue(generatedOtp.matches("^\\d{6}$"));
+        verify(emailProducer).sendForgotPasswordOtpEmailEvent(
+                "customer@ptechstore.com", "Nguyen Van A", generatedOtp, 5);
+    }
+
+    @Test
+    void forgotPassword_nonExistentEmail_throwsUserNotExisted() {
+        when(userRepository.findByEmail("missing@ptechstore.com")).thenReturn(Optional.empty());
+
+        AppException ex = assertThrows(AppException.class, () ->
+                authenticationService.forgotPassword(ForgotPasswordRequest.builder()
+                        .email("missing@ptechstore.com")
+                        .build()));
+        assertEquals(ErrorCode.USER_NOT_EXISTED, ex.getErrorCode());
+    }
+
+    @Test
+    void resetPassword_validOtpExpiredOtpAndWrongOtp() {
+        User user = buildSampleUser();
+        when(userRepository.findByEmail("customer@ptechstore.com")).thenReturn(Optional.of(user));
+        when(stringRedisTemplate.opsForValue()).thenReturn(valueOperations);
+
+        // Expired / missing OTP
+        when(valueOperations.get("forgot_password_otp:customer@ptechstore.com")).thenReturn(null);
+        assertEquals(ErrorCode.OTP_EXPIRED, assertThrows(AppException.class, () ->
+                authenticationService.resetPassword(ResetPasswordRequest.builder()
+                        .email("customer@ptechstore.com").otp("123456").newPassword("NewPass123").build()))
+                .getErrorCode());
+
+        // Wrong OTP
+        when(valueOperations.get("forgot_password_otp:customer@ptechstore.com")).thenReturn("654321");
+        assertEquals(ErrorCode.OTP_INVALID, assertThrows(AppException.class, () ->
+                authenticationService.resetPassword(ResetPasswordRequest.builder()
+                        .email("customer@ptechstore.com").otp("111111").newPassword("NewPass123").build()))
+                .getErrorCode());
+
+        // Valid OTP
+        when(passwordEncoder.encode("NewPass123")).thenReturn("encoded-new-pass");
+        authenticationService.resetPassword(ResetPasswordRequest.builder()
+                .email("customer@ptechstore.com").otp("654321").newPassword("NewPass123").build());
+
+        assertEquals("encoded-new-pass", user.getPassword());
+        verify(userRepository).save(user);
+        verify(stringRedisTemplate).delete("forgot_password_otp:customer@ptechstore.com");
     }
 }

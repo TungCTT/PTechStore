@@ -5,9 +5,11 @@ import com.ptechstore.backend_service.common.annotation.RateLimit;
 import com.ptechstore.backend_service.common.type.RateLimitType;
 import com.ptechstore.backend_service.dto.custom.ApiResponse;
 import com.ptechstore.backend_service.dto.request.AuthenticationRequest;
+import com.ptechstore.backend_service.dto.request.ForgotPasswordRequest;
 import com.ptechstore.backend_service.dto.request.IntrospectRequest;
 import com.ptechstore.backend_service.dto.request.LogoutRequest;
 import com.ptechstore.backend_service.dto.request.RefreshRequest;
+import com.ptechstore.backend_service.dto.request.ResetPasswordRequest;
 import com.ptechstore.backend_service.dto.response.AuthenticationResponse;
 import com.ptechstore.backend_service.dto.response.IntrospectResponse;
 import com.ptechstore.backend_service.service.auth.AuthenticationService;
@@ -66,6 +68,24 @@ public class AuthenticationController {
             throws ParseException, JOSEException {
         authenticationService.logout(request);
         return ApiResponse.<Void>builder()
+                .build();
+    }
+
+    @PostMapping("/forgot-password")
+    @RateLimit(requests = 10, duration = 60, type = RateLimitType.IP)
+    ApiResponse<Void> forgotPassword(@RequestBody @Valid ForgotPasswordRequest request) {
+        authenticationService.forgotPassword(request);
+        return ApiResponse.<Void>builder()
+                .message("Mã OTP 6 số đã được gửi tới email của bạn")
+                .build();
+    }
+
+    @PostMapping("/reset-password")
+    @RateLimit(requests = 10, duration = 60, type = RateLimitType.IP)
+    ApiResponse<Void> resetPassword(@RequestBody @Valid ResetPasswordRequest request) {
+        authenticationService.resetPassword(request);
+        return ApiResponse.<Void>builder()
+                .message("Đặt lại mật khẩu thành công")
                 .build();
     }
 }

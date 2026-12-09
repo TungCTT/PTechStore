@@ -68,3 +68,61 @@
 .auth-switch a:hover {
   text-decoration: underline;
 }
+
+.auth-forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -8px;
+}
+
+.auth-forgot-row a {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.auth-forgot-row a:hover {
+  text-decoration: underline;
+}
+
+.auth-otp-banner {
+  background: #f3f4ff;
+  border: 1px solid #dbe4ff;
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #374151;
+}
+
+.auth-otp-banner strong {
+  color: #111827;
+}
+
+.auth-otp-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -4px;
+  font-size: 13.5px;
+}
+
+.auth-text-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--color-primary);
+  cursor: pointer;
+}
+
+.auth-text-btn:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.auth-text-btn:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}

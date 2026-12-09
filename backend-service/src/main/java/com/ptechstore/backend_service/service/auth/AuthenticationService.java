@@ -20,6 +20,7 @@ import com.ptechstore.backend_service.exception.ErrorCode;
 import com.ptechstore.backend_service.model.InvalidatedToken;
 import com.ptechstore.backend_service.model.Role;
 import com.ptechstore.backend_service.model.User;
+import com.ptechstore.backend_service.producer.EmailProducer;
 import com.ptechstore.backend_service.repository.InvalidatedTokenRepository;
 import com.ptechstore.backend_service.repository.RoleRepository;
 import com.ptechstore.backend_service.repository.http.OutboundIdentityClient;
@@ -32,10 +33,13 @@ import lombok.experimental.FieldDefaults;
 import lombok.experimental.NonFinal;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.util.CollectionUtils;
+import org.springframework.util.StringUtils;
 
+import java.security.SecureRandom;
 import java.text.ParseException;
 import java.time.Duration;
 import java.time.Instant;
@@ -53,6 +57,12 @@ public class AuthenticationService {
     OutboundIdentityClient outboundIdentityClient;
     OutboundUserClient outboundUserClient;
     ILoyaltyPointService loyaltyPointService;
+    StringRedisTemplate stringRedisTemplate;
+    EmailProducer emailProducer;
+
+    static final String FORGOT_PASSWORD_OTP_PREFIX = "forgot_password_otp:";
+    static final int OTP_EXPIRE_MINUTES = 5;
+    static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     @NonFinal
     @Value("${jwt.signerKey}")
@@ -89,6 +99,10 @@ public class AuthenticationService {
         boolean authenticated = passwordEncoder.matches(request.getPassword(), user.getPassword());
 
         if (!authenticated) throw new AppException(ErrorCode.UNAUTHENTICATED);
+
+        if (user.getStatus() == UserStatus.BANNED || user.getStatus() == UserStatus.INACTIVE) {
+            throw new AppException(ErrorCode.UNAUTHORIZED);
+        }
 
         var token = generateToken(user);
 
@@ -168,6 +182,46 @@ public class AuthenticationService {
         var token = generateToken(user);
 
         return AuthenticationResponse.builder().token(token).authenticated(true).build();
+    }
+
+    public void forgotPassword(ForgotPasswordRequest request) {
+        String normalizedEmail = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        User user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+
+        String otp = String.format("%06d", SECURE_RANDOM.nextInt(1_000_000));
+        stringRedisTemplate.opsForValue().set(
+                FORGOT_PASSWORD_OTP_PREFIX + normalizedEmail,
+                otp,
+                Duration.ofMinutes(OTP_EXPIRE_MINUTES)
+        );
+
+        emailProducer.sendForgotPasswordOtpEmailEvent(
+                user.getEmail(),
+                user.getFullName(),
+                otp,
+                OTP_EXPIRE_MINUTES
+        );
+    }
+
+    public void resetPassword(ResetPasswordRequest request) {
+        String normalizedEmail = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        User user = userRepository.findByEmail(normalizedEmail)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_EXISTED));
+
+        String redisKey = FORGOT_PASSWORD_OTP_PREFIX + normalizedEmail;
+        String storedOtp = stringRedisTemplate.opsForValue().get(redisKey);
+
+        if (!StringUtils.hasText(storedOtp)) {
+            throw new AppException(ErrorCode.OTP_EXPIRED);
+        }
+        if (!storedOtp.equals(request.getOtp().trim())) {
+            throw new AppException(ErrorCode.OTP_INVALID);
+        }
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+        stringRedisTemplate.delete(redisKey);
     }
 
     private void invalidateToken(SignedJWT signedJWT) throws ParseException {

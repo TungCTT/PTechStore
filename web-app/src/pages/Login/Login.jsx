@@ -96,6 +96,9 @@ export default function Login() {
           onChange={handleChange}
           error={errors.password}
         />
+        <div className="auth-forgot-row">
+          <Link to="/forgot-password">Quên mật khẩu?</Link>
+        </div>
         <Button type="submit" size="lg" fullWidth loading={loading}>
           Đăng nhập
         </Button>
