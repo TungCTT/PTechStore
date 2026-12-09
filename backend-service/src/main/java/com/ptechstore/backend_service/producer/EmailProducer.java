@@ -32,6 +32,7 @@ public class EmailProducer {
     public static final String TYPE_WELCOME_REGISTER = "WELCOME_REGISTER";
     public static final String TYPE_ORDER_CREATED = "ORDER_CREATED";
     public static final String TYPE_ORDER_PAID = "ORDER_PAID";
+    public static final String TYPE_FORGOT_PASSWORD_OTP = "FORGOT_PASSWORD_OTP";
 
     static final ZoneId VN_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     static final DateTimeFormatter PAID_AT_FORMATTER = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
@@ -123,6 +124,28 @@ public class EmailProducer {
                 .recipientEmail(order.getUser().getEmail())
                 .fullName(fullName)
                 .subject("Thanh toán thành công đơn hàng #" + order.getOrderCode() + " - PTechStore")
+                .createdAt(new Date())
+                .payload(payload)
+                .build();
+
+        publishAfterCommit(message);
+    }
+
+    public void sendForgotPasswordOtpEmailEvent(String recipientEmail, String fullName, String otp, int expireMinutes) {
+        if (!StringUtils.hasText(recipientEmail) || !StringUtils.hasText(otp)) {
+            return;
+        }
+
+        Map<String, Object> payload = new LinkedHashMap<>();
+        payload.put("otp", otp);
+        payload.put("expireMinutes", expireMinutes);
+
+        EmailMessage message = EmailMessage.builder()
+                .messageId(UUID.randomUUID().toString())
+                .emailType(TYPE_FORGOT_PASSWORD_OTP)
+                .recipientEmail(recipientEmail)
+                .fullName(fullName)
+                .subject("Mã OTP khôi phục mật khẩu - PTechStore")
                 .createdAt(new Date())
                 .payload(payload)
                 .build();

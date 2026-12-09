@@ -5,6 +5,7 @@ import AuthLayout from "../layout/AuthLayout/AuthLayout";
 import MainLayout from "../layout/MainLayout";
 import Login from "../pages/Login/Login";
 import Register from "../pages/Register/Register";
+import ForgotPassword from "../pages/ForgotPassword/ForgotPassword";
 import Authenticate from "../pages/Authenticate/Authenticate";
 import Home from "../pages/Home/Home";
 import Account from "../pages/Account/Account";
@@ -34,6 +35,7 @@ const AppRoutes = () => {
         <Route element={<AuthLayout />}>
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
         </Route>
 
         <Route path="/authenticate" element={<Authenticate />} />

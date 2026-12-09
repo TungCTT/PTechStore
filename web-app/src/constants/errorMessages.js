@@ -43,6 +43,8 @@ export const ERROR_MESSAGES = {
   1084: "Bạn cần mua và nhận hàng thành công sản phẩm này trước khi đánh giá",
   1085: "Đơn hàng VNPay cần được thanh toán trước khi xử lý hoặc giao hàng",
   1086: "Bạn thao tác quá nhanh, vui lòng thử lại sau ít phút",
+  1087: "Mã OTP không chính xác",
+  1088: "Mã OTP đã hết hạn hoặc không tồn tại",
   9999: "Đã có lỗi xảy ra, vui lòng thử lại sau",
 };
 

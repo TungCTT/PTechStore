@@ -104,6 +104,11 @@ class MessagingFlowTest {
         emailConsumer.handleEmailMessage(welcome);
         verify(emailService).sendWelcomeEmail(welcome);
 
+        EmailMessage otpMsg = EmailMessage.builder()
+                .messageId("m-2").emailType(EmailProducer.TYPE_FORGOT_PASSWORD_OTP).recipientEmail("a@ptech.vn").build();
+        emailConsumer.handleEmailMessage(otpMsg);
+        verify(emailService).sendForgotPasswordOtpEmail(otpMsg);
+
         doThrow(new RuntimeException("SMTP down")).when(emailService).sendWelcomeEmail(welcome);
         assertThrows(RuntimeException.class, () -> emailConsumer.handleEmailMessage(welcome));
     }

@@ -114,6 +114,30 @@ const SIDEBAR_GROUPS = [
       },
     ],
   },
+  {
+    id: "access",
+    title: "Users & Access",
+    items: [
+      {
+        label: "Người dùng",
+        to: "/users-roles?section=users",
+        matchPath: "/users-roles",
+        section: "users",
+      },
+      {
+        label: "Vai trò (Roles)",
+        to: "/users-roles?section=roles",
+        matchPath: "/users-roles",
+        section: "roles",
+      },
+      {
+        label: "Quyền hạn (Permissions)",
+        to: "/users-roles?section=permissions",
+        matchPath: "/users-roles",
+        section: "permissions",
+      },
+    ],
+  },
 ];
 
 function AdminLayout() {
@@ -136,6 +160,7 @@ function AdminLayout() {
     inventory: true,
     sales: true,
     engagement: true,
+    access: true,
   });
   const [gearOpen, setGearOpen] = useState(false);
   const [pendingModerationCount, setPendingModerationCount] = useState(0);
@@ -260,6 +285,19 @@ function AdminLayout() {
         mainTabLabel: `#${label}(Main)`,
       };
     }
+    if (path.startsWith("/users-roles")) {
+      const label =
+        sec === "roles"
+          ? "Vai trò (Roles)"
+          : sec === "permissions"
+          ? "Quyền hạn (Permissions)"
+          : "Người dùng";
+      return {
+        groupId: "access",
+        breadcrumb: `Users & Access: ${label}`,
+        mainTabLabel: `#${label}(Main)`,
+      };
+    }
     if (path.startsWith("/orders")) {
       const label =
         sec === "vouchers"
@@ -330,6 +368,8 @@ function AdminLayout() {
           ? "categories"
           : item.matchPath === "/reviews-comments"
           ? "reviews"
+          : item.matchPath === "/users-roles"
+          ? "users"
           : "orders");
       return currentSec === item.section;
     }

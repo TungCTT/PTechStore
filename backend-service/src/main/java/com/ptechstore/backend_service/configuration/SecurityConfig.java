@@ -25,7 +25,7 @@ public class SecurityConfig {
 
     private final String[] PUBLIC_ENDPOINTS = {
             "/users", "/auth/token", "/auth/introspect", "/auth/logout", "/auth/refresh",
-            "/auth/outbound/authentication"
+            "/auth/outbound/authentication", "/auth/forgot-password", "/auth/reset-password"
     };
 
     private final String[] PUBLIC_GET_ENDPOINTS = {

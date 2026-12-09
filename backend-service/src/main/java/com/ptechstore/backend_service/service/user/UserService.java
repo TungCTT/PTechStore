@@ -1,6 +1,7 @@
 package com.ptechstore.backend_service.service.user;
 
 import com.ptechstore.backend_service.common.type.PredefinedRole;
+import com.ptechstore.backend_service.common.type.UserStatus;
 import com.ptechstore.backend_service.dto.request.PasswordCreationRequest;
 import com.ptechstore.backend_service.dto.request.UserCreationRequest;
 import com.ptechstore.backend_service.dto.request.UserUpdateRequest;
@@ -160,10 +161,9 @@ public class UserService implements IUserService {
 
     @Override
     public void deleteUser(String id) {
-        if (!userRepository.existsById(id))
-            throw new AppException(ErrorCode.USER_NOT_EXISTED);
-
-        userRepository.deleteById(id);
+        User user = findUser(id);
+        user.setStatus(UserStatus.INACTIVE);
+        userRepository.save(user);
     }
 
     private User findUser(String id) {
