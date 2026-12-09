@@ -6,5 +6,6 @@ public interface IEmailService {
     void sendWelcomeEmail(EmailMessage emailMessage);
     void sendOrderCreatedEmail(EmailMessage emailMessage);
     void sendOrderPaidEmail(EmailMessage emailMessage);
+    void sendForgotPasswordOtpEmail(EmailMessage emailMessage);
 }
 

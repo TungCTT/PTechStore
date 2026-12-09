@@ -50,6 +50,28 @@ const authService = {
       throw parseApiError(error);
     }
   },
+
+  forgotPassword: async (email) => {
+    try {
+      const response = await axiosPublic.post("/auth/forgot-password", { email });
+      return response.data;
+    } catch (error) {
+      throw parseApiError(error);
+    }
+  },
+
+  resetPassword: async ({ email, otp, newPassword }) => {
+    try {
+      const response = await axiosPublic.post("/auth/reset-password", {
+        email,
+        otp,
+        newPassword,
+      });
+      return response.data;
+    } catch (error) {
+      throw parseApiError(error);
+    }
+  },
 };
 
 export default authService;

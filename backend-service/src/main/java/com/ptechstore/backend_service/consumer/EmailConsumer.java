@@ -35,6 +35,7 @@ public class EmailConsumer {
                 case EmailProducer.TYPE_WELCOME_REGISTER -> emailService.sendWelcomeEmail(emailMessage);
                 case EmailProducer.TYPE_ORDER_CREATED -> emailService.sendOrderCreatedEmail(emailMessage);
                 case EmailProducer.TYPE_ORDER_PAID -> emailService.sendOrderPaidEmail(emailMessage);
+                case EmailProducer.TYPE_FORGOT_PASSWORD_OTP -> emailService.sendForgotPasswordOtpEmail(emailMessage);
                 default -> log.warn("Unknown email type: {}", emailMessage.getEmailType());
             }
         } catch (Exception e) {

@@ -244,15 +244,14 @@ class UserServiceTest {
         assertEquals("Admin Updated", updated.getFullName());
         assertEquals(UserStatus.INACTIVE, updated.getStatus());
 
-        when(userRepository.existsById("u-1")).thenReturn(true);
+        user.setStatus(UserStatus.ACTIVE);
         userService.deleteUser("u-1");
-        verify(userRepository).deleteById("u-1");
+        assertEquals(UserStatus.INACTIVE, user.getStatus());
 
-        when(userRepository.existsById("missing")).thenReturn(false);
+        when(userRepository.findById("missing")).thenReturn(Optional.empty());
         AppException ex = assertThrows(AppException.class, () -> userService.deleteUser("missing"));
         assertEquals(ErrorCode.USER_NOT_EXISTED, ex.getErrorCode());
 
-        when(userRepository.findById("missing")).thenReturn(Optional.empty());
         assertThrows(AppException.class, () -> userService.getUser("missing"));
     }
 }

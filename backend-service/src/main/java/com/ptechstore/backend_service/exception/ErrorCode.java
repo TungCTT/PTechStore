@@ -93,6 +93,8 @@ public enum ErrorCode {
     REVIEW_PURCHASE_REQUIRED(1084, "Bạn cần mua và nhận hàng thành công sản phẩm này trước khi đánh giá", HttpStatus.BAD_REQUEST),
     ORDER_PAYMENT_REQUIRED(1085, "Đơn hàng VNPay cần được thanh toán trước khi xử lý hoặc giao hàng", HttpStatus.BAD_REQUEST),
     TOO_MANY_REQUESTS(1086, "Too many requests, please try again later", HttpStatus.TOO_MANY_REQUESTS),
+    OTP_INVALID(1087, "Mã OTP không chính xác", HttpStatus.BAD_REQUEST),
+    OTP_EXPIRED(1088, "Mã OTP đã hết hạn hoặc không tồn tại", HttpStatus.BAD_REQUEST),
     ;
 
     ErrorCode(int code, String message, HttpStatusCode statusCode) {

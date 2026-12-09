@@ -11,6 +11,7 @@ import Orders from "../pages/Orders/Orders";
 import RefundRequests from "../pages/RefundRequests/RefundRequests";
 import VectorManagement from "../pages/VectorManagement/VectorManagement";
 import ReviewsComments from "../pages/ReviewsComments/ReviewsComments";
+import UsersRoles from "../pages/UsersRoles/UsersRoles";
 
 function AppRoutes() {
   return (
@@ -33,6 +34,7 @@ function AppRoutes() {
         <Route path="refund-requests" element={<RefundRequests />} />
         <Route path="vector-sync" element={<VectorManagement />} />
         <Route path="reviews-comments" element={<ReviewsComments />} />
+        <Route path="users-roles" element={<UsersRoles />} />
       </Route>
 
       <Route path="*" element={<Navigate to="/" replace />} />

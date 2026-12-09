@@ -49,6 +49,11 @@ public class EmailService implements IEmailService {
         sendHtmlEmail(emailMessage, buildOrderPaidHtml(emailMessage), "order paid email");
     }
 
+    @Override
+    public void sendForgotPasswordOtpEmail(EmailMessage emailMessage) {
+        sendHtmlEmail(emailMessage, buildForgotPasswordOtpHtml(emailMessage), "forgot password OTP email");
+    }
+
     private void sendHtmlEmail(EmailMessage emailMessage, String htmlContent, String label) {
         if (!StringUtils.hasText(senderEmail)) {
             log.info("📧 [SIMULATED EMAIL] Type: {} | To: {} | Name: {} | Subject: {}",
@@ -205,6 +210,32 @@ public class EmailService implements IEmailService {
         sb.append("<p style=\"font-size: 13px; color: #6b7280;\">Trân trọng,<br/>Đội ngũ PTechStore</p>");
         sb.append("</div>");
         return sb.toString();
+    }
+
+    private String buildForgotPasswordOtpHtml(EmailMessage emailMessage) {
+        Map<String, Object> payload = emailMessage.getPayload() != null
+                ? emailMessage.getPayload()
+                : Collections.emptyMap();
+
+        String displayName = escapeHtml(StringUtils.hasText(emailMessage.getFullName()) ? emailMessage.getFullName() : "Quý khách");
+        String otp = escapeHtml(asString(payload.get("otp")));
+        String expireMinutes = escapeHtml(asString(payload.get("expireMinutes")));
+        if (!StringUtils.hasText(expireMinutes)) {
+            expireMinutes = "5";
+        }
+
+        return "<div style=\"font-family: Arial, sans-serif; max-width: 560px; margin: 0 auto; padding: 24px; border: 1px solid #e5e7eb; border-radius: 12px; color: #111827;\">"
+                + "<h2 style=\"color: #3b5bfd; margin-top: 0;\">Khôi phục mật khẩu PTechStore</h2>"
+                + "<p>Xin chào <strong>" + displayName + "</strong>,</p>"
+                + "<p>Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản của bạn. Vui lòng sử dụng mã OTP gồm 6 chữ số bên dưới:</p>"
+                + "<div style=\"background: #f3f4ff; border: 1px dashed #6366f1; border-radius: 10px; padding: 18px; text-align: center; margin: 20px 0;\">"
+                + "<span style=\"font-size: 32px; font-weight: 800; letter-spacing: 8px; color: #3b5bfd;\">" + otp + "</span>"
+                + "</div>"
+                + "<p style=\"font-size: 14px;\">Mã OTP có hiệu lực trong vòng <strong>" + expireMinutes + " phút</strong> và chỉ sử dụng được một lần.</p>"
+                + "<p style=\"font-size: 13px; color: #6b7280;\">Nếu bạn không thực hiện yêu cầu này, vui lòng bỏ qua email và không chia sẻ mã OTP cho bất kỳ ai.</p>"
+                + "<hr style=\"border: none; border-top: 1px solid #e5e7eb; margin: 20px 0;\" />"
+                + "<p style=\"font-size: 13px; color: #6b7280;\">Trân trọng,<br/>Đội ngũ PTechStore</p>"
+                + "</div>";
     }
 
     private String formatPaymentMethod(String method) {
