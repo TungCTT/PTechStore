@@ -1,7 +1,8 @@
+import asyncio
 import json
 import logging
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Callable, Coroutine, Dict, List, Optional, Tuple
 
 from google import genai
 from google.genai import types
@@ -19,6 +20,100 @@ logger = logging.getLogger(__name__)
 
 _ORDER_CODE_RE = re.compile(r"\b(ORD-\d{8}-\d+)\b", re.IGNORECASE)
 _PHONE_RE = re.compile(r"(\+84[\d\s.\-]{8,12}|0[\d\s.\-]{8,12})")
+
+_TRANSIENT_GEMINI_MARKERS = (
+    "503",
+    "unavailable",
+    "429",
+    "resource_exhausted",
+    "high demand",
+    "overloaded",
+    "timeout",
+    "timed out",
+)
+
+# Canonical category names ordered from most specific to general to avoid substring collisions
+# (e.g. "tản nhiệt cpu" before "cpu", "ổ cứng ssd" before "ổ cứng").
+_FALLBACK_CATEGORY_RULES: List[Tuple[str, Tuple[str, ...]]] = [
+    ("Tản nhiệt CPU", ("tản nhiệt cpu", "tan nhiet cpu", "tản nhiệt nước", "cpu cooler", "aio")),
+    ("Tản nhiệt Case", ("tản nhiệt case", "tan nhiet case", "quạt case", "fan case")),
+    ("Ổ cứng SSD", ("ổ cứng ssd", "o cung ssd", "ssd", "nvme")),
+    ("Ổ cứng HDD", ("ổ cứng hdd", "o cung hdd", "hdd", "ổ cứng cơ")),
+    ("VGA - Card màn hình", ("vga - card màn hình", "card màn hình", "card đồ họa", "graphics card", "vga", "gpu")),
+    ("Nguồn máy tính", ("nguồn máy tính", "nguon may tinh", "nguồn", "psu")),
+    ("Case máy tính", ("case máy tính", "case may tinh", "vỏ case", "case")),
+    ("Mainboard", ("mainboard", "bo mạch chủ", "main")),
+    ("Màn hình", ("màn hình", "man hinh", "monitor")),
+    ("Tai nghe", ("tai nghe gaming", "tai nghe", "headset", "headphone")),
+    ("Bàn phím", ("bàn phím", "ban phim", "keyboard")),
+    ("Chuột", ("chuột", "chuot", "mouse")),
+    ("Laptop", ("laptop gaming", "laptop văn phòng", "máy tính xách tay", "macbook", "laptop")),
+    ("CPU", ("vi xử lý", "bộ xử lý", "processor", "cpu")),
+    ("RAM", ("ram pc", "bộ nhớ ram", "ram")),
+]
+
+_ASCII_BOUNDARY_ALIASES = {
+    "aio",
+    "ssd",
+    "nvme",
+    "hdd",
+    "vga",
+    "gpu",
+    "psu",
+    "case",
+    "main",
+    "cpu",
+    "ram",
+    "mouse",
+    "headset",
+    "headphone",
+    "keyboard",
+    "monitor",
+    "laptop",
+    "macbook",
+    "processor",
+}
+
+_FALLBACK_BRANDS: List[Tuple[str, str]] = [
+    ("steelseries", "SteelSeries"),
+    ("sennheiser", "Sennheiser"),
+    ("kingston", "Kingston"),
+    ("gigabyte", "Gigabyte"),
+    ("logitech", "Logitech"),
+    ("keychron", "Keychron"),
+    ("samsung", "Samsung"),
+    ("corsair", "Corsair"),
+    ("hyperx", "HyperX"),
+    ("lenovo", "Lenovo"),
+    ("apple", "Apple"),
+    ("razer", "Razer"),
+    ("intel", "Intel"),
+    ("akko", "Akko"),
+    ("acer", "Acer"),
+    ("dell", "Dell"),
+    ("asus", "ASUS"),
+    ("sony", "Sony"),
+    ("bose", "Bose"),
+    ("msi", "MSI"),
+    ("amd", "AMD"),
+    ("jbl", "JBL"),
+    ("hp", "HP"),
+    ("lg", "LG"),
+]
+
+
+def _extract_category_from_text(text: str) -> Optional[str]:
+    lowered = (text or "").lower().strip()
+    if not lowered:
+        return None
+    for canonical, aliases in _FALLBACK_CATEGORY_RULES:
+        for alias in aliases:
+            if alias in _ASCII_BOUNDARY_ALIASES:
+                if re.search(rf"(?<!\w){re.escape(alias)}(?!\w)", lowered):
+                    return canonical
+            elif alias in lowered:
+                return canonical
+    return None
 
 
 class GeminiClient:
@@ -54,6 +149,38 @@ class GeminiClient:
             return types.ThinkingConfig(thinking_budget=int(budget))
         return None
 
+    def _is_transient_error(self, exc: Exception) -> bool:
+        msg = str(exc).lower()
+        return any(marker in msg for marker in _TRANSIENT_GEMINI_MARKERS)
+
+    async def _generate_with_retry(
+        self,
+        coro_factory: Callable[[], Coroutine[Any, Any, Any]],
+        *,
+        max_attempts: int = 3,
+        base_delay: float = 0.5,
+    ) -> Any:
+        last_exc: Optional[Exception] = None
+        for attempt in range(max_attempts):
+            try:
+                return await coro_factory()
+            except Exception as exc:
+                last_exc = exc
+                if attempt + 1 >= max_attempts or not self._is_transient_error(exc):
+                    raise
+                delay = base_delay * (2 ** attempt)
+                logger.warning(
+                    "Transient Gemini error (attempt %d/%d, retrying in %.2fs): %s",
+                    attempt + 1,
+                    max_attempts,
+                    delay,
+                    exc,
+                )
+                await asyncio.sleep(delay)
+        if last_exc is not None:
+            raise last_exc
+        return None
+
     async def embed_text(self, text: str, task_type: str = "RETRIEVAL_DOCUMENT") -> Optional[List[float]]:
         client = self._get_client()
         if not client or not text.strip():
@@ -82,7 +209,7 @@ class GeminiClient:
     ) -> RouterDecision:
         client = self._get_client()
         if not client:
-            return self._fallback_rule_router(user_message)
+            return self._fallback_rule_router(user_message, history=history)
 
         history_str = "\n".join(
             [f"- {msg.get('role', 'user')}: {msg.get('content', '')}" for msg in history[-6:]]
@@ -96,23 +223,25 @@ class GeminiClient:
         )
 
         try:
-            response = await client.aio.models.generate_content(
-                model=self.settings.GEMINI_ROUTER_MODEL,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    system_instruction=router_system_prompt,
-                    temperature=0.0,
-                    response_mime_type="application/json",
-                    response_schema=RouterDecision,
-                    thinking_config=self._thinking_config(),
-                ),
+            response = await self._generate_with_retry(
+                lambda: client.aio.models.generate_content(
+                    model=self.settings.GEMINI_ROUTER_MODEL,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=router_system_prompt,
+                        temperature=0.0,
+                        response_mime_type="application/json",
+                        response_schema=RouterDecision,
+                        thinking_config=self._thinking_config(),
+                    ),
+                )
             )
-            if response.text:
+            if response and response.text:
                 return RouterDecision.model_validate_json(response.text)
         except Exception as exc:
             logger.error("Gemini router call failed, using fallback rule router: %s", exc)
 
-        return self._fallback_rule_router(user_message)
+        return self._fallback_rule_router(user_message, history=history)
 
     async def extract_refund_turn(
         self,
@@ -144,18 +273,20 @@ class GeminiClient:
         )
 
         try:
-            response = await client.aio.models.generate_content(
-                model=self.settings.GEMINI_ROUTER_MODEL,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    system_instruction=extractor_system_prompt,
-                    temperature=0.0,
-                    response_mime_type="application/json",
-                    response_schema=RefundTurnExtraction,
-                    thinking_config=self._thinking_config(),
-                ),
+            response = await self._generate_with_retry(
+                lambda: client.aio.models.generate_content(
+                    model=self.settings.GEMINI_ROUTER_MODEL,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=extractor_system_prompt,
+                        temperature=0.0,
+                        response_mime_type="application/json",
+                        response_schema=RefundTurnExtraction,
+                        thinking_config=self._thinking_config(),
+                    ),
+                )
             )
-            if response.text:
+            if response and response.text:
                 return RefundTurnExtraction.model_validate_json(response.text)
         except Exception as exc:
             logger.error("Gemini refund extractor failed, using fallback: %s", exc)
@@ -185,23 +316,29 @@ class GeminiClient:
         )
 
         try:
-            response = await client.aio.models.generate_content(
-                model=self.settings.GEMINI_GENERATOR_MODEL,
-                contents=full_prompt,
-                config=types.GenerateContentConfig(
-                    system_instruction=system_prompt,
-                    temperature=0.25,
-                    thinking_config=self._thinking_config(),
-                ),
+            response = await self._generate_with_retry(
+                lambda: client.aio.models.generate_content(
+                    model=self.settings.GEMINI_GENERATOR_MODEL,
+                    contents=full_prompt,
+                    config=types.GenerateContentConfig(
+                        system_instruction=system_prompt,
+                        temperature=0.25,
+                        thinking_config=self._thinking_config(),
+                    ),
+                )
             )
-            if response.text:
+            if response and response.text:
                 return response.text.strip()
         except Exception as exc:
             logger.error("Gemini generator call failed: %s", exc)
 
         return self._fallback_template_generator(user_message, context_payload)
 
-    def _fallback_rule_router(self, user_message: str) -> RouterDecision:
+    def _fallback_rule_router(
+        self,
+        user_message: str,
+        history: Optional[List[Dict[str, str]]] = None,
+    ) -> RouterDecision:
         msg_lower = user_message.lower().strip()
 
         status_keywords = [
@@ -242,26 +379,36 @@ class GeminiClient:
         if any(kw in msg_lower for kw in tier_keywords):
             return RouterDecision(intent=IntentType.MEMBER_TIER_INFO, semantic_query=user_message)
 
+        category = _extract_category_from_text(msg_lower)
         prod_keywords = [
             "laptop", "pc", "máy tính", "vga", "card", "rtx", "cpu", "ram", "ssd",
-            "màn hình", "nguồn", "mainboard", "tư vấn", "gợi ý", "mua", "tầm giá",
-            "triệu", "chơi game", "gaming", "văn phòng", "đồ họa", "lập trình", "code",
+            "màn hình", "nguồn", "mainboard", "tai nghe", "headset", "headphone",
+            "chuột", "mouse", "bàn phím", "keyboard", "tản nhiệt", "ổ cứng", "case", "psu",
+            "tư vấn", "gợi ý", "mua", "tầm giá", "triệu", "chơi game", "gaming",
+            "văn phòng", "đồ họa", "lập trình", "code", "nghe nhạc",
         ]
-        if any(kw in msg_lower for kw in prod_keywords):
+        if category is not None or any(kw in msg_lower for kw in prod_keywords):
+            if category is None and history:
+                for msg in reversed(history[-4:]):
+                    inferred = _extract_category_from_text(msg.get("content", ""))
+                    if inferred is not None:
+                        category = inferred
+                        break
+
             brand = None
-            for b in ["asus", "msi", "acer", "lenovo", "dell", "hp", "apple", "corsair", "gigabyte", "kingston"]:
-                if b in msg_lower:
-                    brand = b.upper() if b in ["asus", "msi", "hp"] else b.capitalize()
+            for raw_brand, canonical_brand in _FALLBACK_BRANDS:
+                if re.search(rf"(?<!\w){re.escape(raw_brand)}(?!\w)", msg_lower):
+                    brand = canonical_brand
                     break
 
             max_price = None
             min_price = None
-            price_match = re.search(r"(\d+)\s*(?:triệu|tr|m\b|củ)", msg_lower)
+            price_match = re.search(r"(\d+(?:[.,]\d+)?)\s*(?:triệu|tr|m\b|củ)", msg_lower)
             if price_match:
-                val = float(price_match.group(1)) * 1_000_000
-                if any(kw in msg_lower for kw in ("dưới", "tối đa", "đổ lại", "trở xuống", "không quá")):
+                val = float(price_match.group(1).replace(",", ".")) * 1_000_000
+                if any(kw in msg_lower for kw in ("dưới", "tối đa", "đổ lại", "đổ xuống", "trở xuống", "trở lại", "không quá", "<=")):
                     max_price = val
-                elif any(kw in msg_lower for kw in ("trên", "từ", "tối thiểu")):
+                elif any(kw in msg_lower for kw in ("trên", "từ", "tối thiểu", "trở lên", ">=")):
                     min_price = val
                 else:
                     min_price = val * 0.8
@@ -270,6 +417,7 @@ class GeminiClient:
             return RouterDecision(
                 intent=IntentType.RECOMMEND_PRODUCT,
                 semantic_query=user_message,
+                category=category,
                 brand=brand,
                 min_price=min_price,
                 max_price=max_price,

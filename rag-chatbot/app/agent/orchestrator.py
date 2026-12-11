@@ -29,6 +29,63 @@ from app.schemas.chat_schema import (
 
 logger = logging.getLogger(__name__)
 _ORDER_CODE_RE = re.compile(r"\b(ORD-\d{8}-\d+)\b", re.IGNORECASE)
+_GENERIC_PRODUCT_PREFIXES = (
+    "màn hình gaming ",
+    "màn hình ",
+    "laptop gaming ",
+    "laptop văn phòng ",
+    "laptop ",
+    "tai nghe gaming ",
+    "tai nghe ",
+    "bàn phím cơ ",
+    "bàn phím ",
+    "chuột gaming ",
+    "chuột ",
+    "card màn hình ",
+    "nguồn máy tính ",
+    "tản nhiệt cpu ",
+    "tản nhiệt case ",
+    "ổ cứng ssd ",
+    "ổ cứng hdd ",
+    "case máy tính ",
+)
+
+
+def _normalize_match_text(text: str) -> str:
+    return re.sub(r"\s+", " ", (text or "").lower()).strip()
+
+
+def _filter_mentioned_products(answer: str, products: List[ProductCard]) -> List[ProductCard]:
+    """
+    Chỉ giữ lại các product card thực sự được Generator nhắc tới trong câu trả lời
+    (tránh hiển thị các card ngoài ý muốn khi LLM chỉ tư vấn 1-2 sản phẩm phù hợp nhất).
+    Nếu câu trả lời không nêu tên cụ thể nào (VD: câu chung hoặc fallback), giữ nguyên danh sách gốc.
+    """
+    if not products or not answer:
+        return products
+
+    norm_answer = _normalize_match_text(answer)
+    if not norm_answer:
+        return products
+
+    matched: List[ProductCard] = []
+    for prod in products:
+        norm_name = _normalize_match_text(prod.name)
+        if not norm_name:
+            continue
+
+        candidates = [norm_name]
+        for prefix in _GENERIC_PRODUCT_PREFIXES:
+            if norm_name.startswith(prefix):
+                stripped = norm_name[len(prefix):].strip()
+                if len(stripped) >= 4:
+                    candidates.append(stripped)
+                break
+
+        if any(cand in norm_answer for cand in candidates):
+            matched.append(prod)
+
+    return matched if matched else products
 
 
 class ChatOrchestrator:
@@ -368,6 +425,9 @@ class ChatOrchestrator:
             history=history,
         )
         llm_gen_ms = (time.perf_counter() - t_gen) * 1000.0
+
+        if decision.intent == IntentType.RECOMMEND_PRODUCT and recommended_products:
+            recommended_products = _filter_mentioned_products(answer, recommended_products)
 
         # Bước 5: Lưu lịch sử & sản phẩm vừa gợi ý vào Redis
         saved_prods = [p.model_dump() for p in recommended_products] if recommended_products else None
