@@ -2,6 +2,7 @@ package com.ptechstore.backend_service.configuration;
 
 import com.ptechstore.backend_service.utility.VNPayUtil;
 import lombok.Getter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 
 import java.text.SimpleDateFormat;
@@ -10,11 +11,19 @@ import java.util.*;
 @Configuration
 public class VNPAYConfig {
     @Getter
+    @Value("${vnpay.pay-url:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}")
     private String vnp_PayUrl = "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html";
+
+    @Value("${vnpay.return-url:http://localhost:8080/ptech/payments/vn-pay-callback}")
     private String vnp_ReturnUrl = "http://localhost:8080/ptech/payments/vn-pay-callback";
-    private String vnp_TmnCode = "Z2EHQ1W7";
+
+    @Value("${vnpay.tmn-code:}")
+    private String vnp_TmnCode;
+
     @Getter
-    private String secretKey = "***REDACTED***";
+    @Value("${vnpay.secret-key:}")
+    private String secretKey;
+
     private String vnp_Version = "2.1.0";
     private String vnp_Command = "pay";
     private String orderType = "other";
